@@ -107,6 +107,81 @@ try:
  expect(request('/library',user=VIEWER),200,'0:18 of 0:52')
  _,b=expect(request('/library',user=OTHER),200);assert b'0:18 of 0:52' not in b.replace(b'<!-- -->',b'');checks+=1
  expect(request('/watch/'+ident,user=VIEWER),200,'data-resume-at="18"')
+ # Account/profile/auth screens use actual supported native sign-in links.
+ expect(request('/signin'),200,'Continue with ChatGPT')
+ expect(request('/signup'),200,'Continue with Google')
+ _,b=expect(request('/signin?return_to=https%3A%2F%2Foutside.example'),200);assert b'/signin-with-chatgpt?return_to=%2Fprofile' in b;assert b'target="_top"' in b;checks+=2
+ expect(request('/profile'),200,'Continue with ChatGPT')
+ expect(request('/settings'),200,'Continue with ChatGPT')
+ expect(request('/help'),200,'How do I watch')
+ expect(request('/api/account/preferences'),401)
+ expect(request('/api/account/export'),401)
+ expect(form('/api/account/profile',{'display_name':'Spoof','avatar_color':'blue','avatar_style':'star'},None),401)
+ expect(request('/api/account/preferences','POST',b'section=privacy',VIEWER,{'Content-Type':'application/x-www-form-urlencoded','Origin':'https://outside.example'}),403)
+ expect(form('/api/account/manage',{'action':'clear-history'},VIEWER),400,'Confirm')
+ expect(form('/api/account/profile',{'display_name':'','avatar_color':'blue','avatar_style':'star'},VIEWER),400)
+ expect(form('/api/account/profile',{'display_name':'Viewer','avatar_color':'url(evil)','avatar_style':'star'},VIEWER),400)
+ expect(form('/api/account/profile',{'display_name':'Viewer Updated','avatar_color':'blue','avatar_style':'star','user_id':OTHER['oai-authenticated-user-id']},VIEWER),200)
+ expect(request('/profile',user=VIEWER),200,'Viewer Updated')
+ _,b=expect(request('/profile',user=OTHER),200);assert b'Viewer Updated' not in b;checks+=1
+ display={'section':'display','language':'ur-Latn','theme':'light','textSize':'large','contrast':'high','cardSize':'compact','reduceMotion':'yes'}
+ expect(form('/api/account/preferences',display,VIEWER),200)
+ _,b=expect(request('/',user=VIEWER),200,'Collection dekhein');html=b.decode();assert all(v in html for v in ['lang="ur-Latn"','data-theme="light"','data-text-size="large"','data-contrast="high"','data-card-size="compact"','data-reduce-motion="yes"']);checks+=6
+ _,b=expect(request('/',user=OTHER),200,'Explore the collection');assert b'data-theme="dark"' in b;checks+=1
+ playback={'section':'playback','playbackSpeed':'1.5','volume':'35','subtitleSize':'large','subtitles':'yes','dataSaver':'yes','startMuted':'yes','autoNext':'yes','keyboardShortcuts':'yes','autoplay':'yes'}
+ expect(form('/api/account/preferences',playback,VIEWER),200)
+ _,b=expect(request('/api/account/preferences',user=VIEWER),200);prefs=json.loads(b)['preferences'];assert prefs['theme']=='light' and prefs['language']=='ur-Latn' and prefs['playbackSpeed']==1.5 and prefs['volume']==35 and prefs['dataSaver'];checks+=5
+ expect(request('/profile',user=VIEWER),200,'Viewer Updated')
+ _,b=expect(request('/watch/'+ident,user=VIEWER),200);html=b.decode();assert all(v in html for v in ['preload="none"','data-speed="1.5"','data-volume="35"','data-save-progress="yes"','data-autoplay="no"','data-shortcuts="yes"','data-subtitles="yes"','data-subtitle-size="large"']);checks+=8
+ assert 'default=""' in html or '<track' in html and ' default' in html;checks+=1
+ expect(form('/api/account/preferences',{**playback,'volume':'101'},VIEWER),400)
+ expect(form('/api/account/preferences',{**playback,'playbackSpeed':'3'},VIEWER),400)
+ expect(form('/api/account/preferences',{**display,'theme':'unknown'},VIEWER),400)
+ expect(form('/api/account/preferences',{'section':'unknown'},VIEWER),400)
+ expect(form('/api/account/preferences',{'section':'genres','favoriteGenres':'Drama'},VIEWER),200)
+ expect(request('/',user=VIEWER),200,'Aap ke pasandeeda genres')
+ expect(request('/settings',user=VIEWER),200,'Playback aur subtitles')
+ # Off stops future persistence without deleting existing history.
+ expect(form('/api/account/preferences',{'section':'privacy','rememberProgress':'yes'},VIEWER),200)
+ expect(request('/api/progress','POST',{'titleId':ident,'position':29,'duration':52},VIEWER),200,'"disabled":true')
+ expect(request('/watch/'+ident,user=VIEWER),200,'data-save-progress="no"')
+ expect(request('/watch/'+ident,user=VIEWER),200,'data-resume-at="0"')
+ _,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert export['watchHistory'][0]['position']==18;checks+=1
+ expect(request('/profile/history',user=VIEWER),200,'0:18')
+ expect(form('/api/account/preferences',{'section':'privacy','historyEnabled':'yes'},VIEWER),200)
+ expect(request('/watch/'+ident,user=VIEWER),200,'data-resume-at="0"')
+ expect(form('/api/account/preferences',{'section':'privacy','historyEnabled':'yes','rememberProgress':'yes'},VIEWER),200)
+ expect(request('/watch/'+ident,user=VIEWER),200,'data-resume-at="18"')
+ # Native form submission still works if enhancements cannot load.
+ expect(form('/api/account/profile',{'display_name':'Viewer Updated','avatar_color':'blue','avatar_style':'star'},VIEWER,True),303)
+ expect(form('/api/library',{'title_id':ident,'action':'add'},OTHER),200)
+ expect(request('/api/progress','POST',{'titleId':ident,'position':11,'duration':52},OTHER),200)
+ expect(form('/api/account/profile',{'display_name':'Other Private','avatar_color':'violet','avatar_style':'film'},OTHER),200)
+ h,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert h['Cache-Control']=='no-store';assert h['Content-Disposition'].startswith('attachment');assert export['profile']['userId']==VIEWER['oai-authenticated-user-id'];assert 'Other Private' not in b.decode();assert export['savedTitles'][0]['title_id']==ident;checks+=5
+ expect(request('/settings/manage?action=clear-history',user=VIEWER),200,'clear')
+ expect(request('/settings/manage?action=bad',user=VIEWER),404)
+ # Reset preferences preserves profile, lists, catalog and media.
+ expect(form('/api/account/manage',{'action':'reset-settings','confirm':'yes'},VIEWER),200)
+ _,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert export['profile']['name']=='Viewer Updated' and export['profile']['preferences']['theme']=='dark' and len(export['savedTitles'])==1 and export['watchHistory'][0]['position']==18;checks+=4
+ expect(form('/api/account/manage',{'action':'clear-history','confirm':'yes','user_id':OTHER['oai-authenticated-user-id']},VIEWER),200)
+ _,b=expect(request('/api/account/export',user=VIEWER),200);assert not json.loads(b)['watchHistory'];checks+=1
+ _,b=expect(request('/api/account/export',user=OTHER),200);assert json.loads(b)['watchHistory'][0]['position']==11;checks+=1
+ expect(request('/api/progress','POST',{'titleId':ident,'position':18,'duration':52},VIEWER),200)
+ expect(form('/api/account/manage',{'action':'remove-progress','confirm':'yes','title_id':ident,'episode_id':''},VIEWER),200)
+ _,b=expect(request('/api/account/export',user=VIEWER),200);assert not json.loads(b)['watchHistory'];checks+=1
+ expect(request('/api/progress','POST',{'titleId':ident,'position':18,'duration':52},VIEWER),200)
+ expect(form('/api/account/manage',{'action':'clear-list','confirm':'yes'},VIEWER),200)
+ _,b=expect(request('/api/library',user=VIEWER),200);assert ident not in b.decode();checks+=1
+ expect(request('/api/library',user=OTHER),200,ident)
+ expect(form('/api/library',{'title_id':ident,'action':'add'},VIEWER),200)
+ expect(form('/api/account/manage',{'action':'delete-data','confirm':'yes'},VIEWER),200)
+ _,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert export['profile']['createdAt'] is None and not export['savedTitles'] and not export['watchHistory'];checks+=3
+ _,b=expect(request('/api/account/export',user=OTHER),200);export=json.loads(b);assert export['profile']['name']=='Other Private' and len(export['savedTitles'])==1 and export['watchHistory'][0]['position']==11;checks+=3
+ expect(request('/title/'+ident),200,'Integration Movie')
+ expect(request('/assets/'+vid,headers={'Range':'bytes=0-31'}),206)
+ expect(request('/admin/'+ident,user=OWNER),200,'Integration Movie')
+ expect(request('/api/progress','POST',{'titleId':ident,'position':18,'duration':52},VIEWER),200)
+ expect(request('/site.js'),200,'data-api-form')
  expect(form('/api/library',{'title_id':ident,'action':'remove','return_to':'/library'},VIEWER,True),303)
  movie['status']='draft';save_title(movie)
  expect(request('/assets/'+vid),404)
@@ -122,7 +197,7 @@ try:
  save_title(series)
  _,b=expect(request('/watch/'+sid),200,'Season 1');html=b.decode();import re
  episode_ids=list(dict.fromkeys(re.findall(r'episode=([0-9a-f-]+)',html)));assert len(episode_ids)==2;checks+=1
- _,b=expect(request('/watch/'+sid+'?episode='+episode_ids[0]),200);assert b'Next episode:' in b or b'SEASON 2' in b;checks+=1
+ _,b=expect(request('/watch/'+sid+'?episode='+episode_ids[0]),200);assert b'Next episode:' in b or b'Season 2' in b;checks+=1
  expect(request('/watch/'+sid+'?episode=wrong'),404)
  expect(request('/api/progress','POST',{'titleId':sid,'episodeId':episode_ids[0],'position':10,'duration':52},VIEWER),200)
  expect(request('/api/progress','POST',{'titleId':sid,'episodeId':'wrong','position':10,'duration':52},VIEWER),404)
@@ -134,8 +209,11 @@ try:
  expect(request('/admin/media',user=OWNER),200,'local-trailer.mp4')
  expect(request('/player.js'),200,'/api/progress')
  expect(request('/admin.js'),200,'Retry')
- print(f'PASS: {checks} checks covering auth, CSRF, metadata, multipart uploads, ranges, drafts, subtitles, series, library and watch progress.',flush=True)
+ print(f'PASS: {checks} checks covering auth, CSRF, metadata, multipart uploads, ranges, drafts, subtitles, series, library, profiles, preference isolation, account export/deletion and watch progress.',flush=True)
 finally:
+ for user in [VIEWER,OTHER,OWNER]:
+  try:form('/api/account/manage',{'action':'delete-data','confirm':'yes'},user)
+  except Exception:pass
  for ident in titles:
   try:form('/api/admin/catalog',{'id':ident,'action':'delete','confirm':'yes'})
   except Exception:pass

@@ -1,23 +1,10 @@
-import type { Metadata } from "next";
-import "./globals.css";
-
-export const metadata: Metadata = {
-  title: "Ahsan Stream — Find your next story",
-  description: "Discover movies and series on Ahsan Stream. Explore a free collection of open films.",
-  icons: {
-    icon: "/favicon.svg",
-    shortcut: "/favicon.svg",
-  },
-};
-
-export default function RootLayout({
-  children,
-}: Readonly<{
-  children: React.ReactNode;
-}>) {
-  return (
-    <html lang="en">
-      <body className="antialiased">{children}</body>
-    </html>
-  );
+import type { Metadata } from 'next';
+import { getChatGPTUser } from './chatgpt-auth';
+import { getPreferences } from '@/lib/server/account';
+import './globals.css';
+export const dynamic='force-dynamic';
+export const metadata:Metadata={title:{default:'Ahsan Stream · Movies & series',template:'%s · Ahsan Stream'},description:'Discover free movies and series, save your favorites and continue where you left off on Ahsan Stream.',icons:{icon:'/favicon.svg',shortcut:'/favicon.svg'}};
+export default async function RootLayout({children}:{children:React.ReactNode}){
+ const preferences=await getPreferences(await getChatGPTUser());
+ return <html lang={preferences.language} data-theme={preferences.theme} data-text-size={preferences.textSize} data-contrast={preferences.contrast} data-reduce-motion={preferences.reduceMotion?'yes':'no'} data-card-size={preferences.cardSize} data-subtitle-size={preferences.subtitleSize}><body><a className="skip-link" href="#main-content">{preferences.language==='ur-Latn'?'Seedha content par jaayein':'Skip to content'}</a>{children}<script src="/site.js" defer/></body></html>;
 }

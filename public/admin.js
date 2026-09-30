@@ -1,5 +1,6 @@
 (() => {
  document.querySelectorAll('form[data-api-form]').forEach(form=>{
+  if(form.dataset.bound==='yes')return;form.dataset.bound='yes';
   form.addEventListener('submit',async event=>{
    event.preventDefault();const feedback=form.querySelector('[data-form-feedback]'),button=event.submitter,body=new FormData(form);
    feedback.hidden=true;if(button)button.disabled=true;

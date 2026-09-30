@@ -1,11 +1,11 @@
-import { Search, Play } from 'lucide-react';
-import { getChatGPTUser,chatGPTSignInPath,chatGPTSignOutPath } from '@/app/chatgpt-auth';
+import { Search,Play,UserRound,Settings,Bookmark,LogOut,LifeBuoy,Clapperboard } from 'lucide-react';
+import { getChatGPTUser,chatGPTSignOutPath } from '@/app/chatgpt-auth';
 import { OWNER_EMAIL } from '@/lib/server/authorization';
-export default async function Header({ active = 'all', query = '' }: { active?: 'all' | 'movie' | 'series' | 'none'; query?: string }) {
-  const user=await getChatGPTUser();
-  return <header className="site-header">
-    <a href="/" className="brand" aria-label="Ahsan Stream home"><span className="brand-icon"><Play size={21} fill="currentColor" /></span><span>AHSAN<span className="brand-light">STREAM</span></span></a>
-    <nav aria-label="Main navigation"><a className={active === 'all' ? 'active' : ''} aria-current={active === 'all' ? 'page' : undefined} href="/">Discover</a><a className={active === 'movie' ? 'active' : ''} aria-current={active === 'movie' ? 'page' : undefined} href="/?type=movie">Movies</a><a className={active === 'series' ? 'active' : ''} aria-current={active === 'series' ? 'page' : undefined} href="/?type=series">Series</a></nav>
-    <div className="header-actions"><form action="/" method="get" className="search-form" role="search"><input name="q" type="search" aria-label="Search movies and series" placeholder="Search titles, genres…" defaultValue={query} /><button className="search-submit" type="submit" aria-label="Search"><Search size={18} /></button></form><a className="account-link" href="/library">My list</a>{user?.email.toLowerCase()===OWNER_EMAIL&&<a className="account-link" href="/admin">Admin</a>}<a className="account-link" href={user?chatGPTSignOutPath():chatGPTSignInPath('/')}>{user?'Sign out':'Sign in'}</a></div>
-  </header>;
+import { getAccount } from '@/lib/server/account';
+import { translator } from '@/lib/i18n';
+import Avatar from '@/components/account/avatar';
+export default async function Header({active='all',query=''}:{active?:'all'|'movie'|'series'|'none'|'library';query?:string}){
+ const user=await getChatGPTUser(),account=user?await getAccount(user):null,t=translator(account?.preferences.language),ur=account?.preferences.language==='ur-Latn';
+ const links=[['all','/',t('home')],['movie','/?type=movie',t('movies')],['series','/?type=series',t('series')],['library','/library',t('myList')]];
+ return <header className="site-header"><div className="header-inner"><a href="/" className="brand" aria-label="Ahsan Stream home"><span className="brand-icon"><Play size={19} fill="currentColor"/></span><span>AHSAN<span className="brand-light">STREAM</span></span></a><nav className="main-nav" aria-label={ur?'Main navigation':'Main navigation'}>{links.map(([key,url,label])=><a key={key} href={url} className={active===key?'active':''} aria-current={active===key?'page':undefined}>{label}</a>)}</nav><form action="/" method="get" className="header-search" role="search"><label className="sr-only" htmlFor="site-search">{t('search')}</label><input id="site-search" name="q" type="search" placeholder={t('search')} defaultValue={query} maxLength={200}/><button type="submit" aria-label={t('searchButton')}><Search size={19}/></button></form>{account?<details className="account-menu"><summary aria-label={`${t('profile')}: ${account.name}`}><Avatar name={account.name} color={account.avatarColor} style={account.avatarStyle}/><span>{t('profile')}</span></summary><div className="account-popover"><p className="account-popover-name">{account.name}</p><a href="/profile"><UserRound size={18}/>{t('profile')}</a><a href="/settings"><Settings size={18}/>{t('settings')}</a><a href="/library"><Bookmark size={18}/>{t('myList')}</a><a href="/help"><LifeBuoy size={18}/>{t('help')}</a>{user?.email.toLowerCase()===OWNER_EMAIL&&<a href="/admin"><Clapperboard size={18}/>{t('admin')}</a>}<a href={chatGPTSignOutPath('/')} target="_top"><LogOut size={18}/>{t('signout')}</a></div></details>:<a className="button secondary header-signin" href="/signin"><UserRound size={17}/>{t('signin')}</a>}</div></header>;
 }

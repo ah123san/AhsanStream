@@ -1,0 +1,2 @@
+import { Film,Star } from 'lucide-react';
+export default function Avatar({name,color='emerald',style='initials',large=false}:{name:string;color?:string;style?:string;large?:boolean}){const letters=name.trim().split(/\s+/).slice(0,2).map(w=>Array.from(w)[0]).join('').toUpperCase();return <span className={`avatar account-avatar avatar-${color} ${large?'avatar-large':''}`} aria-hidden="true">{style==='film'?<Film size={large?35:18}/>:style==='star'?<Star size={large?35:18}/>:letters||'A'}</span>}

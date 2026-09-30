@@ -11,3 +11,6 @@ export const episodes = sqliteTable('episodes', {
 export const settings = sqliteTable('settings',{ key:text('key').primaryKey(), value:text('value').notNull() });
 export const libraryItems = sqliteTable('library_items',{ userId:text('user_id').notNull(), titleId:text('title_id').notNull(), createdAt:integer('created_at').notNull() },t=>[primaryKey({columns:[t.userId,t.titleId]})]);
 export const progress = sqliteTable('watch_progress',{ userId:text('user_id').notNull(), titleId:text('title_id').notNull(), episodeId:text('episode_id').notNull().default(''), position:integer('position').notNull(), duration:integer('duration').notNull(), updatedAt:integer('updated_at').notNull() },t=>[primaryKey({columns:[t.userId,t.titleId,t.episodeId]}),index('idx_progress_user_updated').on(t.userId,t.updatedAt)]);
+export const profiles = sqliteTable('profiles',{
+ userId:text('user_id').primaryKey(),displayName:text('display_name').notNull(),avatarColor:text('avatar_color').notNull().default('emerald'),avatarStyle:text('avatar_style').notNull().default('initials'),preferences:text('preferences').notNull().default('{}'),createdAt:integer('created_at').notNull(),updatedAt:integer('updated_at').notNull()
+});

@@ -1,0 +1,4 @@
+import { userRequest,responseError } from '@/lib/server/authorization';
+import { getAccount } from '@/lib/server/account';
+import { rows } from '@/lib/server/storage';
+export async function GET(request:Request){try{const user=await userRequest(request),profile=await getAccount(user),saved=await rows('SELECT title_id,created_at FROM library_items WHERE user_id=? ORDER BY created_at DESC',user.userId),history=await rows('SELECT title_id,episode_id,position,duration,updated_at FROM watch_progress WHERE user_id=? ORDER BY updated_at DESC',user.userId);return new Response(JSON.stringify({exportedAt:new Date().toISOString(),profile,savedTitles:saved,watchHistory:history},null,2),{headers:{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="ahsan-stream-account.json"','Cache-Control':'no-store'}})}catch(e){return responseError(e)}}

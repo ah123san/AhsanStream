@@ -1,4 +1,4 @@
-# Ahsan Stream — catalog and upload release
+# Ahsan Stream — modern account release (30 September 2026)
 
 ## Decisions
 - Viewing stays free. No payment processor or paid subscription activated.
@@ -15,12 +15,22 @@
 - Uploaded assets enforce title publication or owner access. Native streaming supports byte ranges, seeking, HEAD, ETags and conditional ranges.
 - Movie/series pages, episode queue, next-episode link and optional subtitle track.
 - ChatGPT sign-in; persistent per-user watchlist, watch progress and continue watching.
+- Responsive cinema interface, clear header/search, native account menu, and grouped Profile/Settings/Help screens.
+- Per-user profile name and avatar; supported ChatGPT sign-in/signup entry points. Google is chosen on the ChatGPT sign-in screen, not through app-owned OAuth.
+- Display preferences: English/Roman Urdu, dark/light/system theme, text size, contrast, collection density and reduced motion.
+- Playback preferences: autoplay, eight-second auto-next with cancellation, data-saving preload, speed, volume, mute, subtitles/size and keyboard shortcuts.
+- Sleep timer, seek buttons and conditional fullscreen/Picture in Picture tools supplement native video controls.
+- History can be disabled; resume can be disabled separately. Favorite genres filter a personalized Home section.
+- Account export, individual history removal, confirmation-based history/list clearing, settings reset and website-data deletion. All actions preserve the catalog and media.
+- Request-scoped catalog caching, lazy images with reserved dimensions, deferred enhancements and accessible loading/error states.
 - All metadata and viewer state persist in D1. Videos/posters/subtitles persist in R2. No browser storage is authoritative.
 - Open-film samples remain available until the owner hides them from Admin.
 - Defensive validation, same-origin writes, owner checks, prepared statements and explicit deletion confirmation pages.
 
 ## Validation
 - TypeScript and production build pass.
+- 208 local built-Worker integration assertions plus 30 playback-enhancement behavior assertions pass.
+- Dependency patch updates: Next/eslint-config-next 16.3.6 and React/React DOM/RSC 19.2.7; lockfile retains other package versions.
 - Local built-Worker integration suite exercises auth/CSRF, title/episode CRUD, multi-part R2 upload, draft privacy, ranges, subtitles, saved-list separation and progress separation.
 - Test data is created and removed locally, never in the production catalog.
 - This environment lacks the supported browser QA skill. Actual browser clicks, desktop/mobile layout, codec decoding and uninterrupted playback still require an owner browser check. HTTP tests do not establish that browser playback works.
@@ -33,6 +43,13 @@
 - Annual paid access and payments remain inactive until requested.
 
 ## Continuation
-- Routes: `app/admin`, `app/api`, `app/assets`, `app/library`, `app/title`, `app/watch`.
+- Routes: `app/profile`, `app/settings`, `app/signin`, `app/signup`, `app/help`, `app/admin`, `app/api`, `app/assets`, `app/library`, `app/title`, `app/watch`.
 - Server helpers: `lib/server`; schema: `db/schema.ts`; immutable migrations: `drizzle`.
 - Current Site identity: `.openai/hosting.json`. Preserve it.
+
+## Account storage
+- Migration 0001 creates only `profiles`; migration 0000 and the existing tables remain unchanged.
+- Settings/profile APIs take identity only from the verified platform session, never a submitted user ID.
+- Preferences merge by section in SQLite; unrelated profile/preferences remain intact.
+- Data saver overrides automatic playback and does not claim adaptive quality. Sleep timers apply only to the current page.
+- Direct app-owned Google OAuth/password accounts are not configured or supported by the current starter auth path.
