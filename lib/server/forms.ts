@@ -1,0 +1,12 @@
+import { HttpError, responseError } from './authorization';
+export function formSuccess(request:Request,path:string){
+ if(request.headers.get('accept')?.includes('application/json'))return Response.json({redirect:path});
+ return new Response(null,{status:303,headers:{Location:path}});
+}
+export function formError(request:Request,error:unknown){
+ const response=responseError(error);
+ if(request.headers.get('accept')?.includes('application/json'))return response;
+ const message=error instanceof HttpError?error.message:'Storage is temporarily unavailable. Please retry.';
+ const escaped=message.replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]!));
+ return new Response(`<!doctype html><html lang="en"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/form-error.css"><title>Could not save · Ahsan Stream</title><main><h1>Could not save</h1><p>${escaped}</p><p>Use your browser’s Back button to return to your form and correct it.</p><a href="/admin">Admin catalog</a></main></html>`,{status:response.status,headers:{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'}});
+}

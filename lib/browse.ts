@@ -5,7 +5,7 @@ export function readBrowseState(query: Query): BrowseState {
   const one = (key: string) => typeof query[key] === 'string' ? query[key] as string : '';
   const type = one('type');
   const sort = one('sort');
-  return { q: one('q').trim().slice(0, 200), type: type === 'movie' || type === 'series' ? type : 'all', genre: genres.includes(one('genre')) ? one('genre') : 'All genres', sort: sort === 'az' || sort === 'year' ? sort : 'featured' };
+  return { q: one('q').trim().slice(0, 200), type: type === 'movie' || type === 'series' ? type : 'all', genre: one('genre').trim().slice(0,60) || 'All genres', sort: sort === 'az' || sort === 'year' ? sort : 'featured' };
 }
 export function browseUrl(state: BrowseState, changes: Partial<BrowseState> = {}): string {
   const next = { ...state, ...changes };

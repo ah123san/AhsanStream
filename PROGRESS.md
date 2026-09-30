@@ -1,43 +1,38 @@
-# Ahsan Stream — Phase 1
+# Ahsan Stream — catalog and upload release
 
-## User's decisions
-- All content free initially. An annual subscription may be added later; no payments now.
-- Streaming catalog inspired by MovieBox, with a clean responsive design.
-- Phase 1: homepage, movie/series search, genres, title pages, episode selection, working sample player.
-- Working brand: Ahsan Stream (may be renamed).
+## Decisions
+- Viewing stays free. No payment processor or paid subscription activated.
+- Keep the existing Site identity and owner-private access.
+- Owner admin: the verified Site owner's ChatGPT account.
+- Prefer ordinary links and server-rendered forms; playback uses native video controls.
 
 ## Implemented
-- React + TypeScript, Next.js App Router conventions running on Sites' Vinext/Cloudflare Worker runtime.
-- Discover, Movies and Series navigation; search, genre filters and sorting.
-- /title/[id] detail routes and /watch/[id] playback routes.
-- Native HTML5 video controls: volume, seeking and fullscreen; friendly retry state.
-- Three open films; Sintel uses an explicitly labelled 52-second trailer.
-- Open Cinema is clearly labelled as a sample collection; three episode selections.
-- Local image assets and Sintel trailer, external full Big Buck Bunny / Tears of Steel MP4s.
-- All free. No fabricated reviews, audience counts or ratings.
+- Discover, Movies, Series, dynamic search, genres and sorting.
+- Durable D1 catalog with title metadata, drafts, publish/unpublish and deletion.
+- Protected `/admin`: movie/series forms, seasons/episodes, media uploads and sample visibility.
+- R2 storage: chunked uploads (8 MiB), retry of failed parts while the page stays open, incomplete-upload cancellation, unused-file deletion.
+- MP4 up to 1 GiB; JPG/PNG/WebP posters up to 8 MiB; WebVTT subtitles up to 1 MiB.
+- Uploaded assets enforce title publication or owner access. Native streaming supports byte ranges, seeking, HEAD, ETags and conditional ranges.
+- Movie/series pages, episode queue, next-episode link and optional subtitle track.
+- ChatGPT sign-in; persistent per-user watchlist, watch progress and continue watching.
+- All metadata and viewer state persist in D1. Videos/posters/subtitles persist in R2. No browser storage is authoritative.
+- Open-film samples remain available until the owner hides them from Admin.
+- Defensive validation, same-origin writes, owner checks, prepared statements and explicit deletion confirmation pages.
 
-## Remaining for Phase 2
-- Real catalog database, secure owner admin login and upload UI.
-- Durable video storage, transcoding and CDN delivery.
-- Replace sample catalog with user's own/licensed films and actual series.
-- Phase 3: audience accounts, watchlist, continue watching, launch testing.
-- Annual subscription only when user later requests activation.
+## Validation
+- TypeScript and production build pass.
+- Local built-Worker integration suite exercises auth/CSRF, title/episode CRUD, multi-part R2 upload, draft privacy, ranges, subtitles, saved-list separation and progress separation.
+- Test data is created and removed locally, never in the production catalog.
+- This environment lacks the supported browser QA skill. Actual browser clicks, desktop/mobile layout, codec decoding and uninterrupted playback still require an owner browser check. HTTP tests do not establish that browser playback works.
 
-## Important limitations
-- Phase 1 has NO admin upload, account or database backend. Do not claim a complete public streaming business.
-- Source catalog lives in lib/catalog.ts; UI components in components/stream; routes in app.
-- Local assets in public/images and public/media.
-- Local browser QA capability was unavailable in this environment; TypeScript/build and media checks are used. Desktop/mobile visual review remains needed.
-- This initial deployment is owner-private; public audience opening is a later deliberate step.
+## Remaining for a wider launch
+- Owner adds real movies/series and compatible MP4s; sample content is not the user's catalog.
+- Automatic transcoding, multiple quality levels/HLS, encoding jobs and large-scale streaming infrastructure are not implemented.
+- Automatic uploads resume only on the current page; closing it requires a new upload (stale upload can be removed from Media).
+- Public sharing, public launch/load testing, a custom domain, operations/backup procedures and billing safeguards need a deliberate launch step.
+- Annual paid access and payments remain inactive until requested.
 
-## Run and edit
-Use package.json scripts with the retained pnpm lockfile. See root README.md for architecture and source credits.
-
-## 2026-09-30 repair: navigation and playback
-- User reported that all clicks and videos failed on the first release.
-- Production HTTP checks confirm direct title/watch/query routes and JavaScript/video assets returned 200; no server error logs were found. Exact browser exception could not be captured because browser QA is unavailable.
-- Removed dependence on client router navigation: ordinary anchors now serve navigation, title cards, episodes and genre filters.
-- Header and catalog render on the server, reading query parameters. Search and sorting use native GET forms; sorting has an Apply button.
-- Watch route resolves episode selection on the server.
-- Removed the custom play overlay. Native video controls remain functional before JavaScript hydration, with a direct video link and optional client error/retry feedback outside the video.
-- No paid services, public sharing change or Phase 2 uploads added.
+## Continuation
+- Routes: `app/admin`, `app/api`, `app/assets`, `app/library`, `app/title`, `app/watch`.
+- Server helpers: `lib/server`; schema: `db/schema.ts`; immutable migrations: `drizzle`.
+- Current Site identity: `.openai/hosting.json`. Preserve it.

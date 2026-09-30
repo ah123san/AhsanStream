@@ -1,0 +1,19 @@
+import { films as samples, Film, Episode } from '@/lib/catalog';
+import { rows, row } from './storage';
+export type TitleRow={id:string;title:string;type:'movie'|'series';year:number;duration:string;description:string;genres:string;language:string;status:string;poster_asset:string|null;poster_url:string|null;video_asset:string|null;video_url:string|null;subtitle_asset:string|null;subtitle_language:string;creator:string;created_at:number;updated_at:number};
+export type EpisodeRow={id:string;title_id:string;season:number;number:number;title:string;duration:string;description:string;video_asset:string|null;video_url:string|null;subtitle_asset:string|null;subtitle_language:string};
+export function media(asset:string|null,url:string|null){return asset?`/assets/${asset}`:url||undefined;}
+export async function loadCatalog(includeDrafts=false):Promise<Film[]>{
+ const titles=await rows<TitleRow>(includeDrafts?'SELECT * FROM titles ORDER BY updated_at DESC':"SELECT * FROM titles WHERE status='published' ORDER BY updated_at DESC");
+ const allEpisodes=await rows<EpisodeRow>('SELECT * FROM episodes ORDER BY season,number');
+ const result=titles.map(t=>toFilm(t,allEpisodes.filter(e=>e.title_id===t.id)));
+ const setting=await row<{value:string}>("SELECT value FROM settings WHERE key='show_samples'");
+ return setting?.value==='0'?result:[...result,...samples];
+}
+export function toFilm(t:TitleRow,ep:EpisodeRow[]):Film{
+ const episodes:Episode[]=ep.map(e=>({id:e.id,season:e.season,number:e.number,title:e.title,duration:e.duration,description:e.description,video:media(e.video_asset,e.video_url),subtitle:media(e.subtitle_asset,null),subtitleLanguage:e.subtitle_language}));
+ return {id:t.id,title:t.title,year:t.year,duration:t.type==='series'?`${episodes.length} episodes`:t.duration,type:t.type,genres:JSON.parse(t.genres),image:media(t.poster_asset,t.poster_url)||'/images/empty-poster.svg',description:t.description,creator:t.creator||'Uploaded by Ahsan Stream',source:'',license:'',language:t.language,video:media(t.video_asset,t.video_url),subtitle:media(t.subtitle_asset,null),subtitleLanguage:t.subtitle_language,playbackLabel:t.type==='series'?'Series':'Movie',sample:false,episodes:t.type==='series'?episodes:undefined,status:t.status};
+}
+export async function getTitle(id:string,includeDrafts=false){return (await loadCatalog(includeDrafts)).find(f=>f.id===id);}
+export const getTitleRow=(id:string)=>row<TitleRow>('SELECT * FROM titles WHERE id=?',id);
+export const getEpisodeRows=(id:string)=>rows<EpisodeRow>('SELECT * FROM episodes WHERE title_id=? ORDER BY season,number',id);

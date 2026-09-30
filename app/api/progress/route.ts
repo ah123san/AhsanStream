@@ -1,0 +1,13 @@
+import { userRequest,HttpError,responseError } from '@/lib/server/authorization';
+import { database,now } from '@/lib/server/storage';
+import { getTitle } from '@/lib/server/catalog';
+export async function POST(request:Request){try{
+ const user=await userRequest(request),data=await request.json() as {titleId?:string;episodeId?:string;position?:number;duration?:number};
+ const titleId=String(data.titleId||''),episodeId=String(data.episodeId||''),film=await getTitle(titleId);
+ if(!film)throw new HttpError('Title not available.',404);
+ if(film.type==='series'&&!film.episodes?.some(e=>e.id===episodeId)||film.type==='movie'&&episodeId)throw new HttpError('Episode not available.',404);
+ const duration=Math.round(Number(data.duration)),position=Math.round(Number(data.position));
+ if(!Number.isFinite(duration)||duration<1||duration>86400||!Number.isFinite(position)||position<0||position>duration+2)throw new HttpError('Invalid watch progress.');
+ await database().prepare('INSERT INTO watch_progress (user_id,title_id,episode_id,position,duration,updated_at) VALUES (?,?,?,?,?,?) ON CONFLICT(user_id,title_id,episode_id) DO UPDATE SET position=excluded.position,duration=excluded.duration,updated_at=excluded.updated_at').bind(user.userId,titleId,episodeId,Math.min(position,duration),duration,now()).run();
+ return Response.json({saved:true},{headers:{'Cache-Control':'no-store'}});
+}catch(e){return responseError(e)}}

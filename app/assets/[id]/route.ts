@@ -1,0 +1,19 @@
+import { getChatGPTUser } from '@/app/chatgpt-auth';
+import { OWNER_EMAIL, responseError } from '@/lib/server/authorization';
+import { row, bucket } from '@/lib/server/storage';
+import { AssetRow } from '@/lib/server/upload';
+import { byteRange } from '@/lib/server/ranges';
+export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,false)}
+export async function HEAD(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,true)}
+async function serve(request:Request,id:string,head:boolean){try{
+ const asset=await row<AssetRow>("SELECT * FROM assets WHERE id=? AND status='ready'",id);if(!asset)return new Response('File not found',{status:404});
+ const visible=await row<{id:string}>("SELECT id FROM titles WHERE status='published' AND (poster_asset=? OR video_asset=? OR subtitle_asset=? OR id IN (SELECT title_id FROM episodes WHERE video_asset=? OR subtitle_asset=?)) LIMIT 1",id,id,id,id,id);
+ if(!visible){const user=await getChatGPTUser();if(!user||user.email.toLowerCase()!==OWNER_EMAIL)return new Response('File not found',{status:404});}
+ const meta=await bucket().head(asset.object_key);if(!meta)return new Response('File not found',{status:404});
+ const headers=new Headers({'Content-Type':asset.content_type,'Accept-Ranges':'bytes','ETag':meta.httpEtag,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
+ const ifRange=request.headers.get('if-range');const range=byteRange(ifRange&&ifRange!==meta.httpEtag?null:request.headers.get('range'),meta.size);if(range==='invalid'){headers.set('Content-Range',`bytes */${meta.size}`);return new Response(null,{status:416,headers});}
+ if(!range&&request.headers.get('if-none-match')===meta.httpEtag)return new Response(null,{status:304,headers});
+ headers.set('Content-Length',String(range?range.length:meta.size));if(range)headers.set('Content-Range',`bytes ${range.offset}-${range.offset+range.length-1}/${meta.size}`);
+ if(head)return new Response(null,{status:range?206:200,headers});
+ const object=await bucket().get(asset.object_key,range?{range}:undefined);if(!object||!('body' in object))return new Response('File not found',{status:404});return new Response(object.body,{status:range?206:200,headers});
+}catch(e){return responseError(e)}}

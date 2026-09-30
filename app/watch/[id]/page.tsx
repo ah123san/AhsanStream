@@ -1,8 +1,10 @@
 import { notFound } from 'next/navigation';
-import { findFilm } from '@/lib/catalog';
+import { getTitle } from '@/lib/server/catalog';
+import { getChatGPTUser } from '@/app/chatgpt-auth';
+import { titleProgress } from '@/lib/server/viewer';
 import Header from '@/components/stream/header';
 import Player from '@/components/stream/player';
 import { Query } from '@/lib/browse';
 export const dynamic = 'force-dynamic';
-export async function generateMetadata({params}:{params:Promise<{id:string}>}) { const f=findFilm((await params).id); return {title:f?`Watch ${f.title} · Ahsan Stream`:'Title not found'}; }
-export default async function WatchPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Query>}) { const film=findFilm((await params).id); if(!film) notFound(); const query=await searchParams; return <><Header active={film.type}/><Player film={film} episodeId={typeof query.episode==='string'?query.episode:undefined}/></>; }
+export async function generateMetadata({params}:{params:Promise<{id:string}>}) { const f=await getTitle((await params).id); return {title:f?`Watch ${f.title} · Ahsan Stream`:'Title not found'}; }
+export default async function WatchPage({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Query>}) { const film=await getTitle((await params).id); if(!film) notFound(); const query=await searchParams,episodeId=typeof query.episode==='string'?query.episode:undefined;if(episodeId&&!film.episodes?.some(e=>e.id===episodeId))notFound(); const episode=film.episodes?.find(e=>e.id===episodeId)||film.episodes?.[0],user=await getChatGPTUser(),progress=user?await titleProgress(user.userId,film.id,episode?.id||''):null;return <><Header active={film.type}/><Player film={film} episodeId={episode?.id} signedIn={!!user} resumeAt={progress&&progress.position<progress.duration-10?progress.position:0}/></>; }

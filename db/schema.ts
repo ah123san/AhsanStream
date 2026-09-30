@@ -1,4 +1,13 @@
-// Intentionally empty by default.
-// Add Drizzle tables here when the site actually needs a database.
-// See examples/d1/db/schema.ts for an opt-in example.
-export {};
+import { integer, sqliteTable, text, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core';
+export const assets = sqliteTable('assets', {
+ id: text('id').primaryKey(), ownerId:text('owner_id').notNull(), objectKey:text('object_key').notNull(), name:text('name').notNull(), kind:text('kind').notNull(), contentType:text('content_type').notNull(), size:integer('size').notNull(), status:text('status').notNull().default('uploading'), uploadId:text('upload_id'), parts:text('parts').notNull().default('{}'), createdAt:integer('created_at').notNull()
+},t=>[uniqueIndex('idx_assets_object_key').on(t.objectKey),index('idx_assets_owner_status').on(t.ownerId,t.status)]);
+export const titles = sqliteTable('titles', {
+ id:text('id').primaryKey(), title:text('title').notNull(), type:text('type').notNull(), year:integer('year').notNull(), duration:text('duration').notNull(), description:text('description').notNull(), genres:text('genres').notNull(), language:text('language').notNull(), status:text('status').notNull().default('draft'), posterAsset:text('poster_asset').references(()=>assets.id), posterUrl:text('poster_url'), videoAsset:text('video_asset').references(()=>assets.id), videoUrl:text('video_url'), subtitleAsset:text('subtitle_asset').references(()=>assets.id), subtitleLanguage:text('subtitle_language').notNull().default('en'), creator:text('creator').notNull().default(''), createdAt:integer('created_at').notNull(), updatedAt:integer('updated_at').notNull()
+},t=>[index('idx_titles_status_updated').on(t.status,t.updatedAt)]);
+export const episodes = sqliteTable('episodes', {
+ id:text('id').primaryKey(), titleId:text('title_id').notNull().references(()=>titles.id,{onDelete:'cascade'}), season:integer('season').notNull(), number:integer('number').notNull(), title:text('title').notNull(), duration:text('duration').notNull(), description:text('description').notNull().default(''), videoAsset:text('video_asset').references(()=>assets.id), videoUrl:text('video_url'), subtitleAsset:text('subtitle_asset').references(()=>assets.id), subtitleLanguage:text('subtitle_language').notNull().default('en')
+},t=>[uniqueIndex('idx_episodes_title_season_number').on(t.titleId,t.season,t.number)]);
+export const settings = sqliteTable('settings',{ key:text('key').primaryKey(), value:text('value').notNull() });
+export const libraryItems = sqliteTable('library_items',{ userId:text('user_id').notNull(), titleId:text('title_id').notNull(), createdAt:integer('created_at').notNull() },t=>[primaryKey({columns:[t.userId,t.titleId]})]);
+export const progress = sqliteTable('watch_progress',{ userId:text('user_id').notNull(), titleId:text('title_id').notNull(), episodeId:text('episode_id').notNull().default(''), position:integer('position').notNull(), duration:integer('duration').notNull(), updatedAt:integer('updated_at').notNull() },t=>[primaryKey({columns:[t.userId,t.titleId,t.episodeId]}),index('idx_progress_user_updated').on(t.userId,t.updatedAt)]);
