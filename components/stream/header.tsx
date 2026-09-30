@@ -1,6 +1,8 @@
-'use client';
-import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
-import { Search, Play, X } from 'lucide-react';
-import { useState } from 'react';
-export default function Header(){const path=usePathname();const params=useSearchParams();const [searchOpen,setSearchOpen]=useState(false);const type=params.get('type');return <header className="site-header"><Link href="/" className="brand" aria-label="Ahsan Stream home"><span className="brand-icon"><Play size={21} fill="currentColor"/></span><span>AHSAN<span className="brand-light">STREAM</span></span></Link><nav aria-label="Main navigation"><Link className={path==='/'&&!type?'active':''} href="/">Discover</Link><Link className={type==='movie'?'active':''} href="/?type=movie">Movies</Link><Link className={type==='series'?'active':''} href="/?type=series">Series</Link></nav><div className="header-actions"><form action="/" className={'search-form '+(searchOpen?'search-open':'')} role="search"><Search size={17}/><input name="q" aria-label="Search movies and series" placeholder="Search titles, genres…" defaultValue={params.get('q')||''} key={params.get('q')}/><button className="search-close" type="button" aria-label="Close search" onClick={()=>setSearchOpen(false)}><X size={18}/></button></form><button className="mobile-search icon-button" aria-label="Open search" onClick={()=>setSearchOpen(!searchOpen)}><Search size={21}/></button><span className="free-pill">Free to watch</span></div></header>}
+import { Search, Play } from 'lucide-react';
+export default function Header({ active = 'all', query = '' }: { active?: 'all' | 'movie' | 'series' | 'none'; query?: string }) {
+  return <header className="site-header">
+    <a href="/" className="brand" aria-label="Ahsan Stream home"><span className="brand-icon"><Play size={21} fill="currentColor" /></span><span>AHSAN<span className="brand-light">STREAM</span></span></a>
+    <nav aria-label="Main navigation"><a className={active === 'all' ? 'active' : ''} aria-current={active === 'all' ? 'page' : undefined} href="/">Discover</a><a className={active === 'movie' ? 'active' : ''} aria-current={active === 'movie' ? 'page' : undefined} href="/?type=movie">Movies</a><a className={active === 'series' ? 'active' : ''} aria-current={active === 'series' ? 'page' : undefined} href="/?type=series">Series</a></nav>
+    <div className="header-actions"><form action="/" method="get" className="search-form" role="search"><input name="q" type="search" aria-label="Search movies and series" placeholder="Search titles, genres…" defaultValue={query} /><button className="search-submit" type="submit" aria-label="Search"><Search size={18} /></button></form><span className="free-pill">Free to watch</span></div>
+  </header>;
+}

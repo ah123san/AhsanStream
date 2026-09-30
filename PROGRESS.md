@@ -32,3 +32,12 @@
 
 ## Run and edit
 Use package.json scripts with the retained pnpm lockfile. See root README.md for architecture and source credits.
+
+## 2026-09-30 repair: navigation and playback
+- User reported that all clicks and videos failed on the first release.
+- Production HTTP checks confirm direct title/watch/query routes and JavaScript/video assets returned 200; no server error logs were found. Exact browser exception could not be captured because browser QA is unavailable.
+- Removed dependence on client router navigation: ordinary anchors now serve navigation, title cards, episodes and genre filters.
+- Header and catalog render on the server, reading query parameters. Search and sorting use native GET forms; sorting has an Apply button.
+- Watch route resolves episode selection on the server.
+- Removed the custom play overlay. Native video controls remain functional before JavaScript hydration, with a direct video link and optional client error/retry feedback outside the video.
+- No paid services, public sharing change or Phase 2 uploads added.
