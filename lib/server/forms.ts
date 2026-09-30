@@ -1,6 +1,6 @@
 import { HttpError, responseError } from './authorization';
-export function formSuccess(request:Request,path:string){
- if(request.headers.get('accept')?.includes('application/json'))return Response.json({redirect:path});
+export function formSuccess(request:Request,path:string,details:Record<string,unknown>={}){
+ if(request.headers.get('accept')?.includes('application/json'))return Response.json({redirect:path,...details},{headers:{'Cache-Control':'no-store'}});
  return new Response(null,{status:303,headers:{Location:path}});
 }
 export function formError(request:Request,error:unknown){

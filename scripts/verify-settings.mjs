@@ -1,0 +1,73 @@
+// Regression checks for save feedback, repeated saves and appearance updates.
+// Uses a small DOM model, not a browser or a real signed-in production account.
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
+const source=process.argv.includes('--baseline')?execFileSync('git',['show','HEAD:public/site.js'],{encoding:'utf8'}):readFileSync(new URL('../public/site.js',import.meta.url),'utf8');
+let checks=0;
+function check(value,message){assert.ok(value,message);checks++;}
+const display={language:'en',theme:'light',textSize:'large',contrast:'high',cardSize:'compact',reduceMotion:true};
+function setup({href='https://app.test/settings?notice=saved#display',lang='en'}={}){
+ const root={lang,dataset:{theme:'dark',textSize:'standard',contrast:'standard',cardSize:'comfortable',reduceMotion:'no',subtitleSize:'standard'}},timers=new Map(),requests=[],replies=[],navigation=[],forms=[];let timerId=0,reloads=0;
+ class Control{
+  constructor(name,value,disabled=false){this.name=name;this.value=value;this.disabled=disabled;this.innerHTML='Save settings';this.textContent='Save settings';}
+ }
+ function addForm(section='display',action='/api/account/preferences'){
+  const feedback={dataset:{},hidden:true,textContent:'',focused:false,focus(){this.focused=true}},button=new Control('submit',''),field=new Control('theme','light'),originallyDisabled=new Control('unchanged','preserve',true),controls=[new Control('section',section),field,button,originallyDisabled];
+  const form={action:'https://app.test'+action,dataset:{},attributes:{},controls,feedback,button,field,originallyDisabled,handler:null,querySelector(selector){return selector==='[data-form-feedback]'?feedback:button},querySelectorAll(){return controls},setAttribute(k,v){this.attributes[k]=v},removeAttribute(k){delete this.attributes[k]},addEventListener(type,fn){if(type==='submit')this.handler=fn}};
+  forms.push(form);return form;
+ }
+ const f=addForm(),p=addForm('playback'),privacy=addForm('privacy');
+ const document={documentElement:root,querySelectorAll(selector){return selector==='form[data-api-form]'?forms:[]},addEventListener(){}};
+ const location={get href(){return href},get origin(){return new URL(href).origin},get pathname(){return new URL(href).pathname},get search(){return new URL(href).search},assign(url){navigation.push(url)},reload(){reloads++}};
+ const window={location,history:{replaceState(_state,_title,url){href=url}}};
+ class FormData{constructor(form){this.values=Object.fromEntries(form.controls.filter(c=>!c.disabled).map(c=>[c.name,c.value]));}}
+ function response(data,ok=true){return {ok,headers:{get(){return 'application/json'}},json:async()=>data}}
+ const context={document,window,URL,FormData,AbortController,setTimeout(fn,ms){timers.set(++timerId,{fn,ms});return timerId},clearTimeout(id){timers.delete(id)},fetch:async(url,options)=>{requests.push({url,options});const reply=replies.shift();return typeof reply==='function'?await reply(options):response(reply?.data??{saved:true,section:'display',preferences:display,redirect:'/settings?notice=saved#display'},reply?.ok??true)}};
+ vm.runInNewContext(source,context);
+ return {root,f,p,privacy,timers,requests,replies,navigation,location,get reloads(){return reloads},reply(data,ok=true){replies.push({data,ok})},submit(form=f,useSubmitter=true){return form.handler({preventDefault(){},submitter:useSubmitter?form.button:null})},timer(ms){for(const item of [...timers.values()])if(item.ms===ms)item.fn()}};
+}
+const a=setup();await a.submit();
+check(a.root.dataset.theme==='light','Appearance applies after the confirmed save without F5');
+check(a.root.dataset.textSize==='large'&&a.root.dataset.contrast==='high'&&a.root.dataset.cardSize==='compact'&&a.root.dataset.reduceMotion==='yes','Display settings apply together');
+check(a.reloads===0&&a.navigation.length===0,'Appearance saves do not navigate or reload the entire page');
+check(a.f.feedback.dataset.state==='success'&&!a.f.feedback.hidden&&a.f.feedback.textContent==='Settings saved.','Successful save is announced immediately');
+check(!a.f.button.disabled&&a.f.button.innerHTML==='Save settings'&&!a.f.dataset.saving&&!a.f.attributes['aria-busy'],'Save button and busy state reset');
+check(a.f.originallyDisabled.disabled,'Pre-disabled controls remain disabled');
+check(a.requests[0].options.body.values.theme==='light','Form values are captured before controls are disabled');
+check(a.requests[0].options.credentials==='same-origin'&&a.requests[0].options.cache==='no-store','Save keeps same-origin identity and avoids cached responses');
+check(a.timers.size===0,'Completed save clears pending/timeout timers');
+a.f.field.value='dark';a.reply({saved:true,section:'display',preferences:{...display,theme:'dark'},redirect:'/settings?notice=saved#display'});await a.submit();
+check(a.root.dataset.theme==='dark'&&a.requests.length===2&&!a.f.button.disabled,'Second save of the same section works on the same URL');
+a.reply({saved:true,section:'playback',preferences:{subtitleSize:'large',theme:'light'}});await a.submit(a.p,false);
+check(a.root.dataset.subtitleSize==='large'&&a.root.dataset.theme==='dark','Playback response cannot revert appearance; Enter submission works');
+a.reply({saved:true,section:'privacy',preferences:{historyEnabled:false}});await a.submit(a.privacy);
+check(a.privacy.feedback.dataset.state==='success'&&a.reloads===0,'Other sections save in place');
+// Response order across sections cannot revert a more recent display save.
+let finishPlayback;a.replies.push(()=>new Promise(resolve=>{finishPlayback=resolve}));const playbackSave=a.submit(a.p);
+a.reply({saved:true,section:'display',preferences:{...display,theme:'system'}});await a.submit();
+finishPlayback({ok:true,headers:{get:()=> 'application/json'},json:async()=>({saved:true,section:'playback',preferences:{subtitleSize:'standard',theme:'dark'}})});await playbackSave;
+check(a.root.dataset.theme==='system'&&a.root.dataset.subtitleSize==='standard','Out-of-order responses keep section changes independent');
+const b=setup();let finish;b.replies.push(()=>new Promise(resolve=>{finish=resolve}));const pending=b.submit();
+check(b.f.button.disabled&&b.f.field.disabled&&b.f.attributes['aria-busy']==='true'&&b.f.feedback.textContent.includes('Saving'),'Pending request gives immediate feedback and disables only its form');
+await b.submit();check(b.requests.length===1,'Repeated clicks do not send duplicate pending saves');
+b.timer(4000);check(b.f.feedback.textContent.includes('Still saving'),'Slow connection gives continuing feedback');
+finish({ok:true,headers:{get:()=> 'application/json'},json:async()=>({saved:true,section:'display',preferences:display})});await pending;
+check(b.f.feedback.dataset.state==='success'&&!b.f.button.disabled&&b.timers.size===0,'Delayed successful request finishes without a manual refresh');
+const c=setup();c.reply({error:'Invalid setting.'},false);await c.submit();
+check(c.f.feedback.dataset.state==='error'&&c.f.feedback.focused&&!c.f.button.disabled,'Validation error is visible and allows retry');
+check(c.root.dataset.theme==='dark'&&c.f.field.value==='light','Failed save does not claim success or erase input');await c.submit();
+check(c.root.dataset.theme==='light'&&c.f.feedback.dataset.state==='success','Retry after error succeeds');
+const d=setup();d.replies.push(options=>new Promise((_resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})))}));const blocked=d.submit();d.timer(20000);await blocked;
+check(d.f.feedback.dataset.state==='error'&&d.f.feedback.textContent.includes('confirmation did not arrive')&&!d.f.button.disabled&&!d.f.attributes['aria-busy'],'Timeout reports unconfirmed status and restores controls');
+check(d.root.dataset.theme==='dark'&&d.timers.size===0,'Timeout does not apply unconfirmed settings or leave timers running');
+const e=setup();e.reply({saved:true,section:'display',preferences:{...display,language:'ur-Latn'}});await e.submit();
+check(e.root.lang==='ur-Latn'&&e.reloads===1&&e.navigation.length===0,'Language change triggers one automatic refresh for translated server text');
+const f=setup({lang:'ur-Latn'});f.reply({saved:true,section:'display',preferences:{...display,language:'ur-Latn'}});await f.submit();
+check(f.f.feedback.textContent==='Settings save ho gayi.'&&f.reloads===0,'Same-language settings save without reload in Roman Urdu');
+const g=setup();g.reply({redirect:'/settings?notice=saved#display'});await g.submit();
+check(g.reloads===1&&g.navigation.length===0&&!g.f.button.disabled,'Fragment-only fallback forces fresh server content instead of leaving a busy form');
+const h=setup();h.reply({redirect:'/profile?notice=saved'});await h.submit();check(h.navigation[0]==='https://app.test/profile?notice=saved','Other form redirects still navigate normally');
+const i=setup();i.reply({redirect:'https://outside.example/'});await i.submit();check(i.navigation.length===0&&i.f.feedback.dataset.state==='error','Saved-form redirects cannot leave the Site');
+console.log(`PASS: ${checks} settings-save checks (repeat saves, live display, pending/error/timeout recovery, language and redirects).`);

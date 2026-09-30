@@ -29,7 +29,7 @@
 
 ## Validation
 - TypeScript and production build pass.
-- 208 local built-Worker integration assertions plus 30 playback-enhancement behavior assertions pass.
+- 220 local built-Worker integration assertions, 30 playback-enhancement behavior assertions and 27 settings-save regression assertions pass.
 - Dependency patch updates: Next/eslint-config-next 16.3.6 and React/React DOM/RSC 19.2.7; lockfile retains other package versions.
 - Local built-Worker integration suite exercises auth/CSRF, title/episode CRUD, multi-part R2 upload, draft privacy, ranges, subtitles, saved-list separation and progress separation.
 - Test data is created and removed locally, never in the production catalog.
@@ -53,3 +53,13 @@
 - Preferences merge by section in SQLite; unrelated profile/preferences remain intact.
 - Data saver overrides automatic playback and does not claim adaptive quality. Sleep timers apply only to the current page.
 - Direct app-owned Google OAuth/password accounts are not configured or supported by the current starter auth path.
+
+## Settings-save fix (30 September 2026)
+- Confirmed display preferences apply to the current page immediately after the D1 write succeeds, without a full settings-page navigation.
+- Repeated saves previously redirected to the same path/query/fragment and left stale server-rendered appearance and a disabled Save button.
+- JSON replies now contain only the validated, committed settings section; native form redirects remain supported.
+- Each save shows pending/success/error feedback, prevents duplicate pending submission and restores controls in a finally block.
+- A 20-second client timeout reports that confirmation did not arrive and permits retry; it does not claim the server write was rolled back.
+- Changed interface language refreshes server-translated text automatically. Other appearance changes do not reload the page.
+- Generic same-document form redirects force a real reload; the updated enhancement URL avoids an old cached script.
+- No schema, catalog, media or audience changes. Browser QA remains unavailable in this environment.

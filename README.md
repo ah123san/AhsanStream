@@ -34,12 +34,12 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 
 For a database with migration 0000 already applied, execute only the new `drizzle/0001_slimy_omega_sentinel.sql` migration using the same local command. Fresh databases need 0000 and then 0001.
 
-Run `python scripts/verify-streaming.py` and `node scripts/verify-player.mjs`. It starts a built Worker locally, uses local D1/R2, simulates trusted platform identity only on loopback, verifies 208 catalog/media/account assertions, removes its fixtures and stops the process. Never direct these test identities or mutations at a live Site. Do not replay an applied migration; generate a new migration for schema changes.
+Run `python scripts/verify-streaming.py`, `node scripts/verify-player.mjs` and `node scripts/verify-settings.mjs`. It starts a built Worker locally, uses local D1/R2, simulates trusted platform identity only on loopback, verifies 220 catalog/media/account assertions, removes its fixtures and stops the process. Never direct these test identities or mutations at a live Site. Do not replay an applied migration; generate a new migration for schema changes.
 
-The current environment could not perform supported browser QA. The playback script checks 30 control/progress/countdown/sleep behaviors in a mocked DOM, not a browser. Actual browser playback and visual checks remain necessary. HTTP checks alone cannot verify codec decoding or user clicks.
+The current environment could not perform supported browser QA. The playback script checks 30 control/progress/countdown/sleep behaviors and the settings script checks 27 repeated-save/display/error recovery behaviors in a mocked DOM, not a browser. Actual browser playback and visual checks remain necessary. HTTP checks alone cannot verify codec decoding or user clicks.
 
 ## Viewing preferences
-Profile supports a display name and five avatar colors with initials/film/star styles. Settings contains English/Roman Urdu, dark/light/system theme, larger text, high contrast, reduced motion, card density, default video speed/volume/mute, captions, auto-next, data-saving preload, keyboard shortcuts, history/resume controls and favorite genres. Preferences persist across sessions in D1. The player also offers a page-local sleep timer and device-supported fullscreen/PiP.
+Profile supports a display name and five avatar colors with initials/film/star styles. Settings contains English/Roman Urdu, dark/light/system theme, larger text, high contrast, reduced motion, card density, default video speed/volume/mute, captions, auto-next, data-saving preload, keyboard shortcuts, history/resume controls and favorite genres. Preferences persist across sessions in D1. Settings saves apply the confirmed display values in place and show immediate save feedback. Language changes refresh translated text automatically; other display saves need no manual refresh. The player also offers a page-local sleep timer and device-supported fullscreen/PiP.
 
 History/list clearing and website-profile deletion require confirmation and never delete catalog titles or media. Account export includes only the current viewer's data.
 

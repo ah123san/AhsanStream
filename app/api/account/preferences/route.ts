@@ -20,5 +20,5 @@ export async function POST(request:Request){try{
   if(genres.length>8||genres.some(g=>g.length>40))throw new HttpError('Choose up to eight genres.');patch={favoriteGenres:genres};
  }else throw new HttpError('Unknown settings section.');
  await database().prepare("INSERT INTO profiles (user_id,display_name,preferences,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferences=json_patch(profiles.preferences,excluded.preferences),updated_at=excluded.updated_at").bind(user.userId,(user.fullName||user.email.split('@')[0]).slice(0,80),JSON.stringify(patch),now(),now()).run();
- return formSuccess(request,`/settings?notice=saved#${section}`);
+ return formSuccess(request,`/settings?notice=saved#${section}`,{saved:true,section,preferences:patch});
 }catch(e){return formError(request,e)}}

@@ -125,7 +125,13 @@ try:
  expect(request('/profile',user=VIEWER),200,'Viewer Updated')
  _,b=expect(request('/profile',user=OTHER),200);assert b'Viewer Updated' not in b;checks+=1
  display={'section':'display','language':'ur-Latn','theme':'light','textSize':'large','contrast':'high','cardSize':'compact','reduceMotion':'yes'}
- expect(form('/api/account/preferences',display,VIEWER),200)
+ h,b=expect(form('/api/account/preferences',display,VIEWER),200);reply=json.loads(b)
+ assert reply['saved'] is True and reply['section']=='display' and reply['preferences']['theme']=='light' and h['Cache-Control']=='no-store';checks+=4
+ # Consecutive appearance saves persist immediately, even from the same settings URL.
+ _,b=expect(form('/api/account/preferences',{**display,'theme':'dark'},VIEWER),200);assert json.loads(b)['preferences']['theme']=='dark';checks+=1
+ _,b=expect(request('/api/account/preferences',user=VIEWER),200);assert json.loads(b)['preferences']['theme']=='dark';checks+=1
+ h,_=expect(form('/api/account/preferences',display,VIEWER,True),303);assert h['Location']=='/settings?notice=saved#display';checks+=1
+
  _,b=expect(request('/',user=VIEWER),200,'Collection dekhein');html=b.decode();assert all(v in html for v in ['lang="ur-Latn"','data-theme="light"','data-text-size="large"','data-contrast="high"','data-card-size="compact"','data-reduce-motion="yes"']);checks+=6
  _,b=expect(request('/',user=OTHER),200,'Explore the collection');assert b'data-theme="dark"' in b;checks+=1
  playback={'section':'playback','playbackSpeed':'1.5','volume':'35','subtitleSize':'large','subtitles':'yes','dataSaver':'yes','startMuted':'yes','autoNext':'yes','keyboardShortcuts':'yes','autoplay':'yes'}
@@ -182,6 +188,8 @@ try:
  expect(request('/admin/'+ident,user=OWNER),200,'Integration Movie')
  expect(request('/api/progress','POST',{'titleId':ident,'position':18,'duration':52},VIEWER),200)
  expect(request('/site.js'),200,'data-api-form')
+ expect(request('/site.js?v=settings-save-1'),200,'Settings saved.')
+ expect(request('/settings',user=VIEWER),200,'/site.js?v=settings-save-1')
  expect(form('/api/library',{'title_id':ident,'action':'remove','return_to':'/library'},VIEWER,True),303)
  movie['status']='draft';save_title(movie)
  expect(request('/assets/'+vid),404)
