@@ -23,21 +23,29 @@ For settings issues, inspect the confirmed response and save feedback. A timeout
 ## Backups
 
 1. The owner downloads a catalog backup, or confirms a full backup containing private account data.
-2. Download ready media files separately. The operations page lists the latest 100; use the full manifest and media library for older files. Keep each file's asset ID/object mapping with the export.
+2. Download ready media files separately. The operations page lists the latest 100; use the full manifest and media library for older files. Search/filter the media library and use its owner Download action for older files. Keep each file's asset ID/object mapping with the export.
 3. Keep source history and the database migrations with the backup. Store copies independently of the live website and restrict full-backup access.
 4. Record when the backup was made and check its table/file counts. Exports refuse tables over 10,000 rows or JSON over 25 MiB; use provider-level database backups for larger datasets.
 
-JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule, import button or tested production restoration claim.
+JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule or full-account import. Catalog recovery is available; it is not a production disaster-recovery guarantee.
 
-## Recovery exercise
+## Catalog recovery
+
+Open **Website & backups → Recover catalog from backup**. Choose an Ahsan Stream JSON backup, review the preview and confirm. Up to 5 MiB, 100 titles and 500 episodes are accepted; normalized catalog data is bounded to 1 MiB. The preview expires after 30 minutes and the latest three are kept. Unknown account/settings fields from a full export are not persisted or applied.
+
+Existing title IDs and their current content are kept. Missing titles and their episodes recover with their original IDs as drafts, including private source notes and informational ratings. Completed uploads are linked only when the manifest and current metadata match. Missing files are detached and reported; upload/select those files again. No media bytes are contained in the JSON. Recovery uses a single database transaction and an idempotent apply token. Preview payload is cleared on success; the audit log records the operation. A concurrent catalog change can require a fresh preview.
+
+Open a draft's **Preview draft** action to test its movie/episode. Only catalog staff can access draft playback and its uploaded assets, and preview activity is not added to watch history. Review **Catalog checks** and **Uploaded files** before publishing. File checks inspect up to 20 objects per page for presence and matching size; they do not establish playable codecs, external URL availability or service capacity.
+
+## Full recovery exercise
 
 Create isolated storage and a separate staging deployment. Do not overwrite the production database. Apply the immutable migrations in order, restore complete records while preserving relations, upload the matching media and validate asset mappings. Reconcile owner/account IDs with the trusted authentication provider; IDs from another hosting system are not automatically interchangeable.
 
-Check title and episode counts, draft privacy, file downloads/ranges, sign-in, staff permissions, saved preferences, support isolation and actual device playback. Keep the exercise isolated until the results and rollback path are reviewed. This requires a migration/import process; the website does not currently supply a one-click restore.
+Check title and episode counts, draft privacy, file downloads/ranges, sign-in, staff permissions, saved preferences, support isolation and actual device playback. Keep the exercise isolated until the results and rollback path are reviewed. Full account/hosting recovery requires a separate migration/import process. The catalog recovery flow can add missing catalog records as drafts, but does not copy media, restore account data or remap authentication.
 
 ## Schema and release handling
 
-Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
+Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
 
 Preserve the Site project ID and existing audience. Use the native Sites source/build/publish workflow and verify native deployment success. Local tests use loopback identity fixtures and local D1/R2 only. Never use those fixtures against the deployed Site.
 

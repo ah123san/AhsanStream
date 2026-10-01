@@ -26,3 +26,6 @@ export const supportTickets = sqliteTable('support_tickets',{
 export const supportMessages = sqliteTable('support_messages',{
  id:text('id').primaryKey(),ticketId:text('ticket_id').notNull().references(()=>supportTickets.id,{onDelete:'cascade'}),userId:text('user_id').notNull(),message:text('message').notNull(),staff:integer('staff').notNull().default(0),createdAt:integer('created_at').notNull()
 },t=>[index('idx_support_messages_ticket_created').on(t.ticketId,t.createdAt)]);
+export const catalogRecoveries = sqliteTable('catalog_recoveries',{
+ id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),filename:text('filename').notNull(),payload:text('payload').notNull(),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull(),appliedAt:integer('applied_at').notNull().default(0),applyToken:text('apply_token').notNull().default(''),result:text('result').notNull().default('{}')
+},t=>[index('idx_catalog_recoveries_owner_expires').on(t.ownerId,t.expiresAt)]);

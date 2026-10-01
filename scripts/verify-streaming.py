@@ -34,6 +34,11 @@ def expect(result,status,contains=None):
  if contains is not None:assert contains.encode() in body,f'Missing {contains!r}: {body[:350]!r}'
  checks+=1;return headers,body
 def form(path,data,user=OWNER,native=False):return request(path,'POST',urllib.parse.urlencode(data).encode(),user,{'Content-Type':'application/x-www-form-urlencoded','Accept':'text/html' if native else 'application/json'})
+def recovery_file(data,user=OWNER,native=False,name='backup.json',headers=None):
+ boundary='ahsan-stream-local-recovery-fixture'
+ payload=data if isinstance(data,bytes) else json.dumps(data).encode()
+ body=(f'--{boundary}\r\nContent-Disposition: form-data; name="action"\r\n\r\npreview\r\n--{boundary}\r\nContent-Disposition: form-data; name="backup"; filename="{name}"\r\nContent-Type: application/json\r\n\r\n'.encode()+payload+f'\r\n--{boundary}--\r\n'.encode())
+ return request('/api/admin/recovery','POST',body,user,{'Content-Type':'multipart/form-data; boundary='+boundary,'Accept':'text/html' if native else 'application/json',**(headers or {})})
 def save_title(data):
  _,body=expect(form('/api/admin/catalog',data),200);ident=json.loads(body)['redirect'].split('/')[2].split('?')[0]
  if ident not in titles:titles.append(ident)
@@ -348,7 +353,100 @@ try:
  h,b=expect(request('/vendor/hls.js?v=1.7.3'),200);assert 'javascript' in h['Content-Type'] and len(b)>100000;checks+=2
  expect(request('/admin?status=published&q=Integration&type=movie',user=OWNER),200,'Integration HLS Movie')
  expect(request('/admin?q=%25',user=OWNER),200,'No matching titles')
- print(f'PASS: {checks} local integration checks covering existing streaming/account behavior plus roles, stable owner identity, suspension, uploads/resume hashes, HLS markup, support isolation/quotas, backups, maintenance, privacy, content metadata and security headers.',flush=True)
+ # Recovery is owner-only, previewed, bounded and additive. Use actual exported records.
+ expect(request('/admin/recovery',user=OWNER),200,'Preview backup')
+ expect(request('/admin/recovery',user=VIEWER),404)
+ expect(recovery_file(backup,user=None),401)
+ expect(recovery_file(backup,user=VIEWER),403)
+ expect(recovery_file(backup,headers={'Origin':'https://outside.example'}),403)
+ expect(recovery_file(b'not json'),400,'valid Ahsan Stream')
+ expect(recovery_file(backup,name='backup.txt'),400,'.json')
+ expect(recovery_file({'format':'something-else','version':1,'tables':{}}),400,'supported')
+ expect(recovery_file({**backup,'version':2}),400,'supported')
+ expect(recovery_file(b'x'*(5*1024*1024+1)),413)
+ _,body=expect(recovery_file(backup),200);preview=json.loads(body);existing_job=preview['redirect'].split('/')[-1]
+ assert preview['preview']['titles']==0 and preview['preview']['kept']==len(backup['tables']['titles']);checks+=2
+ expect(form('/api/admin/recovery',{'action':'apply','id':existing_job,'confirm':'yes'}),400,'no missing')
+ expect(form('/api/admin/recovery',{'action':'discard','id':existing_job}),200)
+ expect(request('/admin/recovery/'+existing_job,user=OWNER),404)
+ base_movie=next(t for t in backup['tables']['titles'] if t['id']==ident)
+ base_series=next(t for t in backup['tables']['titles'] if t['id']==sid)
+ base_episode=next(e for e in backup['tables']['episodes'] if e['title_id']==sid)
+ restored_movie='stream-test-restored-movie';restored_series='stream-test-restored-series';missing_movie='stream-test-missing-media'
+ fixture={**backup,'tables':{'titles':[{**base_movie,'title':'DO NOT OVERWRITE THE CURRENT MOVIE'}, {**base_movie,'id':restored_movie,'title':'Recovered movie','status':'published'}, {**base_series,'id':restored_series,'title':'Recovered series','status':'published'}, {**base_movie,'id':missing_movie,'title':'Recovered missing video','video_asset':'unavailable-backup-file','video_url':None}], 'episodes':[{**base_episode,'id':'stream-test-restored-episode','title_id':restored_series}], 'assets':backup['tables']['assets'], 'settings':[{'key':'owner_user_id','value':VIEWER['oai-authenticated-user-id']},{'key':'playback_paused','value':'1'}], 'members':[{'user_id':VIEWER['oai-authenticated-user-id'],'role':'owner'}]}}
+ invalid=json.loads(json.dumps(fixture));invalid['tables']['episodes'][0]['title_id']='missing-parent'
+ expect(recovery_file(invalid),400,'belong')
+ invalid=json.loads(json.dumps(fixture));invalid['tables']['titles'][1]['video_url']='javascript:alert(1)'
+ expect(recovery_file(invalid),400,'HTTPS')
+ invalid=json.loads(json.dumps(fixture));invalid['tables']['episodes'].append(invalid['tables']['episodes'][0])
+ expect(recovery_file(invalid),400,'Duplicate episodes')
+ invalid=json.loads(json.dumps(fixture));invalid['tables']['titles']=invalid['tables']['titles']*26
+ expect(recovery_file(invalid),413,'100 titles')
+ _,body=expect(recovery_file(fixture),200);preview=json.loads(body);job=preview['redirect'].split('/')[-1]
+ assert preview['preview']['titles']==3 and preview['preview']['episodes']==1 and preview['preview']['kept']==1 and missing_movie in preview['preview']['warnings'];checks+=4
+ expect(request('/admin/recovery/'+job,user=OWNER),200,'Recovered movie')
+ expect(request('/admin/recovery/'+job,user=VIEWER),404)
+ expect(form('/api/admin/recovery',{'action':'apply','id':job,'confirm':'yes'},VIEWER),403)
+ expect(form('/api/admin/recovery',{'action':'apply','id':job}),400,'Confirm')
+ expect(request('/admin?q=Recovered',user=OWNER),200,'No matching titles')
+ _,body=expect(form('/api/admin/recovery',{'action':'apply','id':job,'confirm':'yes'}),200);result=json.loads(body)
+ assert result['recovered']=={'titles':3,'episodes':1,'kept':1};checks+=1
+ titles.extend([restored_movie,restored_series,missing_movie])
+ expect(form('/api/admin/recovery',{'action':'apply','id':job,'confirm':'yes'}),200)
+ expect(request('/admin/recovery/'+job,user=OWNER),200,'Recovery complete')
+ expect(request('/title/'+restored_movie),404)
+ expect(request('/title/'+restored_series),404)
+ expect(request('/watch/'+restored_movie,user=OWNER),200,'data-stream-type="mp4"')
+ _,body=expect(request('/watch/'+restored_movie,user=OWNER),200,'Draft preview');assert b'data-save-progress="no"' in body and b'data-resume-at="0"' in body;checks+=2
+ expect(request('/watch/'+restored_movie,user=VIEWER),404)
+ expect(request('/watch/'+restored_series,user=VIEWER),404)
+ expect(request('/watch/'+restored_series,user=OWNER),200,'Draft preview')
+ expect(request('/admin/'+restored_movie,user=OWNER),200,'Preview draft')
+ expect(role(VIEWER,'editor'),200)
+ expect(request('/watch/'+restored_series,user=VIEWER),200,'Draft preview')
+ expect(role(VIEWER,'support'),200)
+ expect(request('/watch/'+restored_series,user=VIEWER),404)
+ expect(role(VIEWER,'member'),200)
+ expect(request('/admin/'+ident,user=OWNER),200,'Integration Movie')
+ expect(request('/admin/users',user=OWNER),200,'Users &amp; permissions')
+ expect(request('/admin',user=VIEWER),404)
+ expect(request('/watch/'+sid,user=VIEWER),200)
+ _,body=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);recovered=json.loads(body)
+ recovered_rows={t['id']:t for t in recovered['tables']['titles']}
+ assert recovered_rows[restored_movie]['status']=='draft' and recovered_rows[restored_movie]['video_asset']==vid and recovered_rows[ident]['title']=='Integration Movie' and recovered_rows[missing_movie]['video_asset'] is None;checks+=4
+ assert len([e for e in recovered['tables']['episodes'] if e['title_id']==restored_series])==1;checks+=1
+ assert len([e for e in recovered['tables']['audit_events'] if e['action']=='catalog.recover' and e['target_id']==job])==1;checks+=1
+ # Recover a real deleted title, with the same ID and byte-range playback afterwards.
+ round_id=save_title({**movie,'id':'','title':'Recovery round trip','status':'draft'})
+ _,body=expect(request('/api/admin/backup',user=OWNER),200);round_backup=json.loads(body)
+ round_backup['tables']['titles']=[t for t in round_backup['tables']['titles'] if t['id']==round_id];round_backup['tables']['episodes']=[]
+ expect(form('/api/admin/catalog',{'id':round_id,'action':'delete','confirm':'yes'}),200)
+ expect(request('/admin/'+round_id,user=OWNER),404)
+ _,body=expect(recovery_file(round_backup,native=True),303);assert not body;checks+=1
+ # Obtain another preview for a concurrent retry. Both attempts must describe one import.
+ _,body=expect(recovery_file(round_backup),200);round_job=json.loads(body)['redirect'].split('/')[-1]
+ from concurrent.futures import ThreadPoolExecutor
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  results=list(pool.map(lambda _:form('/api/admin/recovery',{'action':'apply','id':round_job,'confirm':'yes'}),range(2)))
+ for value in results:expect(value,200)
+ expect(request('/admin/'+round_id,user=OWNER),200,'Recovery round trip')
+ h,body=expect(request('/assets/'+vid,user=OWNER,headers={'Range':'bytes=0-31'}),206);assert body==video[:32];checks+=1
+ # Readiness checks distinguish metadata from actual object presence.
+ expect(request('/admin/checks',user=OWNER),200,'Recovered missing video')
+ expect(request('/admin/checks',user=VIEWER),404)
+ expect(request('/admin/checks?mode=files',user=OWNER),200,'File present · size matches')
+ expect(request('/admin/checks?page=999999',user=OWNER),200,'Page 1')
+ expect(request('/admin/media?q=local-trailer&kind=video&status=ready',user=OWNER),200,'Download')
+ _,body=expect(request('/admin/media?q=local-trailer&kind=video&status=ready',user=OWNER),200);assert b'poster.png' not in body and b'In use' in body;checks+=2
+ expect(request('/admin/media?q=%25',user=OWNER),200,'No matching files')
+ expect(request('/admin/media?q='+urllib.parse.quote('very-long-file-name-'*10),user=OWNER),200,'No matching files')
+ expect(request('/admin?q='+urllib.parse.quote('very-long-title-name-'*10),user=OWNER),200,'No matching titles')
+ expect(request('/admin/users?q='+urllib.parse.quote('very-long-account-name-'*10),user=OWNER),200,'No matching account')
+ expect(request('/admin/media?page=99999',user=OWNER),200,'Page 1')
+ print(f'PASS: {checks} local integration checks covering existing streaming/accounts and roles, support, uploads, HLS, backups, atomic catalog recovery, concurrent retries, media search/downloads, storage checks and preserved permissions.',flush=True)
+except BaseException:
+ log.seek(0);print('Local Worker diagnostics:',log.read().decode(errors='replace')[-5000:],flush=True)
+ raise
 finally:
  for user in [VIEWER,OTHER]:
   try:
@@ -372,7 +470,7 @@ finally:
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
  # These statements are explicitly local and remove only the fixture identities.
- for sql in ["DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
+ for sql in ["DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
   subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  if checks<20:
   log.seek(0);print(log.read().decode(errors='replace')[-4500:])

@@ -1,4 +1,4 @@
-# Ahsan Stream — operations release, 1 October 2026
+# Ahsan Stream — catalog recovery release, 1 October 2026
 
 ## Preserved decisions
 
@@ -7,7 +7,20 @@
 - Use verified platform sign-in and stable Site-scoped user IDs. Google is available on the provider's sign-in screen; app-owned Google OAuth/password accounts are not configured.
 - Prefer ordinary links, server-rendered forms and native video with progressive enhancement.
 
-## Added in this release
+## Latest continuation
+
+- Owner-only catalog recovery accepts an Ahsan Stream JSON backup, normalizes catalog fields, previews missing/existing records and requires confirmation. It preserves current titles/accounts/settings and adds missing titles/episodes as drafts with their stable original IDs.
+- Matching ready-media references are reused only when manifest metadata agrees; missing references are cleared and reported. The import does not copy media bytes or restore accounts/permissions.
+- Preview expiry is 30 minutes, only the latest three are retained, and applied payload is cleared. The apply uses a single transaction, guarded token and retry recovery to prevent duplicate imports. A concurrent catalog conflict requires a fresh preview.
+- Recovery limits: 5 MiB file, 100 titles/500 episodes and 1 MiB normalized catalog. SQL bulk inserts use JSON iteration rather than hundreds of database requests.
+- Catalog staff can preview draft movies and episodes before publication. Member/Support access remains blocked, and draft playback does not record history.
+- Media library now has filename search, type/status filters, bounded pages, in-use labels and owner downloads for older files.
+- Catalog checks identify missing videos/episodes and metadata. Uploaded-file checks inspect up to 20 R2 objects per page for presence/size; decoding, external URL health and capacity remain separate checks.
+- Literal admin/member search supports long names without D1 LIKE-pattern limits. Existing wildcard-looking input remains literal.
+- Migration 0004 adds only the temporary owner-scoped recovery table/index. Older migrations remain unchanged.
+- A real local backup exercise deleted a test title, restored its original ID as draft, verified video byte-range seeking and tested concurrent/repeated confirmation. This is not a full production/account disaster-recovery claim.
+
+## Earlier operations release
 
 - Stable-ID owner claim, member/editor/support/admin roles and server-enforced permissions. Only the owner can change staff roles or suspend accounts; the owner account is protected.
 - Searchable/paginated member administration, catalog administration and viewer collections.
@@ -37,10 +50,10 @@
 ## Verification
 
 - TypeScript and Sites production build pass.
-- **365** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance and upload-hash behavior.
+- **450** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance, upload-hash behavior, catalog recovery, draft preview privacy, literal search and storage checks.
 - Mocked DOM: **46** player checks, **27** settings checks and **16** upload checks pass.
 - Integration fixtures are created/removed only in local storage; simulated identity is never sent to production.
-- New migrations: 0002 adds members, audit events and support tables; 0003 adds age ratings and private rights notes. Earlier migrations remain unchanged.
+- New migrations: 0002 adds members, audit events and support tables; 0003 adds age ratings and private rights notes. 0004 adds temporary recovery previews. Earlier migrations remain unchanged.
 - The only new dependency is pinned hls.js 1.7.3. Existing dependency versions are preserved.
 - Supported real-browser QA is unavailable in this environment. Codec playback, mobile/tablet/desktop visual behavior and sustained concurrency still need direct verification.
 
@@ -49,7 +62,7 @@
 1. Add the owner's actual catalog and compatible media, with permissions/source records. Samples are not an uploaded commercial catalog.
 2. Verify real Android/iPhone/tablet/desktop playback, sign-in, captions, seeking, appearance and keyboard interaction.
 3. Measure simultaneous playback, storage/bandwidth cost and failure recovery. Choose encoding/delivery infrastructure if uploaded videos need adaptive qualities; this release plays hosted HLS but does not create it.
-4. Keep separate media/database/source copies and exercise restoration on isolated storage. Manual exports are implemented; scheduled/provider backups are a separate operations decision.
+4. Keep separate media/database/source copies and exercise restoration on isolated storage. Manual exports and additive catalog recovery are implemented; scheduled/provider backups and full-account recovery are separate operations work.
 5. Choose public audience and a domain only when requested. App roles do not change hosting sharing.
 6. If paid access is later requested, implement a real provider, verified payment events, entitlements, expiry/renewals and refunds. No charges are active now.
 7. For sale, agree on transferred assets and move to the buyer's own hosting/authentication/storage if native ownership transfer is unavailable. See `docs/HANDOVER.md`.

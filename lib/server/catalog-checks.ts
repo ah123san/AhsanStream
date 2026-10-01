@@ -1,0 +1,14 @@
+import { row,rows,bucket } from './storage';
+import type { TitleRow } from './catalog';
+type CheckRow=TitleRow&{poster_ready:number;video_ready:number;subtitle_ready:number;episode_count:number;missing_episodes:number};
+export function checkPage(raw:unknown){const number=Number(raw);return Number.isInteger(number)&&number>0?Math.min(number,10000):1;}
+export async function catalogChecks(requestedPage:number){
+ const count=await row<{n:number}>('SELECT COUNT(*) AS n FROM titles'),total=count?.n||0,page=Math.min(requestedPage,Math.max(1,Math.ceil(total/25)));
+ const records=await rows<CheckRow>(`SELECT t.*, (pa.status='ready') AS poster_ready,(va.status='ready') AS video_ready,(sa.status='ready') AS subtitle_ready,(SELECT COUNT(*) FROM episodes e WHERE e.title_id=t.id) AS episode_count,(SELECT COUNT(*) FROM episodes e LEFT JOIN assets ea ON ea.id=e.video_asset WHERE e.title_id=t.id AND ((e.video_asset IS NULL AND COALESCE(e.video_url,'')='') OR (e.video_asset IS NOT NULL AND (ea.id IS NULL OR ea.status!='ready')))) AS missing_episodes FROM titles t LEFT JOIN assets pa ON pa.id=t.poster_asset LEFT JOIN assets va ON va.id=t.video_asset LEFT JOIN assets sa ON sa.id=t.subtitle_asset ORDER BY t.updated_at DESC,t.rowid DESC LIMIT 25 OFFSET ?`,(page-1)*25);
+ return {total,page,items:records.map(t=>{const blockers:string[]=[],notes:string[]=[];if(t.type==='movie'&&((!t.video_asset&&!t.video_url)||(t.video_asset&&!t.video_ready)))blockers.push('Choose a completed video or a hosted video link.');if(t.type==='series'&&!t.episode_count)blockers.push('Add at least one episode.');if(t.type==='series'&&t.missing_episodes)blockers.push(`${t.missing_episodes} episodes need a completed video or link.`);if(t.poster_asset&&!t.poster_ready)notes.push('The selected poster is unavailable.');else if(!t.poster_asset&&!t.poster_url)notes.push('Add a poster for the collection.');if(t.subtitle_asset&&!t.subtitle_ready)notes.push('The selected subtitle file is unavailable.');if(!t.rights_notes.trim())notes.push('Source/permission notes have not been recorded.');return {title:t,blockers,notes};})};
+}
+export async function fileChecks(requestedPage:number){
+ const count=await row<{n:number}>("SELECT COUNT(*) AS n FROM assets WHERE status='ready'"),total=count?.n||0,page=Math.min(requestedPage,Math.max(1,Math.ceil(total/20))),files=await rows<{id:string;name:string;object_key:string;size:number;kind:string}>("SELECT id,name,object_key,size,kind FROM assets WHERE status='ready' ORDER BY created_at DESC,rowid DESC LIMIT 20 OFFSET ?",(page-1)*20);
+ const checks=await Promise.allSettled(files.map(file=>bucket().head(file.object_key)));
+ return {total,page,items:files.map((file,index)=>{const result=checks[index];return {file,status:result.status==='rejected'?'unavailable':!result.value?'missing':result.value.size!==file.size?'size-mismatch':'available'};})};
+}
