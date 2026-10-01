@@ -1,4 +1,4 @@
-# Ahsan Stream — stored backups and upload recovery, 1 October 2026
+# Ahsan Stream — staff verification and handover review, 1 October 2026
 
 ## Preserved decisions
 
@@ -60,7 +60,7 @@
 ## Verification
 
 - TypeScript and Sites production build pass.
-- **506** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance, upload-hash behavior, catalog recovery, draft preview privacy, literal search and storage checks, saved backup integrity, concurrent saves and bounded backup capacity.
+- **564** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance, upload-hash behavior, catalog recovery, draft preview privacy, literal search and storage checks, saved backup integrity, concurrent saves and bounded backup capacity.
 - Mocked DOM: **46** player checks, **27** settings checks and **37** upload checks pass.
 - Integration fixtures are created/removed only in local storage; simulated identity is never sent to production.
 - New migrations: 0002 adds members, audit events and support tables; 0003 adds age ratings and private rights notes. 0004 adds temporary recovery previews; 0005 adds saved catalog copies. Earlier migrations remain unchanged.
@@ -85,3 +85,13 @@
 - Role decisions: `lib/server/access.ts`; server enforcement: `lib/server/authorization.ts`.
 - Viewer preferences: `lib/server/account.ts`; independent enhancements: `public/site.js`, `public/player.js`, `public/admin.js`.
 - Do not treat an Admin role as hosted ownership or a verified launch-readiness guarantee.
+
+## Staff verification and sale review update
+
+- Profile shows the person's verified Site-scoped Account ID, website role and access status in English/Roman Urdu, with a staff-section link when allowed.
+- Owner appointment guide explains native viewing access, first sign-in, email/ID comparison, least-needed role, suspension and revocation. Sign-in method alone never appoints staff.
+- Role/status forms submit the displayed account state. The server rejects stale state or email; a conditional audit and guarded mutation share one transaction, including concurrent conflicting decisions. Repeated unchanged selections create no new mutation audit. Native error returns now link to Users & permissions.
+- Owner-only Launch & handover now shows current catalog/media/account/backup inventory and missing metadata/video sources, excluding samples. An owner-only JSON review includes counts and remaining requirements, without identity data, secrets, private rights notes or file bytes.
+- No schema/dependency changes, no payments, no new staff grants or hosting-audience changes. Full device/load QA, real catalog, content permissions and buyer-hosting migration remain separate launch/sale work.
+
+Latest verification: 564 local integration checks, 46 player checks, 27 settings-save checks and 37 upload checks pass; TypeScript and the production build pass. Staff checks cover native forms, verified account ID/email, stale/concurrent changes, revocation, unchanged-selection audit behavior and owner-only handover-report privacy. No live fixtures were used.

@@ -2,6 +2,7 @@
 Starts and stops its own local Worker in the same network namespace.
 """
 import json, pathlib, subprocess, tempfile, time, urllib.request, urllib.error, urllib.parse
+from html.parser import HTMLParser
 ROOT=pathlib.Path(__file__).resolve().parents[1]
 BASE='http://127.0.0.1:8788'
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -18,13 +19,13 @@ def request(path,method='GET',body=None,user=None,headers=None):
  if method not in ('GET','HEAD'):h.setdefault('Origin',BASE)
  if isinstance(body,dict):body=json.dumps(body).encode();h.setdefault('Content-Type','application/json')
  req=urllib.request.Request(BASE+path,data=body,headers=h,method=method)
- try:response=HTTP.open(req,timeout=45)
+ try:response=HTTP.open(req,timeout=15)
  except urllib.error.HTTPError as e:response=e
  with response:
   result=response.status,response.headers,response.read()
  if result[0]==503 and result[2].startswith(b'Your worker restarted mid-request'):
   print('Retrying a local Worker transport restart.',flush=True);time.sleep(.5)
-  try:response=HTTP.open(req,timeout=45)
+  try:response=HTTP.open(req,timeout=15)
   except urllib.error.HTTPError as e:response=e
   with response:result=response.status,response.headers,response.read()
  return result
@@ -35,7 +36,17 @@ def expect(result,status,contains=None):
  assert code==status,f'Expected {status}, got {code}: {body[:500]!r}'
  if contains is not None:assert contains.encode() in body,f'Missing {contains!r}: {body[:350]!r}'
  checks+=1;return headers,body
-def form(path,data,user=OWNER,native=False):return request(path,'POST',urllib.parse.urlencode(data).encode(),user,{'Content-Type':'application/x-www-form-urlencoded','Accept':'text/html' if native else 'application/json'})
+class MemberInputs(HTMLParser):
+ def __init__(self):super().__init__();self.values={}
+ def handle_starttag(self,tag,attrs):
+  attrs=dict(attrs)
+  if tag=='input' and attrs.get('name') in ('expected_role','expected_status'):self.values[attrs['name']]=attrs.get('value','')
+def member_snapshot(ident):
+ _,_,body=request('/admin/users?q='+urllib.parse.quote(ident,safe=''),user=OWNER)
+ inputs=MemberInputs();inputs.feed(body.decode());return inputs.values
+def form(path,data,user=OWNER,native=False):
+ if path=='/api/admin/members' and 'expected_role' not in data and 'expected_status' not in data:data={**data,**member_snapshot(data.get('user_id',''))}
+ return request(path,'POST',urllib.parse.urlencode(data).encode(),user,{'Content-Type':'application/x-www-form-urlencoded','Accept':'text/html' if native else 'application/json'})
 def recovery_file(data,user=OWNER,native=False,name='backup.json',headers=None):
  boundary='ahsan-stream-local-recovery-fixture'
  payload=data if isinstance(data,bytes) else json.dumps(data).encode()
@@ -66,6 +77,7 @@ try:
   except urllib.error.URLError:pass
   time.sleep(.2)
  else:raise AssertionError('Local Worker did not become ready')
+ print('Checking local catalog, uploads and streaming.',flush=True)
  expect(request('/'),200,'Explore the collection')
  expect(request('/?type=movie'),200,'Movies')
  expect(request('/?q=bunny'),200,'Big Buck Bunny')
@@ -114,6 +126,7 @@ try:
  expect(request('/library',user=VIEWER),200,'0:18 of 0:52')
  _,b=expect(request('/library',user=OTHER),200);assert b'0:18 of 0:52' not in b.replace(b'<!-- -->',b'');checks+=1
  expect(request('/watch/'+ident,user=VIEWER),200,'data-resume-at="18"')
+ print('Checking local profiles and repeated settings saves.',flush=True)
  # Account/profile/auth screens use actual supported native sign-in links.
  expect(request('/signin'),200,'Continue with ChatGPT')
  expect(request('/signup'),200,'Continue with Google')
@@ -224,6 +237,7 @@ try:
  expect(request('/admin/media',user=OWNER),200,'local-trailer.mp4')
  expect(request('/player.js'),200,'/api/progress')
  expect(request('/admin.js'),200,'Retry')
+ print('Checking local staff appointment, revocation and conflict protection.',flush=True)
  # Stable owner identity and server-enforced delegated roles.
  expect(request('/admin/users',user=OWNER),200,'Users &amp; permissions')
  expect(request('/admin/users?q=%25&page=1.5',user=OWNER),200,'No matching account')
@@ -239,6 +253,41 @@ try:
  expect(request('/admin/users',user={**OWNER,'oai-authenticated-user-email':'owner-changed@example.test'}),200)
  expect(request('/admin/users',user=OWNER),200)
  def role(user,value):return form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':value,'confirm':'yes'})
+ # The person shares their own verified ID; only the owner can change access.
+ _,b=expect(request('/profile',user=VIEWER),200,'Account ID');assert VIEWER['oai-authenticated-user-id'].encode() in b and OTHER['oai-authenticated-user-id'].encode() not in b;checks+=2
+ expect(request('/admin/users',user=OWNER),200,'How to give someone staff access')
+ target={'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'}
+ expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''}),400,'Refresh')
+ expect(form('/api/admin/members',{**target,'confirm':''}),400,'Confirm')
+ h,_=expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''},native=True),400);assert h['Content-Type'].startswith('text/html');checks+=1
+ data={**target,**member_snapshot(target['user_id'])}
+ expect(request('/api/admin/members','POST',urllib.parse.urlencode(data).encode(),OWNER,{'Content-Type':'application/x-www-form-urlencoded','Origin':'https://outside.example'}),403)
+ # A stale page cannot undo a newer role or write a success audit.
+ stale={**target,**member_snapshot(target['user_id'])}
+ expect(role(VIEWER,'editor'),200)
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);before=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')]
+ expect(form('/api/admin/members',stale),409,'permissions changed')
+ expect(request('/admin',user=VIEWER),200)
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);after=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')];assert len(after)==len(before);checks+=1
+ expect(role(VIEWER,'member'),200)
+ # Simultaneous decisions from the same page make exactly one change.
+ from concurrent.futures import ThreadPoolExecutor
+ snapshot={**target,**member_snapshot(target['user_id'])}
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);before=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')]
+ with ThreadPoolExecutor(max_workers=2) as pool:decisions=list(pool.map(lambda value:form('/api/admin/members',{**snapshot,'role':value}),['editor','support']))
+ assert sorted(result[0] for result in decisions)==[200,409];checks+=1
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);after=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')];assert len(after)==len(before)+1;checks+=1
+ expect(role(VIEWER,'member'),200)
+ # Native forms work too; repeating a selection does not invent another change.
+ h,_=expect(form('/api/admin/members',target,native=True),303);assert h['Location'].endswith('notice=saved');checks+=1
+ expect(request('/admin/dashboard',user=VIEWER),200)
+ same_email={**VIEWER,'oai-authenticated-user-id':'stream-test-viewer-clone'}
+ expect(request('/profile',user=same_email),200,'Website role')
+ expect(request('/admin',user=same_email),404)
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);before=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')]
+ _,b=expect(role(VIEWER,'admin'),200);assert json.loads(b)['redirect'].endswith('notice=unchanged');checks+=1
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);after=[e for e in json.loads(b)['tables']['audit_events'] if e['action'].startswith('member.')];assert len(after)==len(before);checks+=1
+ expect(role(VIEWER,'member'),200)
  expect(role(VIEWER,'editor'),200)
  expect(request('/admin',user=VIEWER),200,'Add movie')
  expect(request('/admin/media',user=VIEWER),200,'local-trailer.mp4')
@@ -304,6 +353,7 @@ try:
  expect(request('/admin/operations',user=OTHER),404)
  expect(request('/admin/activity',user=OTHER),404)
  expect(request('/admin/handover',user=OTHER),404)
+ expect(request('/api/admin/handover',user=OTHER),403)
  expect(request('/api/admin/backup',user=OTHER),403)
  expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'},OTHER),403)
  expect(role(OTHER,'member'),200)
@@ -328,10 +378,26 @@ try:
  expect(request('/support/'+tid,user=VIEWER),404)
  expect(form('/api/support',{'category':'other','subject':'Still limited','message':'Deleting data must not reset the quota.'},VIEWER),429)
 
+ print('Checking local handover review, privacy and website controls.',flush=True)
  # Owner backups, site controls and browser-safe response headers.
  expect(request('/admin/operations',user=OWNER),200,'Download catalog backup')
  expect(request('/admin/activity',user=OWNER),200,'member · role')
  expect(request('/admin/handover',user=OWNER),200,'Launch &amp; handover')
+ expect(request('/api/admin/handover'),401)
+ expect(request('/api/admin/handover',user=VIEWER),403)
+ local_link=save_title({'title':'Local linked media review','type':'movie','year':2026,'description':'Local media links must not count as external hosting.','genres':'Drama','language':'English','duration':'52 sec','status':'draft','video_url':'/media/sintel-trailer.mp4'})
+ h,b=expect(request('/api/admin/handover',user=OWNER),200);review=json.loads(b)
+ assert review['format']=='ahsan-stream-handover-review' and review['version']==1;checks+=1
+ assert h['Content-Disposition'].startswith('attachment;') and 'no-store' in h['Cache-Control'];checks+=2
+ _,b=expect(request('/api/admin/backup',user=OWNER),200);catalog_copy=json.loads(b)['tables']
+ assert review['catalog']['titles']==len(catalog_copy['titles']) and review['catalog']['episodes']==len(catalog_copy['episodes']);checks+=2
+ assert review['media']['readyFiles']==len(catalog_copy['assets']) and review['media']['readyBytes']==sum(a['size'] for a in catalog_copy['assets']);checks+=2
+ assert review['catalog']['missingRightsNotes']==sum(not t['rights_notes'].strip() for t in catalog_copy['titles']);checks+=1
+ assert review['media']['externalVideos']==sum(t['type']=='movie' and (t['video_url'] or '').startswith('https://') for t in catalog_copy['titles'])+sum((e['video_url'] or '').startswith('https://') for e in catalog_copy['episodes']);checks+=1
+ assert review['catalog']['sampleTitlesIncluded'] is False and review['backups']['automatic'] is False and review['backups']['mediaIncluded'] is False;checks+=3
+ assert review['storage']=={'database':'connected','media':'connected'} and review['viewing']['access']=='free';checks+=2
+ assert len(review['requirements'])==6 and review['financialHistory']=='not_verified_by_this_report';checks+=2
+ private_report=json.dumps(review);assert all(value not in private_report for value in [OWNER['oai-authenticated-user-email'],VIEWER['oai-authenticated-user-id'],'PRIVATE RIGHTS RECORD','stream-test-owner']);checks+=4
  expect(request('/api/admin/backup'),401)
  expect(request('/api/admin/backup',user=VIEWER),403)
  h,b=expect(request('/api/admin/backup',user=OWNER),200);backup=json.loads(b)

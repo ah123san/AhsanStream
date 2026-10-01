@@ -12,6 +12,14 @@ The owner can appoint an app Admin using a recorded, verified account. That prov
 
 Direct native Site ownership transfer is not confirmed by the available hosting capabilities. When it is unavailable, prepare a separate copy on the buyer's own hosting. Each party uses their own platform/service accounts; sharing a ChatGPT password is unnecessary.
 
+## Staff appointment and current review
+
+For a private Site, allow viewing in native hosting sharing before the person signs in. They open Profile and share the verified email and Site-scoped Account ID shown there. The Owner finds that recorded account in Users & permissions, compares both fields, chooses the needed role, confirms and saves. A suspended account also needs Active status. No password or OTP is collected. Switching the account to Member removes staff access; native hosting sharing is reviewed separately.
+
+The server verifies the target account ID, current email and the role/status displayed when the form was opened. Permission changes use a conditional audit entry and matching mutation in one D1 transaction. A stale or simultaneous conflicting form receives a conflict instead of overwriting a newer state or logging a successful change. Repeating an unchanged selection does not create another mutation audit. Owner/self protection remains in place.
+
+The Owner's Launch & handover page shows live stored-catalog/media/account/copy counts, missing source notes or video sources, and a bounded storage connection check. Its downloadable JSON review excludes account identities, credentials, private rights notes and file contents. Samples are not counted as the owner's catalog. It is an operational review, not a backup, independent rights verification, business valuation or launch certification. Actual device playback, hosting audience, complete recovery, traffic, financial history and delivery costs require separate evidence.
+
 ## Migration sequence
 
 1. Inventory the source commit, migrations, published/draft titles, episodes, ready files and external media URLs. Resolve content/source permissions for the transfer.

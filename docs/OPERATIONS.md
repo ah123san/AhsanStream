@@ -53,3 +53,9 @@ Preserve the Site project ID and existing audience. Use the native Sites source/
 ## Before wider launch
 
 Run actual browser/device checks and measure delivery capacity, concurrent playback and storage/bandwidth costs. Exercise recovery. Confirm the intended hosting audience and domain. Paid access, automatic encoding, scheduled backups and hosting transfer are separate changes, not implied by a successful deployment.
+
+## Reviewing staff and sale preparation
+
+Use Users & permissions to compare the person's verified email and their Profile Account ID before a confirmed role/access change. Only the Owner can appoint staff. Keep the Owner role separate from native hosted ownership. If the page is stale, refresh before saving; current role/status and email are checked in the transaction. Unchanged selections do not log another permission change.
+
+Launch & handover reports actual stored catalog, media, recorded accounts and saved catalog copies. Download review exports those counts and the remaining launch/buyer review steps, without private account identities or media bytes. Store source, database backups and downloaded media separately for an actual handover. A registered-account count is not a traffic measurement, and this review does not verify revenue or sale value.
