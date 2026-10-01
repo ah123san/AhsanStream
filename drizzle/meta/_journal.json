@@ -15,6 +15,20 @@
       "when": 1790788550047,
       "tag": "0001_slimy_omega_sentinel",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "6",
+      "when": 1790837297616,
+      "tag": "0002_narrow_captain_cross",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "6",
+      "when": 1790838556664,
+      "tag": "0003_sharp_risque",
+      "breakpoints": true
     }
   ]
 }

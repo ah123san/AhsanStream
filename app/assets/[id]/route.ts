@@ -1,5 +1,7 @@
 import { getChatGPTUser } from '@/app/chatgpt-auth';
-import { OWNER_EMAIL, responseError } from '@/lib/server/authorization';
+import { responseError } from '@/lib/server/authorization';
+import { getAccess } from '@/lib/server/access';
+import { siteSettings } from '@/lib/server/site-settings';
 import { row, bucket } from '@/lib/server/storage';
 import { AssetRow } from '@/lib/server/upload';
 import { byteRange } from '@/lib/server/ranges';
@@ -8,9 +10,16 @@ export async function HEAD(request:Request,{params}:{params:Promise<{id:string}>
 async function serve(request:Request,id:string,head:boolean){try{
  const asset=await row<AssetRow>("SELECT * FROM assets WHERE id=? AND status='ready'",id);if(!asset)return new Response('File not found',{status:404});
  const visible=await row<{id:string}>("SELECT id FROM titles WHERE status='published' AND (poster_asset=? OR video_asset=? OR subtitle_asset=? OR id IN (SELECT title_id FROM episodes WHERE video_asset=? OR subtitle_asset=?)) LIMIT 1",id,id,id,id,id);
- if(!visible){const user=await getChatGPTUser();if(!user||user.email.toLowerCase()!==OWNER_EMAIL)return new Response('File not found',{status:404});}
+ const user=await getChatGPTUser(),access=user?await getAccess(user):null;
+ if(!visible&&!access?.catalog)return new Response('File not found',{status:404});
+ if(asset.kind!=='poster'&&access?.status==='suspended')return new Response('Account access is suspended',{status:403,headers:{'Cache-Control':'no-store'}});
+ if(asset.kind!=='poster'&&(await siteSettings()).playbackPaused&&!access?.staff)return new Response('Playback is temporarily paused',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
  const meta=await bucket().head(asset.object_key);if(!meta)return new Response('File not found',{status:404});
  const headers=new Headers({'Content-Type':asset.content_type,'Accept-Ranges':'bytes','ETag':meta.httpEtag,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
+ if(new URL(request.url).searchParams.get('download')==='1'){
+  if(!access?.owner)return new Response('Owner access required',{status:403,headers:{'Cache-Control':'no-store'}});
+  headers.set('Content-Disposition',`attachment; filename="${asset.name.replace(/[^a-zA-Z0-9_. -]/g,'_').slice(0,180)}"`);
+ }
  const ifRange=request.headers.get('if-range');const range=byteRange(ifRange&&ifRange!==meta.httpEtag?null:request.headers.get('range'),meta.size);if(range==='invalid'){headers.set('Content-Range',`bytes */${meta.size}`);return new Response(null,{status:416,headers});}
  if(!range&&request.headers.get('if-none-match')===meta.httpEtag)return new Response(null,{status:304,headers});
  headers.set('Content-Length',String(range?range.length:meta.size));if(range)headers.set('Content-Range',`bytes ${range.offset}-${range.offset+range.length-1}/${meta.size}`);

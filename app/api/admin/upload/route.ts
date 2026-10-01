@@ -1,7 +1,12 @@
+import { auditStatement } from '@/lib/server/audit';
 import { adminRequest, HttpError, responseError } from '@/lib/server/authorization';
 import { database, bucket, row, rows, now } from '@/lib/server/storage';
 import { CHUNK_SIZE, validateUpload, readLimited, checkSignature, AssetRow } from '@/lib/server/upload';
-export async function GET(request:Request){try{const user=await adminRequest(request);const files=await rows<AssetRow>('SELECT * FROM assets WHERE owner_id=? ORDER BY created_at DESC LIMIT 100',user.userId);return Response.json({files:files.map(({id,name,kind,size,status})=>({id,name,kind,size,status,url:`/assets/${id}`}))});}catch(e){return responseError(e)}}
+export async function GET(request:Request){try{
+ const user=await adminRequest(request),id=new URL(request.url).searchParams.get('id');
+ if(id){const asset=await row<AssetRow>('SELECT * FROM assets WHERE id=? AND owner_id=?',id,user.userId);if(!asset)throw new HttpError('Upload not found.',404);const parts=Object.values(JSON.parse(asset.parts) as Record<string,R2UploadedPart&{sha256?:string}>);return Response.json({id:asset.id,name:asset.name,kind:asset.kind,size:asset.size,contentType:asset.content_type,status:asset.status,chunkSize:CHUNK_SIZE,uploadedParts:parts.map(part=>({part:part.partNumber,sha256:part.sha256||null}))},{headers:{'Cache-Control':'no-store'}});}
+ const files=await rows<AssetRow>('SELECT * FROM assets WHERE owner_id=? ORDER BY created_at DESC LIMIT 100',user.userId);return Response.json({files:files.map(({id,name,kind,size,status})=>({id,name,kind,size,status,url:`/assets/${id}`}))},{headers:{'Cache-Control':'no-store'}});
+}catch(e){return responseError(e)}}
 export async function POST(request:Request){try{
  const user=await adminRequest(request);const payload=await request.json() as Record<string,unknown>;const action=payload.action;
  if(action==='start'){
@@ -13,11 +18,11 @@ export async function POST(request:Request){try{
  const id=String(payload.id||'');const asset=await row<AssetRow>('SELECT * FROM assets WHERE id=? AND owner_id=?',id,user.userId);if(!asset)throw new HttpError('Upload not found.',404);
  if(action==='complete'){
   if(asset.status==='ready')return Response.json({id,url:`/assets/${id}`});
-  const parts=Object.values(JSON.parse(asset.parts) as Record<string,R2UploadedPart>).sort((a,b)=>a.partNumber-b.partNumber),expected=Math.ceil(asset.size/CHUNK_SIZE);
+  const parts=Object.values(JSON.parse(asset.parts) as Record<string,R2UploadedPart>).sort((a,b)=>a.partNumber-b.partNumber).map(({partNumber,etag})=>({partNumber,etag})),expected=Math.ceil(asset.size/CHUNK_SIZE);
   if(parts.length!==expected||parts.some((p,i)=>p.partNumber!==i+1))throw new HttpError('Some video parts are missing. Resume the upload.');
   const already=await bucket().head(asset.object_key);const object=already||await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).complete(parts);
   if(object.size!==asset.size)throw new HttpError('Uploaded file size does not match. Please start again.');
-  await database().prepare("UPDATE assets SET status='ready',upload_id=NULL,parts='{}' WHERE id=?").bind(id).run();return Response.json({id,url:`/assets/${id}`});
+  await database().batch([database().prepare("UPDATE assets SET status='ready',upload_id=NULL,parts='{}' WHERE id=?").bind(id),auditStatement(user,'media.upload',id,{name:asset.name,size:asset.size,kind:asset.kind})]);return Response.json({id,url:`/assets/${id}`});
  }
  if(action==='cancel'){if(asset.status==='uploading'&&asset.upload_id)await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id).abort();else throw new HttpError('Use the media library to remove finished uploads.');await database().prepare('DELETE FROM assets WHERE id=?').bind(id).run();return Response.json({cancelled:true});}
  throw new HttpError('Unsupported upload action.');
@@ -29,5 +34,6 @@ export async function PUT(request:Request){try{
  const expected=part===total?asset.size-CHUNK_SIZE*(part-1):CHUNK_SIZE,body=await readLimited(request,expected);if(body.length!==expected)throw new HttpError('This part was incomplete. Retry.');
  if(part===1)checkSignature(asset.kind,asset.content_type,body);
  const result=await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).uploadPart(part,body);
- await database().prepare('UPDATE assets SET parts=json_set(parts,?,json(?)) WHERE id=?').bind(`$."${part}"`,JSON.stringify(result),id).run();return Response.json({part:result.partNumber});
+ const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body.slice().buffer))).map(n=>n.toString(16).padStart(2,'0')).join('');
+ await database().prepare('UPDATE assets SET parts=json_set(parts,?,json(?)) WHERE id=?').bind(`$."${part}"`,JSON.stringify({...result,sha256}),id).run();return Response.json({part:result.partNumber,sha256});
 }catch(e){return responseError(e)}}

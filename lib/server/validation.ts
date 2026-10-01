@@ -4,7 +4,7 @@ export function required(form:FormData,key:string,max=200){const value=textValue
 export function integerValue(form:FormData,key:string,min:number,max:number){const n=Number(form.get(key));if(!Number.isInteger(n)||n<min||n>max)throw new HttpError(`${key} must be between ${min} and ${max}.`);return n;}
 export async function assetValue(form:FormData,key:string,kind:string,ownerId:string){
  const id=textValue(form,key,80);if(!id)return null;
- const file=await row<{id:string}>("SELECT id FROM assets WHERE id=? AND owner_id=? AND kind=? AND status='ready'",id,ownerId,kind);
+ const file=await row<{id:string}>("SELECT id FROM assets WHERE id=? AND kind=? AND status='ready'",id,kind);
  if(!file)throw new HttpError(`Select a completed ${kind} upload.`);return id;
 }
 export async function mediaValues(form:FormData,ownerId:string,poster=false){

@@ -1,52 +1,97 @@
 # Ahsan Stream
 
-A free streaming catalog with an owner admin, durable media uploads, series episodes, saved titles, watch progress, profiles and viewing preferences. React/TypeScript uses Next.js App Router conventions on the Sites Vinext/Cloudflare Worker runtime.
+A free streaming website with movies, series, uploaded media, profiles, viewing preferences, staff permissions and support. React/TypeScript follows Next.js App Router conventions on the Sites Vinext/Cloudflare Worker runtime. D1 stores records; R2 stores uploaded files.
 
-## Use
-1. Open `/admin` with the verified owner's ChatGPT account.
-2. Upload MP4 videos, poster images and optional WebVTT subtitles in Media uploads. Keep the page open until completion.
-3. Add a movie, select its uploads (or provide a direct HTTPS MP4 link), and publish it.
-4. For a series, save a draft, add seasons/episodes and their videos, then publish.
-5. Hide the sample collection in Admin when your own titles are ready.
+## Start using the website
 
-Viewing is free. Signing in enables My list, Continue watching, Profile and Settings. Use Continue with ChatGPT; Google-account users choose Continue with Google on that provider screen. This is the supported platform sign-in flow, not direct app-owned Google OAuth. The Site remains owner-private; publishing a title controls catalog visibility within the Site and does not change the Site's audience.
+1. Sign in with the verified owner's ChatGPT account and open **Manage website**.
+2. Upload MP4 videos, posters and optional WebVTT subtitles in **Media uploads**. An interrupted upload can resume after refresh by selecting the same original file; saved parts are verified before reuse.
+3. Add a movie and its media, then publish. For a series, save a draft, add seasons and episodes, then publish.
+4. Hide the sample collection when your own catalog is ready. Search and pagination support larger viewer and admin catalogs.
+5. Review **Activity overview**, **Support inbox**, **Users & permissions** and **Website & backups**. The owner also has an admin activity log and a launch/handover guide.
 
-## Structure
-- `app/`: viewer/admin pages, protected APIs and streamed assets.
-- `components/account`, `components/stream`, `components/admin`: server-rendered product UI.
-- `lib/server`: storage, authorization, catalog, validation and byte ranges.
-- `db/schema.ts`, `drizzle`: D1 schema and migrations.
-- `public/site.js`, `public/admin.js`, `public/player.js`: small enhancements independent of React hydration.
+Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
+
+## Accounts and permissions
+
+**Continue with ChatGPT** is the supported sign-in/signup flow. Google-account users choose Google on the provider's screen. Direct app-owned Google OAuth and email/password authentication are not configured.
+
+The initial owner is claimed only from verified platform identity matching the configured owner email. Afterwards ownership uses the saved, stable, Site-scoped user ID, including when that account changes email. Submitted names, emails or user IDs cannot grant permissions.
+
+| Role | Website permissions |
+| --- | --- |
+| Member | Own profile, settings, list, history and support conversations |
+| Editor | Catalog, episodes and media |
+| Support | Support inbox and replies |
+| Admin | Catalog, media, support and activity overview |
+| Owner | All above, staff permissions, website controls, backups, audit log and handover guide |
+
+To appoint staff, first give the person Site viewing access in the platform and have them sign in. The owner then selects the recorded account in **Users & permissions**, verifies its email and stable ID, chooses a role and confirms. A role does not invite someone to a private Site or transfer hosted ownership. The owner account cannot be demoted or suspended from this interface.
+
+Suspension blocks protected playback, media and viewer mutations; the person can still contact support and export/delete their own website data. Staff changes, catalog mutations, completed uploads, website operations, support updates and backup requests are recorded in the audit log. Security/access records and daily support quotas survive deletion of a viewer's profile data.
+
+## Streaming and media
+
+- Uploaded videos: compatible MP4, up to 1 GiB. H.264/AAC is recommended; codec compatibility must be checked on actual devices.
+- Posters: JPG, PNG or WebP up to 8 MiB. Captions: WebVTT up to 1 MiB.
+- Multipart uploads use 8 MiB parts with retry, refresh resume and SHA-256 verification of saved parts. The same original filename and bytes are required. Legacy parts without hashes are uploaded again.
+- Direct HTTPS MP4 and hosted `.m3u8` HLS links are supported. External HLS hosts must permit browser cross-origin requests for the manifest, segments and required keys.
+- HLS uses native playback where available and pinned, same-origin `hls.js` otherwise. Quality/audio choices appear when supplied by the manifest. Data saver limits the automatic bitrate when supported.
+- Uploaded MP4s are not automatically transcoded into HLS or multiple qualities. There is no encoding job service.
+- Uploaded assets support seeking, byte ranges, HEAD, ETags and conditional requests. Draft media requires catalog staff access; published media can be streamed by allowed Site viewers. Multipart mutation remains limited to the original uploader.
+- A viewer can report playback problems with the title/episode attached. Buffering, offline and retry states supplement native controls.
+- Title age ratings are informational; they do not implement parental controls. Source/rights notes are visible only to catalog staff.
+
+The owner can announce a message or pause new website playback. Staff can preview during a pause. Already buffered video and independently accessible external media cannot be instantly revoked.
+
+## Profiles and preferences
+
+Profile names and avatar styles persist in D1. Settings include English/Roman Urdu, dark/light/system themes, larger text, high contrast, reduced motion, card density, favorite genres, speed, volume, mute, captions, auto-next, data saver, keyboard shortcuts and history/resume controls. Confirmed appearance saves apply immediately; a language change refreshes translated text. Save controls recover after failures/timeouts and allow repeated saves.
+
+The player has a page-local sleep timer, resume, seek controls and device-supported fullscreen/Picture in Picture. Account export includes only the current user's profile, preferences, saved titles, history and support conversations. Confirmed profile-data deletion preserves movies/media and the platform account. Access records and admin audit records remain separate.
+
+Support provides private conversations, staff replies and open/in-progress/resolved states. New requests are limited to five per account per UTC day, including after profile deletion. Conversations have a reply limit. Privacy and service-information pages describe the implemented behavior; they are not a claim of independent legal certification.
+
+## Operations and handover
+
+See [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/HANDOVER.md](docs/HANDOVER.md).
+
+The owner can export catalog records or a confirmed full account backup. Exports include only ready-media metadata, not file bytes or incomplete-upload credentials. Each table is limited to 10,000 records and the export to 25 MiB; larger exports fail explicitly rather than silently truncate. Download media separately. Backups are manual; scheduled backups and an automatic restore/import interface are not implemented. Test recovery in an isolated environment.
+
+The activity overview uses saved progress and member activity. It does not claim anonymous audience totals, a count of every video play or revenue. Clearing viewer history changes progress-based figures.
+
+## Source and validation
+
+- `app/`: viewer/staff pages, protected APIs and streamed assets.
+- `components/`: server-rendered product UI.
+- `lib/server/`: authorization, storage, validation, catalog, support and audit helpers.
+- `db/schema.ts`, `drizzle/`: database schema and immutable migrations.
+- `public/site.js`, `public/admin.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
 
-D1 stores titles, episodes, upload state, settings, watchlists, progress and per-user profile/preferences. R2 stores uploaded media. Dispatcher-verified ChatGPT identity protects writes. Owner email is taken from the Site's verified access metadata; persisted viewer data uses the stable platform user ID. Admin writes and viewer mutations enforce same origin. Draft files require owner identity; published-title media can be streamed by Site viewers.
+Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002 and 0003 in order**, using this command with each exact filename:
 
-## Development and validation
-Retain the supplied dependencies and pnpm lockfile. Use the Sites build helper for publishing; managed Sites environments use the supervised preview workflow.
-
-Type check: `node node_modules/typescript/bin/tsc --noEmit`.
-
-After a build, initialize the local test database once:
-
-```
+```bash
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_omniscient_elektra.sql
 ```
 
-For a database with migration 0000 already applied, execute only the new `drizzle/0001_slimy_omega_sentinel.sql` migration using the same local command. Fresh databases need 0000 and then 0001.
+For an existing local database, apply only migrations not yet applied. Never replay or rewrite an applied migration; generate an additional migration for schema changes. Native publishing applies the project's migrations to production.
 
-Run `python scripts/verify-streaming.py`, `node scripts/verify-player.mjs` and `node scripts/verify-settings.mjs`. It starts a built Worker locally, uses local D1/R2, simulates trusted platform identity only on loopback, verifies 220 catalog/media/account assertions, removes its fixtures and stops the process. Never direct these test identities or mutations at a live Site. Do not replay an applied migration; generate a new migration for schema changes.
+Run the following after building:
 
-The current environment could not perform supported browser QA. The playback script checks 30 control/progress/countdown/sleep behaviors and the settings script checks 27 repeated-save/display/error recovery behaviors in a mocked DOM, not a browser. Actual browser playback and visual checks remain necessary. HTTP checks alone cannot verify codec decoding or user clicks.
+```bash
+python scripts/verify-streaming.py
+node scripts/verify-player.mjs
+node scripts/verify-settings.mjs
+node scripts/verify-uploads.mjs
+```
 
-## Viewing preferences
-Profile supports a display name and five avatar colors with initials/film/star styles. Settings contains English/Roman Urdu, dark/light/system theme, larger text, high contrast, reduced motion, card density, default video speed/volume/mute, captions, auto-next, data-saving preload, keyboard shortcuts, history/resume controls and favorite genres. Preferences persist across sessions in D1. Settings saves apply the confirmed display values in place and show immediate save feedback. Language changes refresh translated text automatically; other display saves need no manual refresh. The player also offers a page-local sleep timer and device-supported fullscreen/PiP.
+The built-Worker integration suite passes **365 checks** using only loopback/local D1/R2, removes fixtures and stops its Worker. It covers account isolation, permissions, stable ownership, suspension, support quotas, catalog/media operations, range requests, backups and operations. Never send simulated identity headers or fixtures to a live Site. Mocked-DOM suites pass **46 player**, **27 settings** and **16 upload** checks. TypeScript and the production build pass.
 
-History/list clearing and website-profile deletion require confirmation and never delete catalog titles or media. Account export includes only the current viewer's data.
-
-## Limits
-Videos must already be compatible MP4s (H.264/AAC recommended). Upload limits are 1 GiB video, 8 MiB poster and 1 MiB WebVTT. Uploads use 8 MiB parts with retry while the page stays open. There is no automatic transcoding, quality selector, HLS pipeline or paid access. Larger videos may use a compatible hosted MP4 link. Before public launch, plan delivery capacity, costs, monitoring, recovery and backups.
+Supported browser QA was unavailable in this environment. These checks do not establish real codec decoding, visual layout, actual browser clicks or sustained concurrent streaming. Android, iPhone, tablet and desktop checks, delivery/load measurements and an isolated backup restoration remain launch work.
 
 ## Media credits
+
 - Sintel (2010), Blender Foundation, CC BY 3.0: https://durian.blender.org/sharing/
 - Big Buck Bunny (2008), Blender Foundation, CC BY 3.0: https://peach.blender.org/about/
 - Tears of Steel (2012), Blender Foundation, CC BY 3.0: https://mango.blender.org/about/
@@ -57,4 +102,5 @@ Videos must already be compatible MP4s (H.264/AAC recommended). Upload limits ar
 - Stills are cropped for display. Open Cinema is a sample collection, not an official series. Sintel plays its 52-second trailer.
 
 ## Deployment
-Preserve `project_id` in `.openai/hosting.json`. Source is Git-backed and published through Sites. D1/R2 bindings are logical platform resources; credentials never belong in source control. Preserve owner-only access until the owner requests public sharing.
+
+Preserve `.openai/hosting.json` and its `project_id`. Source is Git-backed; publish through the Sites workflow. D1/R2 bindings are logical platform resources. Credentials never belong in source control. Preserve the existing audience unless the owner expressly requests a sharing change. Billing stays inactive until a separate paid-access launch.

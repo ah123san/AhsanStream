@@ -126,7 +126,7 @@ try:
  _,b=expect(request('/profile',user=OTHER),200);assert b'Viewer Updated' not in b;checks+=1
  display={'section':'display','language':'ur-Latn','theme':'light','textSize':'large','contrast':'high','cardSize':'compact','reduceMotion':'yes'}
  h,b=expect(form('/api/account/preferences',display,VIEWER),200);reply=json.loads(b)
- assert reply['saved'] is True and reply['section']=='display' and reply['preferences']['theme']=='light' and h['Cache-Control']=='no-store';checks+=4
+ assert reply['saved'] is True and reply['section']=='display' and reply['preferences']['theme']=='light' and 'no-store' in h['Cache-Control'];checks+=4
  # Consecutive appearance saves persist immediately, even from the same settings URL.
  _,b=expect(form('/api/account/preferences',{**display,'theme':'dark'},VIEWER),200);assert json.loads(b)['preferences']['theme']=='dark';checks+=1
  _,b=expect(request('/api/account/preferences',user=VIEWER),200);assert json.loads(b)['preferences']['theme']=='dark';checks+=1
@@ -163,7 +163,7 @@ try:
  expect(form('/api/library',{'title_id':ident,'action':'add'},OTHER),200)
  expect(request('/api/progress','POST',{'titleId':ident,'position':11,'duration':52},OTHER),200)
  expect(form('/api/account/profile',{'display_name':'Other Private','avatar_color':'violet','avatar_style':'film'},OTHER),200)
- h,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert h['Cache-Control']=='no-store';assert h['Content-Disposition'].startswith('attachment');assert export['profile']['userId']==VIEWER['oai-authenticated-user-id'];assert 'Other Private' not in b.decode();assert export['savedTitles'][0]['title_id']==ident;checks+=5
+ h,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert 'no-store' in h['Cache-Control'];assert h['Content-Disposition'].startswith('attachment');assert export['profile']['userId']==VIEWER['oai-authenticated-user-id'];assert 'Other Private' not in b.decode();assert export['savedTitles'][0]['title_id']==ident;checks+=5
  expect(request('/settings/manage?action=clear-history',user=VIEWER),200,'clear')
  expect(request('/settings/manage?action=bad',user=VIEWER),404)
  # Reset preferences preserves profile, lists, catalog and media.
@@ -217,8 +217,144 @@ try:
  expect(request('/admin/media',user=OWNER),200,'local-trailer.mp4')
  expect(request('/player.js'),200,'/api/progress')
  expect(request('/admin.js'),200,'Retry')
- print(f'PASS: {checks} checks covering auth, CSRF, metadata, multipart uploads, ranges, drafts, subtitles, series, library, profiles, preference isolation, account export/deletion and watch progress.',flush=True)
+ # Stable owner identity and server-enforced delegated roles.
+ expect(request('/admin/users',user=OWNER),200,'Users &amp; permissions')
+ expect(request('/admin/users?q=%25&page=1.5',user=OWNER),200,'No matching account')
+ expect(request('/admin/users',user=VIEWER),404)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'},VIEWER),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':'missing-user','email':'missing@example.test','role':'admin','confirm':'yes'}),409)
+ expect(form('/api/admin/members',{'action':'role','user_id':OWNER['oai-authenticated-user-id'],'email':OWNER['oai-authenticated-user-email'],'role':'member','confirm':'yes'}),403)
+ expect(form('/api/admin/members',{'action':'status','user_id':OWNER['oai-authenticated-user-id'],'email':OWNER['oai-authenticated-user-email'],'status':'suspended','confirm':'yes'}),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':'wrong@example.test','role':'admin','confirm':'yes'}),409)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'owner','confirm':'yes'}),400)
+ clone_owner={**OWNER,'oai-authenticated-user-id':'stream-test-owner-clone'}
+ expect(request('/admin',user=clone_owner),404)
+ expect(request('/admin/users',user={**OWNER,'oai-authenticated-user-email':'owner-changed@example.test'}),200)
+ expect(request('/admin/users',user=OWNER),200)
+ def role(user,value):return form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':value,'confirm':'yes'})
+ expect(role(VIEWER,'editor'),200)
+ expect(request('/admin',user=VIEWER),200,'Add movie')
+ expect(request('/admin/media',user=VIEWER),200,'local-trailer.mp4')
+ expect(request('/assets/'+poster,user=VIEWER),200)
+ expect(request('/admin/users',user=VIEWER),404)
+ expect(request('/admin/dashboard',user=VIEWER),404)
+ expect(form('/api/admin/settings',{},VIEWER),403)
+ expect(form('/api/admin/operations',{},VIEWER),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':OTHER['oai-authenticated-user-id'],'email':OTHER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'},VIEWER),403)
+ hls_movie={'title':'Integration HLS Movie','type':'movie','year':2026,'description':'HLS test without a real browser request.','genres':'Drama','language':'English','status':'published','video_url':'https://video.example.test/master.m3u8?fixture=1','age_rating':'13+','rights_notes':'PRIVATE RIGHTS RECORD'}
+ _,b=expect(form('/api/admin/catalog',hls_movie,VIEWER),200);hid=json.loads(b)['redirect'].split('/')[2].split('?')[0];titles.append(hid)
+ _,b=expect(request('/title/'+hid),200,'13+');assert b'PRIVATE RIGHTS RECORD' not in b;checks+=1
+ expect(request('/admin/'+hid,user=VIEWER),200,'PRIVATE RIGHTS RECORD')
+ _,b=expect(request('/watch/'+hid,user=VIEWER),200,'data-stream-type="hls"');assert b'application/vnd.apple.mpegurl' in b and b'player-quality' in b and b'player-audio' in b and b'Report a video problem' in b;checks+=4
+ expect(form('/api/admin/catalog',{**hls_movie,'id':hid,'age_rating':'invalid'},VIEWER),400)
+ expect(role(VIEWER,'member'),200)
+ expect(request('/admin',user=VIEWER),404)
+ expect(form('/api/admin/catalog',hls_movie,VIEWER),403)
+
+ # Resume metadata contains verified chunk hashes but never R2 credentials.
+ staged=start_upload(video,'resume-fixture.mp4','video','video/mp4')
+ _,b=expect(request(f"/api/admin/upload?id={staged['id']}&part=1",'PUT',video,OWNER,{'Content-Type':'application/octet-stream'}),200)
+ import hashlib
+ assert json.loads(b)['sha256']==hashlib.sha256(video).hexdigest();checks+=1
+ _,b=expect(request('/api/admin/upload?id='+staged['id'],user=OWNER),200);state=json.loads(b)
+ assert state['uploadedParts'][0]['sha256']==hashlib.sha256(video).hexdigest() and state['size']==len(video) and 'uploadId' not in state and 'etag' not in b.decode();checks+=4
+ expect(request('/api/admin/upload?id='+staged['id'],user=VIEWER),403)
+ expect(role(VIEWER,'editor'),200)
+ expect(request('/api/admin/upload?id='+staged['id'],user=VIEWER),404)
+ expect(request('/api/admin/upload','POST',{'action':'complete','id':staged['id']},VIEWER),404)
+ expect(request('/api/admin/upload','POST',{'action':'complete','id':staged['id']},OWNER),200)
+ expect(role(VIEWER,'member'),200)
+
+ # Support requests are isolated, idempotent and moderated through real permissions.
+ expect(request('/support',user=VIEWER),200,'Contact support')
+ expect(request('/support?title=sintel',user=VIEWER),200,'Sintel: playback issue')
+ expect(request('/api/support'),401)
+ expect(form('/api/support',{'category':'other','subject':'Need help','message':'Please help with playback.'},None),401)
+ expect(form('/api/support',{'category':'invalid','subject':'Need help','message':'Please help with playback.'},VIEWER),400)
+ expect(form('/api/support',{'category':'other','subject':'Need help','message':'x'},VIEWER),400)
+ ticket_data={'category':'playback','subject':'Integration video issue','message':'Video freezes on my test device.','title_id':'sintel','request_id':'def00000-0000-4000-8000-000000000001','user_id':OTHER['oai-authenticated-user-id']}
+ _,b=expect(form('/api/support',ticket_data,VIEWER),200);tid=json.loads(b)['redirect'].split('/')[2].split('?')[0]
+ _,b=expect(form('/api/support',ticket_data,VIEWER),200);assert tid in json.loads(b)['redirect'];checks+=1
+ expect(request('/support/'+tid,user=VIEWER),200,'Video freezes on my test device.')
+ expect(request('/support/'+tid,user=OTHER),404)
+ _,b=expect(request('/api/support',user=OTHER),200);assert tid not in b.decode();checks+=1
+ expect(form('/api/support',{'action':'reply','ticket_id':tid,'message':'I am a different account.'},OTHER),404)
+ expect(form('/api/admin/support',{'ticket_id':tid,'status':'resolved','message':'Try again now.'},VIEWER),403)
+ expect(role(OTHER,'support'),200)
+ expect(request('/admin/support',user=OTHER),200,'Integration video issue')
+ expect(request('/admin/support/'+tid,user=OTHER),200,'Video freezes on my test device.')
+ expect(request('/admin',user=OTHER),404)
+ expect(request('/admin/media',user=OTHER),404)
+ expect(request('/admin/users',user=OTHER),404)
+ expect(form('/api/admin/support',{'ticket_id':tid,'status':'resolved','message':'Please reload and try the video again.'},OTHER),200)
+ expect(request('/support/'+tid,user=VIEWER),200,'Please reload and try the video again.')
+ expect(form('/api/support',{'action':'reply','ticket_id':tid,'message':'It works now, thank you.'},VIEWER),200)
+ _,b=expect(request('/api/support',user=VIEWER),200);assert json.loads(b)['tickets'][0]['status']=='open';checks+=1
+ expect(request('/api/admin/backup',user=OTHER),403)
+ expect(role(OTHER,'admin'),200)
+ expect(request('/admin/dashboard',user=OTHER),200,'Registered accounts')
+ expect(request('/admin',user=OTHER),200,'Add movie')
+ expect(request('/admin/operations',user=OTHER),404)
+ expect(request('/admin/activity',user=OTHER),404)
+ expect(request('/admin/handover',user=OTHER),404)
+ expect(request('/api/admin/backup',user=OTHER),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'},OTHER),403)
+ expect(role(OTHER,'member'),200)
+ _,b=expect(request('/api/account/export',user=VIEWER),200);export=json.loads(b);assert len(export['supportRequests'])==1 and len(export['supportReplies'])==2;checks+=2
+
+ # Suspension protects new playback and writes; support and own-data export remain available.
+ expect(form('/api/admin/members',{'action':'status','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'status':'suspended','confirm':'yes'}),200)
+ h,_=expect(request('/watch/'+sid,user=VIEWER),307);assert h['Location']=='/account-restricted';checks+=1
+ expect(request('/assets/'+vid,user=VIEWER),403)
+ expect(request('/api/progress','POST',{'titleId':sid,'episodeId':episode_ids[1],'position':5,'duration':52},VIEWER),403)
+ expect(form('/api/library',{'title_id':hid,'action':'add'},VIEWER),403)
+ expect(request('/account-restricted',user=VIEWER),200,'access is suspended')
+ expect(request('/api/account/export',user=VIEWER),200)
+ expect(form('/api/support',{'action':'reply','ticket_id':tid,'message':'Please review my account access.'},VIEWER),200)
+ expect(form('/api/admin/members',{'action':'status','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'status':'active','confirm':'yes'}),200)
+ expect(request('/watch/'+sid,user=VIEWER),200)
+
+ # Quota survives profile/history deletion, and never consumes a retry of the same request.
+ for n in range(4):expect(form('/api/support',{'category':'other','subject':f'Quota fixture {n}','message':'A complete test support request.'},VIEWER),200)
+ expect(form('/api/support',{'category':'other','subject':'Too many','message':'This request should be limited.'},VIEWER),429)
+ expect(form('/api/account/manage',{'action':'delete-data','confirm':'yes'},VIEWER),200)
+ expect(request('/support/'+tid,user=VIEWER),404)
+ expect(form('/api/support',{'category':'other','subject':'Still limited','message':'Deleting data must not reset the quota.'},VIEWER),429)
+
+ # Owner backups, site controls and browser-safe response headers.
+ expect(request('/admin/operations',user=OWNER),200,'Download catalog backup')
+ expect(request('/admin/activity',user=OWNER),200,'member · role')
+ expect(request('/admin/handover',user=OWNER),200,'Launch &amp; handover')
+ expect(request('/api/admin/backup'),401)
+ expect(request('/api/admin/backup',user=VIEWER),403)
+ h,b=expect(request('/api/admin/backup',user=OWNER),200);backup=json.loads(b)
+ assert backup['format']=='ahsan-stream-backup' and backup['version']==1 and backup['mediaIncluded'] is False and 'members' not in backup['tables'] and all(key in backup['tables'] for key in ['titles','episodes','assets','settings']);checks+=5
+ assert h['Cache-Control']=='private, no-store' and 'attachment' in h['Content-Disposition'];checks+=2
+ expect(request('/api/admin/backup?scope=full',user=OWNER),400)
+ _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);assert all(key in json.loads(b)['tables'] for key in ['members','profiles','watch_progress','support_tickets','audit_events']);checks+=1
+ h,_=expect(request('/assets/'+vid+'?download=1',user=OWNER),200);assert 'attachment' in h['Content-Disposition'];checks+=1
+ expect(request('/assets/'+vid+'?download=1',user=VIEWER),403)
+ expect(form('/api/admin/operations',{'site_notice':'Maintenance fixture','playback_paused':'yes'}),400)
+ expect(form('/api/admin/operations',{'site_notice':'Maintenance fixture','playback_paused':'yes','confirm_pause':'yes'}),200)
+ expect(request('/'),200,'Maintenance fixture')
+ h,_=expect(request('/watch/'+sid,user=VIEWER),307);assert h['Location']=='/playback-paused';checks+=1
+ expect(request('/assets/'+vid,user=VIEWER),503)
+ expect(request('/watch/'+sid,user=OWNER),200)
+ expect(request('/assets/'+vid,user=OWNER),200)
+ expect(form('/api/admin/operations',{}),200)
+ expect(request('/watch/'+sid,user=VIEWER),200)
+ h,_=expect(request('/privacy'),200,'Privacy &amp; your data');assert h['X-Content-Type-Options']=='nosniff' and h['Referrer-Policy']=='strict-origin-when-cross-origin' and "object-src 'none'" in h['Content-Security-Policy'];checks+=3
+ expect(request('/terms'),200,'Viewing is currently free')
+ h,b=expect(request('/vendor/hls.js?v=1.7.3'),200);assert 'javascript' in h['Content-Type'] and len(b)>100000;checks+=2
+ expect(request('/admin?status=published&q=Integration&type=movie',user=OWNER),200,'Integration HLS Movie')
+ expect(request('/admin?q=%25',user=OWNER),200,'No matching titles')
+ print(f'PASS: {checks} local integration checks covering existing streaming/account behavior plus roles, stable owner identity, suspension, uploads/resume hashes, HLS markup, support isolation/quotas, backups, maintenance, privacy, content metadata and security headers.',flush=True)
 finally:
+ for user in [VIEWER,OTHER]:
+  try:
+   form('/api/admin/members',{'action':'status','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'status':'active','confirm':'yes'})
+   form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':'member','confirm':'yes'})
+  except Exception:pass
  for user in [VIEWER,OTHER,OWNER]:
   try:form('/api/account/manage',{'action':'delete-data','confirm':'yes'},user)
   except Exception:pass
@@ -230,9 +366,14 @@ finally:
   except Exception:pass
  try:form('/api/admin/settings',{'show_samples':'yes'})
  except Exception:pass
+ try:form('/api/admin/operations',{})
+ except Exception:pass
  worker.terminate()
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
+ # These statements are explicitly local and remove only the fixture identities.
+ for sql in ["DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
+  subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  if checks<20:
   log.seek(0);print(log.read().decode(errors='replace')[-4500:])
  log.close()

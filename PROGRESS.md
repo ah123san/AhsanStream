@@ -1,65 +1,64 @@
-# Ahsan Stream — modern account release (30 September 2026)
+# Ahsan Stream — operations release, 1 October 2026
 
-## Decisions
-- Viewing stays free. No payment processor or paid subscription activated.
-- Keep the existing Site identity and owner-private access.
-- Owner admin: the verified Site owner's ChatGPT account.
-- Prefer ordinary links and server-rendered forms; playback uses native video controls.
+## Preserved decisions
 
-## Implemented
-- Discover, Movies, Series, dynamic search, genres and sorting.
-- Durable D1 catalog with title metadata, drafts, publish/unpublish and deletion.
-- Protected `/admin`: movie/series forms, seasons/episodes, media uploads and sample visibility.
-- R2 storage: chunked uploads (8 MiB), retry of failed parts while the page stays open, incomplete-upload cancellation, unused-file deletion.
-- MP4 up to 1 GiB; JPG/PNG/WebP posters up to 8 MiB; WebVTT subtitles up to 1 MiB.
-- Uploaded assets enforce title publication or owner access. Native streaming supports byte ranges, seeking, HEAD, ETags and conditional ranges.
-- Movie/series pages, episode queue, next-episode link and optional subtitle track.
-- ChatGPT sign-in; persistent per-user watchlist, watch progress and continue watching.
-- Responsive cinema interface, clear header/search, native account menu, and grouped Profile/Settings/Help screens.
-- Per-user profile name and avatar; supported ChatGPT sign-in/signup entry points. Google is chosen on the ChatGPT sign-in screen, not through app-owned OAuth.
-- Display preferences: English/Roman Urdu, dark/light/system theme, text size, contrast, collection density and reduced motion.
-- Playback preferences: autoplay, eight-second auto-next with cancellation, data-saving preload, speed, volume, mute, subtitles/size and keyboard shortcuts.
-- Sleep timer, seek buttons and conditional fullscreen/Picture in Picture tools supplement native video controls.
-- History can be disabled; resume can be disabled separately. Favorite genres filter a personalized Home section.
-- Account export, individual history removal, confirmation-based history/list clearing, settings reset and website-data deletion. All actions preserve the catalog and media.
-- Request-scoped catalog caching, lazy images with reserved dimensions, deferred enhancements and accessible loading/error states.
-- All metadata and viewer state persist in D1. Videos/posters/subtitles persist in R2. No browser storage is authoritative.
-- Open-film samples remain available until the owner hides them from Admin.
-- Defensive validation, same-origin writes, owner checks, prepared statements and explicit deletion confirmation pages.
+- Viewing is free; payments and annual subscriptions remain inactive.
+- Keep the existing Site identity, owner-private audience, catalog, files, profiles and preferences.
+- Use verified platform sign-in and stable Site-scoped user IDs. Google is available on the provider's sign-in screen; app-owned Google OAuth/password accounts are not configured.
+- Prefer ordinary links, server-rendered forms and native video with progressive enhancement.
 
-## Validation
-- TypeScript and production build pass.
-- 220 local built-Worker integration assertions, 30 playback-enhancement behavior assertions and 27 settings-save regression assertions pass.
-- Dependency patch updates: Next/eslint-config-next 16.3.6 and React/React DOM/RSC 19.2.7; lockfile retains other package versions.
-- Local built-Worker integration suite exercises auth/CSRF, title/episode CRUD, multi-part R2 upload, draft privacy, ranges, subtitles, saved-list separation and progress separation.
-- Test data is created and removed locally, never in the production catalog.
-- This environment lacks the supported browser QA skill. Actual browser clicks, desktop/mobile layout, codec decoding and uninterrupted playback still require an owner browser check. HTTP tests do not establish that browser playback works.
+## Added in this release
 
-## Remaining for a wider launch
-- Owner adds real movies/series and compatible MP4s; sample content is not the user's catalog.
-- Automatic transcoding, multiple quality levels/HLS, encoding jobs and large-scale streaming infrastructure are not implemented.
-- Automatic uploads resume only on the current page; closing it requires a new upload (stale upload can be removed from Media).
-- Public sharing, public launch/load testing, a custom domain, operations/backup procedures and billing safeguards need a deliberate launch step.
-- Annual paid access and payments remain inactive until requested.
+- Stable-ID owner claim, member/editor/support/admin roles and server-enforced permissions. Only the owner can change staff roles or suspend accounts; the owner account is protected.
+- Searchable/paginated member administration, catalog administration and viewer collections.
+- Private viewer support requests and replies, title/episode playback reports, staff inbox, request states, daily quotas and idempotent new-request submission.
+- Real saved-activity analytics: catalog/member/storage counts, recent saved progress and popular titles. Figures do not represent every playback or anonymous viewer.
+- Atomic admin audit records for role/access changes, content/media operations, support replies, website controls and backup requests.
+- Owner operations page with database/storage status, viewer announcements and a pause for new viewer playback. Staff previews stay available.
+- Manual catalog/full account JSON backups, media manifest, owner-only file downloads and clear size limits. Media bytes must be saved separately; no automatic restore or backup schedule is claimed.
+- Launch and hosting-migration guide. Granting an app Admin role does not transfer native Site ownership.
+- Hosted HLS playback using native support or same-origin pinned hls.js 1.7.3; real manifest quality/audio selectors, data-saver bitrate selection, loading/offline/retry feedback and bounded media-error recovery.
+- Upload resume after refresh with original-file selection and saved-part SHA-256 validation. Incorrect files do not replace saved remote parts. Existing unverified parts are uploaded again.
+- Informational age ratings and private source/rights notes without changing existing title publication.
+- Viewer privacy/service pages, support/data access for suspended users and clearer deletion/export behavior.
+- Private no-store API/HTML responses, content sniffing prevention, conservative browser security headers and responsive staff/support layouts.
+- Targeted title lookups and grouped episode mapping reduce repeated catalog work.
+
+## Existing functionality retained
+
+- Movies/series, search, genres, sort, publication/drafts, seasons/episodes and sample visibility.
+- D1/R2 persistence, compatible MP4 streaming, range seeking, HEAD/ETag behavior, optional VTT captions, multipart upload/cancellation and unused-file deletion.
+- Individual profiles, avatar options, saved lists, continue watching and watch history.
+- English/Roman Urdu, dark/light/system appearance, text size, contrast, reduced motion, density, favorite genres and playback/history preferences.
+- Settings-save fix: immediate confirmed display updates, repeated-save recovery, timeout/error feedback and native form fallback. Language changes refresh translations automatically.
+- Speed/volume/mute, captions, resume, auto-next with cancellation, keyboard controls, page-local sleep timer and device-supported fullscreen/Picture in Picture.
+- Confirmed data-management actions preserve movies/media; exports remain user-scoped.
+
+## Verification
+
+- TypeScript and Sites production build pass.
+- **365** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance and upload-hash behavior.
+- Mocked DOM: **46** player checks, **27** settings checks and **16** upload checks pass.
+- Integration fixtures are created/removed only in local storage; simulated identity is never sent to production.
+- New migrations: 0002 adds members, audit events and support tables; 0003 adds age ratings and private rights notes. Earlier migrations remain unchanged.
+- The only new dependency is pinned hls.js 1.7.3. Existing dependency versions are preserved.
+- Supported real-browser QA is unavailable in this environment. Codec playback, mobile/tablet/desktop visual behavior and sustained concurrency still need direct verification.
+
+## Launch work still required
+
+1. Add the owner's actual catalog and compatible media, with permissions/source records. Samples are not an uploaded commercial catalog.
+2. Verify real Android/iPhone/tablet/desktop playback, sign-in, captions, seeking, appearance and keyboard interaction.
+3. Measure simultaneous playback, storage/bandwidth cost and failure recovery. Choose encoding/delivery infrastructure if uploaded videos need adaptive qualities; this release plays hosted HLS but does not create it.
+4. Keep separate media/database/source copies and exercise restoration on isolated storage. Manual exports are implemented; scheduled/provider backups are a separate operations decision.
+5. Choose public audience and a domain only when requested. App roles do not change hosting sharing.
+6. If paid access is later requested, implement a real provider, verified payment events, entitlements, expiry/renewals and refunds. No charges are active now.
+7. For sale, agree on transferred assets and move to the buyer's own hosting/authentication/storage if native ownership transfer is unavailable. See `docs/HANDOVER.md`.
 
 ## Continuation
-- Routes: `app/profile`, `app/settings`, `app/signin`, `app/signup`, `app/help`, `app/admin`, `app/api`, `app/assets`, `app/library`, `app/title`, `app/watch`.
-- Server helpers: `lib/server`; schema: `db/schema.ts`; immutable migrations: `drizzle`.
-- Current Site identity: `.openai/hosting.json`. Preserve it.
 
-## Account storage
-- Migration 0001 creates only `profiles`; migration 0000 and the existing tables remain unchanged.
-- Settings/profile APIs take identity only from the verified platform session, never a submitted user ID.
-- Preferences merge by section in SQLite; unrelated profile/preferences remain intact.
-- Data saver overrides automatic playback and does not claim adaptive quality. Sleep timers apply only to the current page.
-- Direct app-owned Google OAuth/password accounts are not configured or supported by the current starter auth path.
-
-## Settings-save fix (30 September 2026)
-- Confirmed display preferences apply to the current page immediately after the D1 write succeeds, without a full settings-page navigation.
-- Repeated saves previously redirected to the same path/query/fragment and left stale server-rendered appearance and a disabled Save button.
-- JSON replies now contain only the validated, committed settings section; native form redirects remain supported.
-- Each save shows pending/success/error feedback, prevents duplicate pending submission and restores controls in a finally block.
-- A 20-second client timeout reports that confirmation did not arrive and permits retry; it does not claim the server write was rolled back.
-- Changed interface language refreshes server-translated text automatically. Other appearance changes do not reload the page.
-- Generic same-document form redirects force a real reload; the updated enhancement URL avoids an old cached script.
-- No schema, catalog, media or audience changes. Browser QA remains unavailable in this environment.
+- Keep `.openai/hosting.json` and the native source history.
+- Read `README.md`, `docs/OPERATIONS.md` and `docs/HANDOVER.md` before operations/migration changes.
+- Generate append-only migrations. Never edit/reapply an applied migration.
+- Role decisions: `lib/server/access.ts`; server enforcement: `lib/server/authorization.ts`.
+- Viewer preferences: `lib/server/account.ts`; independent enhancements: `public/site.js`, `public/player.js`, `public/admin.js`.
+- Do not treat an Admin role as hosted ownership or a verified launch-readiness guarantee.
