@@ -34,7 +34,7 @@ Suspension blocks protected playback, media and viewer mutations; the person can
 
 - Uploaded videos: compatible MP4, up to 1 GiB. H.264/AAC is recommended; codec compatibility must be checked on actual devices.
 - Posters: JPG, PNG or WebP up to 8 MiB. Captions: WebVTT up to 1 MiB.
-- Multipart uploads use 8 MiB parts with retry, refresh resume and SHA-256 verification of saved parts. The same original filename and bytes are required. Legacy parts without hashes are uploaded again.
+- Multipart uploads use 8 MiB parts with pause/resume, up to three automatic retries for transient failures, reconnect recovery, refresh resume and SHA-256 verification of saved parts. The same original filename and bytes are required. Legacy parts without hashes are uploaded again.
 - Direct HTTPS MP4 and hosted `.m3u8` HLS links are supported. External HLS hosts must permit browser cross-origin requests for the manifest, segments and required keys.
 - HLS uses native playback where available and pinned, same-origin `hls.js` otherwise. Quality/audio choices appear when supplied by the manifest. Data saver limits the automatic bitrate when supported.
 - Uploaded MP4s are not automatically transcoded into HLS or multiple qualities. There is no encoding job service.
@@ -58,7 +58,7 @@ Support provides private conversations, staff replies and open/in-progress/resol
 
 See [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/HANDOVER.md](docs/HANDOVER.md).
 
-The owner can export catalog records or a confirmed full account backup. Exports include only ready-media metadata, not file bytes or incomplete-upload credentials. Each table is limited to 10,000 records and the export to 25 MiB; larger exports fail explicitly rather than silently truncate. Download media separately. Backups are manual; scheduled backups and full-account import are not implemented. Owner-only catalog recovery previews a JSON backup, keeps existing titles, adds missing titles/episodes as drafts, and reuses only matching ready-media references. Temporary previews expire after 30 minutes and only the latest three are kept. Media bytes still need separate copies; missing references are cleared with warnings. Full hosting/account recovery needs an isolated migration.
+The owner can export catalog records or a confirmed full account backup. Exports include only ready-media metadata, not file bytes or incomplete-upload credentials. Each table is limited to 10,000 records and the export to 25 MiB; larger exports fail explicitly rather than silently truncate. Download media separately. The owner can also store up to 10 catalog copies in private object storage, 5 MiB each, with a timestamp/counts and SHA-256/size verification before download or preview. Save retries use the same request ID; copies are not automatically removed. Confirmed removal affects only that copy. Keep downloaded copies separately because website storage shares the same hosting. Backups are manual; scheduled backups and full-account import are not implemented. Owner-only catalog recovery previews a JSON backup, keeps existing titles, adds missing titles/episodes as drafts, and reuses only matching ready-media references. Temporary previews expire after 30 minutes and only the latest three are kept. Media bytes still need separate copies; missing references are cleared with warnings. Full hosting/account recovery needs an isolated migration.
 
 The activity overview uses saved progress and member activity. It does not claim anonymous audience totals, a count of every video play or revenue. Clearing viewer history changes progress-based figures.
 
@@ -71,7 +71,7 @@ The activity overview uses saved progress and member activity. It does not claim
 - `public/site.js`, `public/admin.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
 
-Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002, 0003 and 0004 in order**, using this command with each exact filename:
+Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002, 0003, 0004 and 0005 in order**, using this command with each exact filename:
 
 ```bash
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_omniscient_elektra.sql
@@ -88,7 +88,7 @@ node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
 ```
 
-The built-Worker integration suite passes **450 checks** using only loopback/local D1/R2, removes fixtures and stops its Worker. It covers account isolation, permissions, stable ownership, suspension, support quotas, catalog/media operations, range requests, backups and operations. Never send simulated identity headers or fixtures to a live Site. Mocked-DOM suites pass **46 player**, **27 settings** and **16 upload** checks. TypeScript and the production build pass.
+The built-Worker integration suite passes **450 checks** using only loopback/local D1/R2, removes fixtures and stops its Worker. It covers account isolation, permissions, stable ownership, suspension, support quotas, catalog/media operations, range requests, backups and operations. Never send simulated identity headers or fixtures to a live Site. Mocked-DOM suites pass **46 player**, **27 settings** and **37 upload** checks. TypeScript and the production build pass.
 
 Supported browser QA was unavailable in this environment. These checks do not establish real codec decoding, visual layout, actual browser clicks or sustained concurrent streaming. Android, iPhone, tablet and desktop checks, delivery/load measurements and a full database/media restoration on isolated hosting remain launch work.
 

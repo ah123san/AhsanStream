@@ -10,7 +10,9 @@ HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 OWNER={'oai-authenticated-user-id':'stream-test-owner','oai-authenticated-user-email':'ahsanhameed451@gmail.com'}
 VIEWER={'oai-authenticated-user-id':'stream-test-viewer','oai-authenticated-user-email':'viewer@example.test'}
 OTHER={'oai-authenticated-user-id':'stream-test-other','oai-authenticated-user-email':'other@example.test'}
-checks=0;titles=[];assets=[]
+checks=0;titles=[];assets=[];backup_ids=[]
+def local_sql(sql):
+ subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
 def request(path,method='GET',body=None,user=None,headers=None):
  h={'Accept':'application/json',**(user or {}),**(headers or {})}
  if method not in ('GET','HEAD'):h.setdefault('Origin',BASE)
@@ -443,11 +445,74 @@ try:
  expect(request('/admin?q='+urllib.parse.quote('very-long-title-name-'*10),user=OWNER),200,'No matching titles')
  expect(request('/admin/users?q='+urllib.parse.quote('very-long-account-name-'*10),user=OWNER),200,'No matching account')
  expect(request('/admin/media?page=99999',user=OWNER),200,'Page 1')
- print(f'PASS: {checks} local integration checks covering existing streaming/accounts and roles, support, uploads, HLS, backups, atomic catalog recovery, concurrent retries, media search/downloads, storage checks and preserved permissions.',flush=True)
+ # Private stored catalog copies: real R2 bytes, bounded capacity and additive recovery.
+ import uuid,hashlib
+ expect(request('/admin/backups',user=OWNER),200,'Saved backups')
+ expect(request('/admin/backups',user=VIEWER),404)
+ expect(request('/admin/backups'),307)
+ expect(request('/api/admin/backups?id='+str(uuid.uuid4())),401)
+ expect(form('/api/admin/backups',{'action':'create','request_id':'invalid'}),400)
+ expect(form('/api/admin/backups',{'action':'create','request_id':str(uuid.uuid4())},VIEWER),403)
+ expect(request('/api/admin/backups','POST',b'action=create',OWNER,{'Content-Type':'application/x-www-form-urlencoded','Origin':'https://outside.example'}),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'}),200)
+ expect(request('/admin/backups',user=VIEWER),404)
+ expect(form('/api/admin/backups',{'action':'create','request_id':str(uuid.uuid4())},VIEWER),403)
+ expect(form('/api/admin/members',{'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'member','confirm':'yes'}),200)
+ copy_title=save_title({**movie,'id':'','title':'Stored backup recovery','status':'draft'})
+ copy_id=str(uuid.uuid4());backup_ids.append(copy_id)
+ _,body=expect(form('/api/admin/backups',{'action':'create','request_id':copy_id}),200)
+ assert json.loads(body)['backup']=={'id':copy_id,'status':'ready'};checks+=1
+ headers,copy_bytes=expect(request('/api/admin/backups?id='+copy_id,user=OWNER),200)
+ copied=json.loads(copy_bytes)
+ assert copied['scope']=='catalog' and copied['mediaIncluded'] is False and 'members' not in copied['tables'] and 'profiles' not in copied['tables'];checks+=1
+ assert copy_title in [t['id'] for t in copied['tables']['titles']] and 'attachment' in headers['Content-Disposition'] and 'no-store' in headers['Cache-Control'];checks+=1
+ expect(request('/api/admin/backups?id='+copy_id,user=VIEWER),403)
+ expect(form('/api/admin/backups',{'action':'create','request_id':copy_id}),200)
+ headers,_=expect(form('/api/admin/backups',{'action':'create','request_id':copy_id},native=True),303);assert headers['Location']=='/admin/backups?notice=saved';checks+=1
+ expect(request('/admin/backups',user=OWNER),200,'1 of 10')
+ # Corrupt metadata must block both downloads and recovery preview, without changing catalog.
+ local_sql(f"UPDATE catalog_backups SET sha256='bad-hash' WHERE id='{copy_id}' AND owner_id='stream-test-owner'")
+ expect(request('/api/admin/backups?id='+copy_id,user=OWNER),409,'integrity')
+ expect(form('/api/admin/backups',{'action':'preview','id':copy_id}),409,'integrity')
+ local_sql(f"UPDATE catalog_backups SET sha256='{hashlib.sha256(copy_bytes).hexdigest()}' WHERE id='{copy_id}' AND owner_id='stream-test-owner'")
+ expect(form('/api/admin/catalog',{'id':copy_title,'action':'delete','confirm':'yes'}),200)
+ _,body=expect(form('/api/admin/backups',{'action':'preview','id':copy_id}),200)
+ saved_job=json.loads(body)['redirect'].split('/')[-1]
+ expect(request('/admin/recovery/'+saved_job,user=OWNER),200,'Stored backup recovery')
+ _,body=expect(form('/api/admin/recovery',{'action':'apply','id':saved_job,'confirm':'yes'}),200);assert json.loads(body)['recovered']['titles']==1;checks+=1
+ expect(request('/admin/'+copy_title,user=OWNER),200,'Preview draft')
+ expect(request('/title/'+copy_title,user=VIEWER),404)
+ # Two simultaneous Save submissions must reserve a single object and audit event.
+ concurrent_copy=str(uuid.uuid4());backup_ids.append(concurrent_copy)
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  copies=list(pool.map(lambda _:form('/api/admin/backups',{'action':'create','request_id':concurrent_copy}),range(2)))
+ assert all(copy[0] in (200,409) for copy in copies) and any(copy[0]==200 for copy in copies);checks+=1
+ expect(request('/api/admin/backups?id='+concurrent_copy,user=OWNER),200)
+ expect(request('/admin/backups',user=OWNER),200,'2 of 10')
+ _,body=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200)
+ assert len([event for event in json.loads(body)['tables']['audit_events'] if event['action']=='backup.save' and event['target_id']==concurrent_copy])==1;checks+=1
+ while len(backup_ids)<10:
+  next_copy=str(uuid.uuid4());backup_ids.append(next_copy)
+  expect(form('/api/admin/backups',{'action':'create','request_id':next_copy}),200)
+ expect(form('/api/admin/backups',{'action':'create','request_id':str(uuid.uuid4())}),409,'10')
+ expect(request('/admin/backups',user=OWNER),200,'10 of 10')
+ _,body=expect(request('/api/admin/backups?id='+copy_id,user=OWNER),200);assert body==copy_bytes;checks+=1
+ expect(form('/api/admin/backups',{'action':'remove','id':copy_id}),400,'Confirm')
+ expect(form('/api/admin/backups',{'action':'remove','id':copy_id,'confirm':'yes'},VIEWER),403)
+ expect(form('/api/admin/backups',{'action':'remove','id':copy_id,'confirm':'yes'}),200)
+ expect(request('/api/admin/backups?id='+copy_id,user=OWNER),404)
+ expect(form('/api/admin/backups',{'action':'remove','id':copy_id,'confirm':'yes'}),200)
+ expect(request('/admin/'+copy_title,user=OWNER),200,'Stored backup recovery')
+ expect(request('/assets/'+vid,user=OWNER,headers={'Range':'bytes=0-31'}),206)
+ expect(request('/admin/media',user=OWNER),200,'Pause upload')
+ print(f'PASS: {checks} local integration checks covering streaming/accounts, roles, support, media, atomic catalog recovery, stored R2 backups, integrity, owner privacy, concurrent retries and bounded capacity.',flush=True)
 except BaseException:
  log.seek(0);print('Local Worker diagnostics:',log.read().decode(errors='replace')[-5000:],flush=True)
  raise
 finally:
+ for ident in backup_ids:
+  try:form('/api/admin/backups',{'action':'remove','id':ident,'confirm':'yes'})
+  except Exception:pass
  for user in [VIEWER,OTHER]:
   try:
    form('/api/admin/members',{'action':'status','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'status':'active','confirm':'yes'})
@@ -470,7 +535,7 @@ finally:
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
  # These statements are explicitly local and remove only the fixture identities.
- for sql in ["DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
+ for sql in ["DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
   subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  if checks<20:
   log.seek(0);print(log.read().decode(errors='replace')[-4500:])

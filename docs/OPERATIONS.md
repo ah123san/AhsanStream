@@ -6,7 +6,7 @@ Sign in through the platform and open **Manage website**. Editors manage catalog
 
 Publish only after checking a title's metadata, poster, video, captions and episode ordering. Store source/permission details in the private notes. Age ratings are descriptive; there is no parental-control enforcement. Keep viewing free until an explicit paid-access release.
 
-Upload compatible files. If an upload is interrupted, choose it under incomplete uploads, reselect the original file and resume. The client verifies saved parts before reusing them. Only its original uploader can continue/cancel an incomplete upload. Staff can use completed catalog media. Files attached to titles/episodes cannot be deleted as unused.
+Upload compatible files. Pause and resume on the upload page. Transient part/completion failures retry at most three times; offline uploads resume on reconnect while manually paused uploads remain paused. Progress counts confirmed bytes; any remaining-time estimate is approximate. A part has a five-minute timeout. New-upload creation and cancellation are not automatically repeated. If creation confirmation is lost, refresh and check incomplete uploads before creating another. If an upload is interrupted, choose it under incomplete uploads, reselect the original file and resume. The client verifies saved parts before reusing them. Only its original uploader can continue/cancel an incomplete upload. Staff can use completed catalog media. Files attached to titles/episodes cannot be deleted as unused.
 
 Support is read inside the website, without email notifications. Check the inbox regularly, reply and choose the appropriate status. Member records require a successful platform sign-in; app staff roles do not grant access through the private hosting audience.
 
@@ -22,16 +22,17 @@ For settings issues, inspect the confirmed response and save feedback. A timeout
 
 ## Backups
 
-1. The owner downloads a catalog backup, or confirms a full backup containing private account data.
-2. Download ready media files separately. The operations page lists the latest 100; use the full manifest and media library for older files. Search/filter the media library and use its owner Download action for older files. Keep each file's asset ID/object mapping with the export.
-3. Keep source history and the database migrations with the backup. Store copies independently of the live website and restrict full-backup access.
-4. Record when the backup was made and check its table/file counts. Exports refuse tables over 10,000 rows or JSON over 25 MiB; use provider-level database backups for larger datasets.
+1. In **Website & backups → Manage saved catalog copies**, the owner can save up to 10 catalog copies, 5 MiB each. Dated copies show title/episode counts, stay until explicitly removed, and verify SHA-256/size before download or recovery preview. Pending/failed copies are visible; a stuck creating copy can be removed after 15 minutes. Copies share the Site storage, so also download them to an independent location. No backup schedule is active.
+2. The owner downloads a catalog backup, or confirms a full backup containing private account data.
+3. Download ready media files separately. The operations page lists the latest 100; use the full manifest and media library for older files. Search/filter the media library and use its owner Download action for older files. Keep each file's asset ID/object mapping with the export.
+4. Keep source history and the database migrations with the backup. Store copies independently of the live website and restrict full-backup access.
+5. Record when the backup was made and check its table/file counts. Exports refuse tables over 10,000 rows or JSON over 25 MiB; use provider-level database backups for larger datasets.
 
 JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule or full-account import. Catalog recovery is available; it is not a production disaster-recovery guarantee.
 
 ## Catalog recovery
 
-Open **Website & backups → Recover catalog from backup**. Choose an Ahsan Stream JSON backup, review the preview and confirm. Up to 5 MiB, 100 titles and 500 episodes are accepted; normalized catalog data is bounded to 1 MiB. The preview expires after 30 minutes and the latest three are kept. Unknown account/settings fields from a full export are not persisted or applied.
+A ready stored copy has **Preview recovery**. For downloaded files, open **Website & backups → Recover catalog from backup**. Choose an Ahsan Stream JSON backup, review the preview and confirm. Up to 5 MiB, 100 titles and 500 episodes are accepted; normalized catalog data is bounded to 1 MiB. The preview expires after 30 minutes and the latest three are kept. Unknown account/settings fields from a full export are not persisted or applied.
 
 Existing title IDs and their current content are kept. Missing titles and their episodes recover with their original IDs as drafts, including private source notes and informational ratings. Completed uploads are linked only when the manifest and current metadata match. Missing files are detached and reported; upload/select those files again. No media bytes are contained in the JSON. Recovery uses a single database transaction and an idempotent apply token. Preview payload is cleared on success; the audit log records the operation. A concurrent catalog change can require a fresh preview.
 
@@ -45,7 +46,7 @@ Check title and episode counts, draft privacy, file downloads/ranges, sign-in, s
 
 ## Schema and release handling
 
-Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
+Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews; 0005 adds saved catalog-copy metadata/indexes. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
 
 Preserve the Site project ID and existing audience. Use the native Sites source/build/publish workflow and verify native deployment success. Local tests use loopback identity fixtures and local D1/R2 only. Never use those fixtures against the deployed Site.
 

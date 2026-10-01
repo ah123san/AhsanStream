@@ -4,7 +4,7 @@
 
 Agree which source code, brand/domain, owned media, content permissions, database records and operating accounts are included. Record the current working features and remaining launch work from `PROGRESS.md`. Avoid valuing the website as having subscriptions, revenue or audience that has not been demonstrated.
 
-The website has catalog management, profiles/preferences, MP4 and hosted HLS playback, uploaded media, app staff permissions, support, saved-activity reporting manual exports, owner-previewed catalog recovery and bounded storage checks. It does not create adaptive video renditions, process payments or restore full account/media backups automatically.
+The website has catalog management, profiles/preferences, MP4 and hosted HLS playback, uploaded media, app staff permissions, support, saved-activity reporting, manual exports, stored catalog copies, owner-previewed catalog recovery and bounded storage checks. It does not create adaptive video renditions, process payments or restore full account/media backups automatically.
 
 ## Permissions versus ownership
 

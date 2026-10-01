@@ -29,3 +29,6 @@ export const supportMessages = sqliteTable('support_messages',{
 export const catalogRecoveries = sqliteTable('catalog_recoveries',{
  id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),filename:text('filename').notNull(),payload:text('payload').notNull(),createdAt:integer('created_at').notNull(),expiresAt:integer('expires_at').notNull(),appliedAt:integer('applied_at').notNull().default(0),applyToken:text('apply_token').notNull().default(''),result:text('result').notNull().default('{}')
 },t=>[index('idx_catalog_recoveries_owner_expires').on(t.ownerId,t.expiresAt)]);
+export const catalogBackups = sqliteTable('catalog_backups',{
+ id:text('id').primaryKey(),ownerId:text('owner_id').notNull(),objectKey:text('object_key').notNull(),filename:text('filename').notNull(),status:text('status').notNull().default('creating'),size:integer('size').notNull().default(0),sha256:text('sha256').notNull().default(''),titleCount:integer('title_count').notNull().default(0),episodeCount:integer('episode_count').notNull().default(0),createdAt:integer('created_at').notNull()
+},t=>[uniqueIndex('idx_catalog_backups_object_key').on(t.objectKey),index('idx_catalog_backups_owner_created').on(t.ownerId,t.createdAt)]);
