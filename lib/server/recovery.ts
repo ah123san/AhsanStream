@@ -11,7 +11,9 @@ type RecordValue=Record<string,unknown>;
 type Manifest={id:string;object_key:string;kind:string;size:number};
 export type RecoveryData={titles:TitleRow[];episodes:EpisodeRow[];assets:Manifest[]};
 export type RecoveryRow={id:string;owner_id:string;filename:string;payload:string;created_at:number;expires_at:number;applied_at:number;apply_token:string;result:string};
-export type RecoveryPlan={titles:TitleRow[];episodes:EpisodeRow[];kept:number;warnings:Record<string,string[]>};
+type KeptTitle=Pick<TitleRow,'id'|'title'|'type'|'status'>;
+export type RecoveryResult={titles:number;episodes:number;kept:number;existingSeries?:number;keptEpisodes?:number;skippedEpisodes?:number};
+export type RecoveryPlan={titles:TitleRow[];episodes:EpisodeRow[];existingSeries:KeptTitle[];keptTitles:KeptTitle[];kept:number;keptEpisodes:number;skippedEpisodes:number;warnings:Record<string,string[]>};
 function object(value:unknown,label:string):RecordValue{if(!value||typeof value!=='object'||Array.isArray(value))throw new HttpError(`Invalid ${label} in this backup.`);return value as RecordValue;}
 function string(value:unknown,label:string,max:number,required=false){if(value===null||value===undefined)value='';if(typeof value!=='string'||value.length>max)throw new HttpError(`Invalid ${label} in this backup.`);const result=value.trim();if(required&&!result)throw new HttpError(`Missing ${label} in this backup.`);return result;}
 function id(value:unknown,label:string){const result=string(value,label,80,true);if(!/^[a-zA-Z0-9_-]+$/.test(result))throw new HttpError(`Invalid ${label} in this backup.`);return result;}
@@ -42,22 +44,32 @@ export function parseRecoveryBackup(content:string):RecoveryData{
 export async function planRecovery(data:RecoveryData):Promise<RecoveryPlan>{
  const refs=new Set<string>();for(const record of [...data.titles,...data.episodes]){for(const key of ['poster_asset','video_asset','subtitle_asset'] as const){const value=(record as TitleRow)[key];if(value)refs.add(value);}for(const key of ['poster_url','video_url'] as const){const link=(record as TitleRow)[key];if(link?.startsWith('/assets/'))refs.add(link.slice('/assets/'.length));}}
  const results=await database().batch<Record<string,unknown>>([
-  database().prepare('SELECT id FROM titles WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(data.titles.map(t=>t.id))),
-  database().prepare('SELECT id,title_id FROM episodes WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(data.episodes.map(e=>e.id))),
+  database().prepare('SELECT id,title,type,status FROM titles WHERE id IN (SELECT value FROM json_each(?))').bind(JSON.stringify(data.titles.map(t=>t.id))),
+  database().prepare("SELECT id,title_id,season,number FROM episodes WHERE id IN (SELECT value FROM json_each(?)) OR (title_id,season,number) IN (SELECT json_extract(value,'$.title_id'),json_extract(value,'$.season'),json_extract(value,'$.number') FROM json_each(?))").bind(JSON.stringify(data.episodes.map(e=>e.id)),JSON.stringify(data.episodes.map(e=>({title_id:e.title_id,season:e.season,number:e.number})))),
   database().prepare("SELECT id,object_key,kind,size FROM assets WHERE status='ready' AND id IN (SELECT value FROM json_each(?))").bind(JSON.stringify([...refs]))
  ]);
- const existing=new Set(results[0].results.map(r=>String(r.id))),titles=data.titles.filter(t=>!existing.has(t.id)).map(t=>({...t,status:'draft',updated_at:now()})),wanted=new Set(titles.map(t=>t.id)),episodes=data.episodes.filter(e=>wanted.has(e.title_id)).map(e=>({...e})),episodeIds=new Set(episodes.map(e=>e.id));
- if(results[1].results.some(e=>episodeIds.has(String(e.id))))throw new HttpError('An episode ID is already used by another title. Recover this backup on isolated storage.',409);
+ const keptTitles=results[0].results as unknown as KeptTitle[],existing=new Map(keptTitles.map(t=>[t.id,t])),titles=data.titles.filter(t=>!existing.has(t.id)).map(t=>({...t,status:'draft',updated_at:now()})),wanted=new Set(titles.map(t=>t.id));
+ const currentEpisodes=results[1].results as unknown as Pick<EpisodeRow,'id'|'title_id'|'season'|'number'>[],byId=new Map(currentEpisodes.map(e=>[e.id,e])),bySlot=new Map(currentEpisodes.map(e=>[`${e.title_id}:${e.season}:${e.number}`,e]));
+ const episodes:EpisodeRow[]=[],existingSeries:KeptTitle[]=[];let keptEpisodes=0,skippedEpisodes=0;
  const manifest=new Map(data.assets.map(a=>[a.id,a])),available=new Map(results[2].results.map(a=>[String(a.id),a])),warnings:Record<string,string[]>=Object.create(null);
  function warn(titleId:string,message:string){const list=warnings[titleId]||[];if(!list.includes(message))list.push(message);warnings[titleId]=list;}
+ for(const episode of data.episodes){
+  const saved=byId.get(episode.id),parent=existing.get(episode.title_id),label=`Season ${episode.season}, episode ${episode.number}`;
+  if(saved){if(saved.title_id!==episode.title_id)throw new HttpError('An episode ID is already used by another title. Recover this backup on isolated storage.',409);keptEpisodes++;continue;}
+  if(parent&&parent.type!=='series'){skippedEpisodes++;warn(parent.id,'The current title is not a series. Its content and type were kept.');continue;}
+  if(parent&&parent.status!=='draft'){skippedEpisodes++;warn(parent.id,'Set this series to Draft in the catalog before recovering its missing episodes. Its current visibility was kept.');continue;}
+  if(bySlot.has(`${episode.title_id}:${episode.season}:${episode.number}`)){skippedEpisodes++;warn(episode.title_id,`${label} already has another record. The current episode was kept.`);continue;}
+  if(!wanted.has(episode.title_id)&&!parent)continue;
+  episodes.push({...episode});if(parent&&!existingSeries.some(t=>t.id===parent.id))existingSeries.push(parent);
+ }
  for(const record of [...titles,...episodes]){
   const parent='title_id' in record?record.title_id:record.id;
   for(const key of ['poster_asset','video_asset','subtitle_asset'] as const){if(!(key in record))continue;const item=record as TitleRow,ref=item[key];if(!ref)continue;const expected=manifest.get(ref),current=available.get(ref),kind=key.split('_')[0];if(!expected||!current||expected.kind!==kind||current.kind!==kind||expected.object_key!==current.object_key||expected.size!==current.size){item[key]=null;warn(parent,`A ${kind} file needs uploading and selecting again.`);}}
-  for(const key of ['poster_url','video_url'] as const){if(!(key in record))continue;const item=record as TitleRow,link=item[key];if(link?.startsWith('/assets/')){const ref=link.slice('/assets/'.length),current=available.get(ref),expected=manifest.get(ref),kind=key.split('_')[0];if(!current||!expected||current.kind!==kind||expected.object_key!==current.object_key||expected.size!==current.size){item[key]=null;warn(parent,`A ${kind} link needs selecting again.`);}}}
+  for(const key of ['poster_url','video_url'] as const){if(!(key in record))continue;const item=record as TitleRow,link=item[key];if(link?.startsWith('/assets/')){const ref=link.slice('/assets/'.length),current=available.get(ref),expected=manifest.get(ref),kind=key.split('_')[0];if(!current||!expected||current.kind!==kind||expected.kind!==kind||expected.object_key!==current.object_key||expected.size!==current.size){item[key]=null;warn(parent,`A ${kind} link needs selecting again.`);}}}
   if('title_id' in record&& !record.video_asset&&!record.video_url)warn(parent,'At least one episode needs a video before publishing.');
  }
  for(const t of titles){if(t.type==='movie'&&!t.video_asset&&!t.video_url)warn(t.id,'This movie needs a video before publishing.');if(t.type==='series'&&!episodes.some(e=>e.title_id===t.id))warn(t.id,'This series needs episodes before publishing.');}
- return {titles,episodes,kept:existing.size,warnings};
+ return {titles,episodes,existingSeries,keptTitles,kept:existing.size,keptEpisodes,skippedEpisodes,warnings};
 }
 export async function stageRecovery(user:ChatGPTUser,filename:string,data:RecoveryData){
  const key=crypto.randomUUID(),time=now(),plan=await planRecovery(data);
@@ -68,13 +80,13 @@ export async function stageRecovery(user:ChatGPTUser,filename:string,data:Recove
 }
 export const recoveryRow=(key:string,userId:string)=>row<RecoveryRow>('SELECT * FROM catalog_recoveries WHERE id=? AND owner_id=?',key,userId);
 export async function applyRecovery(user:ChatGPTUser,key:string){
- const job=await recoveryRow(key,user.userId);if(!job)throw new HttpError('Preview not found. Choose your backup again.',404);if(job.applied_at)return JSON.parse(job.result) as {titles:number;episodes:number;kept:number};if(job.expires_at<=now())throw new HttpError('This preview expired. Choose your backup again.',410);
- const plan=await planRecovery(JSON.parse(job.payload) as RecoveryData);if(!plan.titles.length){const saved=await recoveryRow(key,user.userId);if(saved?.applied_at)return JSON.parse(saved.result) as {titles:number;episodes:number;kept:number};throw new HttpError('There are no missing titles to recover. Existing titles are kept.');}
- const token=crypto.randomUUID(),time=now(),result={titles:plan.titles.length,episodes:plan.episodes.length,kept:plan.kept};
+ const job=await recoveryRow(key,user.userId);if(!job)throw new HttpError('Preview not found. Choose your backup again.',404);if(job.applied_at)return JSON.parse(job.result) as RecoveryResult;if(job.expires_at<=now())throw new HttpError('This preview expired. Choose your backup again.',410);
+ const plan=await planRecovery(JSON.parse(job.payload) as RecoveryData);if(!plan.titles.length&&!plan.episodes.length){const saved=await recoveryRow(key,user.userId);if(saved?.applied_at)return JSON.parse(saved.result) as RecoveryResult;throw new HttpError('There are no missing catalog records eligible for recovery. Existing records were kept. Set a published series to Draft before recovering its missing episodes.');}
+ const token=crypto.randomUUID(),time=now(),result={titles:plan.titles.length,episodes:plan.episodes.length,kept:plan.kept,existingSeries:plan.existingSeries.length,keptEpisodes:plan.keptEpisodes,skippedEpisodes:plan.skippedEpisodes};
  const guard="EXISTS (SELECT 1 FROM catalog_recoveries WHERE id=? AND owner_id=? AND apply_token=?)";
  const insert=(table:string,columns:readonly string[],records:unknown[])=>database().prepare(`INSERT INTO ${table} (${columns.join(',')}) SELECT ${columns.map(column=>`json_extract(r.value,'$.${column}')`).join(',')} FROM json_each(?) AS r WHERE ${guard}`).bind(JSON.stringify(records),key,user.userId,token);
  let results:D1Result[];try{results=await database().batch([
-  database().prepare("UPDATE catalog_recoveries SET applied_at=?,apply_token=?,payload='',result=? WHERE id=? AND owner_id=? AND applied_at=0 AND expires_at>?").bind(time,token,JSON.stringify(result),key,user.userId,time),
+  database().prepare("UPDATE catalog_recoveries SET applied_at=?,apply_token=?,payload='',result=? WHERE id=? AND owner_id=? AND applied_at=0 AND expires_at>? AND NOT EXISTS (SELECT 1 FROM json_each(?) AS parent LEFT JOIN titles AS t ON t.id=parent.value WHERE t.id IS NULL OR t.type<>'series' OR t.status<>'draft')").bind(time,token,JSON.stringify(result),key,user.userId,time,JSON.stringify(plan.existingSeries.map(t=>t.id))),
   insert('titles',titleColumns,plan.titles),insert('episodes',episodeColumns,plan.episodes),
   database().prepare(`INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,'catalog.recover',?,?,? WHERE ${guard}`).bind(crypto.randomUUID(),user.userId,user.email,key,JSON.stringify(result),time,key,user.userId,token)
  ]);}catch(error){if(String(error).includes('SQLITE_CONSTRAINT'))throw new HttpError('The catalog changed during recovery. Preview your backup again; existing records were kept.',409);throw error;}

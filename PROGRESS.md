@@ -1,4 +1,4 @@
-# Ahsan Stream — staff verification and handover review, 1 October 2026
+# Ahsan Stream — draft episode recovery and complete media lists, 1 October 2026
 
 ## Preserved decisions
 
@@ -8,6 +8,13 @@
 - Prefer ordinary links, server-rendered forms and native video with progressive enhancement.
 
 ## Latest continuation
+
+- Recovery now includes missing episodes in existing **draft** series. Existing title metadata, visibility and current episode records stay unchanged. Published series are skipped until explicitly set to Draft. Occupied episode slots are skipped; IDs belonging to another series reject preview.
+- The same transaction guards destination series type/status before applying episodes-only recovery. Concurrent/repeated confirmation uses the existing idempotent apply token and single audit operation. Matching media references require the correct manifest file type; missing/mismatched references are cleared with warnings.
+- Owner-only complete media backup list includes filename/type filters, 25-file pagination and individual downloads beyond the latest 100. Full manifest exports ignore page filters, exclude samples/incomplete uploads/credentials, and fail above 10,000 files or 25 MiB. The manifest is metadata, not an archive or proof of storage/download completion.
+- No database migrations, dependencies, real staff appointments, payments or native audience changes in this continuation.
+
+## Previous saved copies and upload continuation
 
 - Owner-only saved catalog copies use a dedicated private R2 prefix and D1 metadata. Up to 10 copies, 5 MiB each; no silent eviction or truncation. Account records and media bytes are excluded. Separate downloads remain necessary.
 - Save uses an idempotent request ID and a transactional slot reservation. Pending/failed copies remain visible; incomplete creation cannot become a ready copy without a successful object write. Each creation attempt has its own storage key.
@@ -60,8 +67,9 @@
 ## Verification
 
 - TypeScript and Sites production build pass.
-- **564** local built-Worker integration checks pass, including previous streaming/account behavior and new permission, support, backup, maintenance, upload-hash behavior, catalog recovery, draft preview privacy, literal search and storage checks, saved backup integrity, concurrent saves and bounded backup capacity.
-- Mocked DOM: **46** player checks, **27** settings checks and **37** upload checks pass.
+- **682** local built-Worker integration checks pass, including previous streaming/account behavior, permissions, support, backup, maintenance, upload hashes, catalog recovery, draft privacy, literal search, storage checks, saved-copy integrity, concurrent saves and bounded capacity. New coverage includes episodes-only recovery into existing draft series, published-series blocking after preview, unchanged current records/account data, occupied/cross-parent conflicts, missing/wrong-kind media, owner-only manifests, ready-only filtering, pages beyond 100 records and explicit 10,000-file failure.
+- Unchanged mocked DOM scripts retain previous passing results: **46** player, **27** settings and **37** upload checks.
+- One complete run encountered a Users-page timeout after the new recovery/media tests passed. A fresh complete run of the same source passed all 682 checks; no timeout/write retry was added to conceal it. Actual browser/device and sustained-load verification remain separate.
 - Integration fixtures are created/removed only in local storage; simulated identity is never sent to production.
 - New migrations: 0002 adds members, audit events and support tables; 0003 adds age ratings and private rights notes. 0004 adds temporary recovery previews; 0005 adds saved catalog copies. Earlier migrations remain unchanged.
 - The only new dependency is pinned hls.js 1.7.3. Existing dependency versions are preserved.
@@ -94,4 +102,4 @@
 - Owner-only Launch & handover now shows current catalog/media/account/backup inventory and missing metadata/video sources, excluding samples. An owner-only JSON review includes counts and remaining requirements, without identity data, secrets, private rights notes or file bytes.
 - No schema/dependency changes, no payments, no new staff grants or hosting-audience changes. Full device/load QA, real catalog, content permissions and buyer-hosting migration remain separate launch/sale work.
 
-Latest verification: 564 local integration checks, 46 player checks, 27 settings-save checks and 37 upload checks pass; TypeScript and the production build pass. Staff checks cover native forms, verified account ID/email, stale/concurrent changes, revocation, unchanged-selection audit behavior and owner-only handover-report privacy. No live fixtures were used.
+Latest verification: 682 local integration checks pass; unchanged player/settings/upload scripts retain their previous 46/27/37 passing results. TypeScript and the production build pass. Staff checks still cover native forms, verified account ID/email, stale/concurrent changes, revocation, unchanged-selection audit behavior and owner-only handover-report privacy. All new recovery/media fixtures were local and were removed. No live fixtures were used.

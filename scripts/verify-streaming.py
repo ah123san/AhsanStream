@@ -458,7 +458,7 @@ try:
  expect(form('/api/admin/recovery',{'action':'apply','id':job}),400,'Confirm')
  expect(request('/admin?q=Recovered',user=OWNER),200,'No matching titles')
  _,body=expect(form('/api/admin/recovery',{'action':'apply','id':job,'confirm':'yes'}),200);result=json.loads(body)
- assert result['recovered']=={'titles':3,'episodes':1,'kept':1};checks+=1
+ assert result['recovered']=={'titles':3,'episodes':1,'kept':1,'existingSeries':0,'keptEpisodes':0,'skippedEpisodes':0};checks+=1
  titles.extend([restored_movie,restored_series,missing_movie])
  expect(form('/api/admin/recovery',{'action':'apply','id':job,'confirm':'yes'}),200)
  expect(request('/admin/recovery/'+job,user=OWNER),200,'Recovery complete')
@@ -499,6 +499,110 @@ try:
  for value in results:expect(value,200)
  expect(request('/admin/'+round_id,user=OWNER),200,'Recovery round trip')
  h,body=expect(request('/assets/'+vid,user=OWNER,headers={'Range':'bytes=0-31'}),206);assert body==video[:32];checks+=1
+ print('Checking missing-episode recovery without changing existing records.',flush=True)
+ # Back up a real series, then delete one episode and change current metadata.
+ partial={**series,'id':'','title':'Partial episode recovery','status':'draft','rights_notes':'CURRENT SOURCE NOTES'}
+ partial_id=save_title(partial);partial['id']=partial_id
+ for number in (1,2):expect(form('/api/admin/episodes',{'title_id':partial_id,'title':f'Original episode {number}','season':1,'number':number,'video_asset':vid}),200)
+ _,body=expect(request('/api/admin/backup',user=OWNER),200);partial_backup=json.loads(body)
+ partial_backup['tables']['titles']=[t for t in partial_backup['tables']['titles'] if t['id']==partial_id]
+ partial_backup['tables']['episodes']=[e for e in partial_backup['tables']['episodes'] if e['title_id']==partial_id]
+ kept_episode,lost_episode=sorted(partial_backup['tables']['episodes'],key=lambda e:e['number'])
+ partial['title']='Keep current series name';partial['description']='Keep current series description';save_title(partial)
+ expect(form('/api/admin/episodes',{**{k:v for k,v in kept_episode.items() if v is not None},'title':'Keep current episode name'}),200)
+ expect(form('/api/admin/episodes',{'title_id':partial_id,'id':lost_episode['id'],'action':'delete','confirm':'yes'}),200)
+ _,body=expect(recovery_file(partial_backup),200);partial_preview=json.loads(body);partial_job=partial_preview['redirect'].split('/')[-1]
+ assert {key:partial_preview['preview'][key] for key in ('titles','episodes','kept','existingSeries','keptEpisodes','skippedEpisodes')}=={'titles':0,'episodes':1,'kept':1,'existingSeries':1,'keptEpisodes':1,'skippedEpisodes':0};checks+=1
+ expect(request('/admin/recovery/'+partial_job,user=OWNER),200,'Existing draft series')
+ expect(request('/admin/recovery/'+partial_job,user=OWNER),200,'Recover missing records')
+ # Publishing after preview must block confirmation and must not add the lost episode.
+ partial['status']='published';save_title(partial)
+ expect(form('/api/admin/recovery',{'action':'apply','id':partial_job,'confirm':'yes'}),400,'no missing')
+ _,body=expect(request('/admin/recovery/'+partial_job,user=OWNER),200,'Set this series to Draft');assert b'Recover missing records' not in body;checks+=1
+ _,body=expect(recovery_file(partial_backup),200);blocked=json.loads(body)['preview'];assert blocked['episodes']==0 and blocked['skippedEpisodes']==1 and blocked['existingSeries']==0;checks+=1
+ _,body=expect(request('/api/admin/backup',user=OWNER),200);blocked_catalog=json.loads(body)['tables'];assert next(t for t in blocked_catalog['titles'] if t['id']==partial_id)['status']=='published' and not any(e['id']==lost_episode['id'] for e in blocked_catalog['episodes']);checks+=2
+ # Deliberate Draft selection enables episodes-only recovery, including concurrent retries.
+ partial['status']='draft';save_title(partial)
+ _,body=expect(recovery_file(partial_backup),200);partial_job=json.loads(body)['redirect'].split('/')[-1]
+ _,body=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);before_partial=json.loads(body)['tables']
+ with ThreadPoolExecutor(max_workers=2) as pool:
+  episode_results=list(pool.map(lambda _:form('/api/admin/recovery',{'action':'apply','id':partial_job,'confirm':'yes'}),range(2)))
+ for value in episode_results:
+  _,body=expect(value,200);assert json.loads(body)['recovered']=={'titles':0,'episodes':1,'kept':1,'existingSeries':1,'keptEpisodes':1,'skippedEpisodes':0};checks+=1
+ h,_=expect(form('/api/admin/recovery',{'action':'apply','id':partial_job,'confirm':'yes'},native=True),303);assert h['Location'].startswith('/admin/recovery/'+partial_job);checks+=1
+ expect(request('/admin/recovery/'+partial_job,user=OWNER),200,'Recovery complete')
+ _,body=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);after_partial=json.loads(body)['tables']
+ assert next(t for t in before_partial['titles'] if t['id']==partial_id)==next(t for t in after_partial['titles'] if t['id']==partial_id);checks+=1
+ assert next(e for e in before_partial['episodes'] if e['id']==kept_episode['id'])==next(e for e in after_partial['episodes'] if e['id']==kept_episode['id']);checks+=1
+ assert next(e for e in after_partial['episodes'] if e['id']==lost_episode['id'])==lost_episode;checks+=1
+ for table in ('profiles','settings','library_items','watch_progress','support_tickets','support_messages'):
+  assert before_partial[table]==after_partial[table],f'Recovery changed {table}';checks+=1
+ assert [{k:v for k,v in m.items() if k!='last_seen_at'} for m in before_partial['members']]==[{k:v for k,v in m.items() if k!='last_seen_at'} for m in after_partial['members']];checks+=1
+ assert len([event for event in after_partial['audit_events'] if event['action']=='catalog.recover' and event['target_id']==partial_job])==1;checks+=1
+ _,body=expect(request('/watch/'+partial_id+'?episode='+lost_episode['id'],user=OWNER),200,'Draft preview');assert b'data-save-progress="no"' in body and b'data-resume-at="0"' in body;checks+=2
+ expect(request('/watch/'+partial_id+'?episode='+lost_episode['id'],user=VIEWER),404)
+ # A different current ID occupying the same season/number is preserved, not overwritten.
+ expect(form('/api/admin/episodes',{'title_id':partial_id,'id':lost_episode['id'],'action':'delete','confirm':'yes'}),200)
+ expect(form('/api/admin/episodes',{'title_id':partial_id,'title':'Keep replacement episode','season':1,'number':2,'video_asset':vid}),200)
+ _,body=expect(recovery_file(partial_backup),200);slot_preview=json.loads(body);assert slot_preview['preview']['episodes']==0 and slot_preview['preview']['skippedEpisodes']==1 and 'another record' in str(slot_preview['preview']['warnings']);checks+=1
+ expect(form('/api/admin/recovery',{'action':'apply','id':slot_preview['redirect'].split('/')[-1],'confirm':'yes'}),400,'no missing')
+ cross_parent=json.loads(json.dumps(partial_backup));cross_parent['tables']['episodes']=[{**lost_episode,'id':base_episode['id']}]
+ expect(recovery_file(cross_parent),409,'another title')
+ wrong_parent=json.loads(json.dumps(partial_backup));wrong_parent['tables']['titles']=[{**wrong_parent['tables']['titles'][0],'id':ident}];wrong_parent['tables']['episodes']=[{**lost_episode,'id':'stream-test-wrong-parent-episode','title_id':ident}]
+ _,body=expect(recovery_file(wrong_parent),200);wrong_preview=json.loads(body)['preview'];assert wrong_preview['episodes']==0 and wrong_preview['skippedEpisodes']==1 and 'not a series' in str(wrong_preview['warnings']);checks+=1
+ # Missing bytes and an incorrect manifest media type never acquire a playable reference.
+ missing_episode_backup=json.loads(json.dumps(partial_backup));missing_episode_backup['tables']['episodes']=[{**lost_episode,'id':'stream-test-missing-episode-media','number':3,'video_asset':'unavailable-backup-file','video_url':None},{**lost_episode,'id':'stream-test-wrong-kind-link','number':4,'video_asset':None,'video_url':'/assets/'+vid}]
+ missing_episode_backup['tables']['assets']=[{**a,'kind':'poster'} if a['id']==vid else a for a in missing_episode_backup['tables']['assets']]
+ _,body=expect(recovery_file(missing_episode_backup),200);missing_ep_preview=json.loads(body);assert missing_ep_preview['preview']['episodes']==2 and partial_id in missing_ep_preview['preview']['warnings'];checks+=1
+ expect(form('/api/admin/recovery',{'action':'apply','id':missing_ep_preview['redirect'].split('/')[-1],'confirm':'yes'}),200)
+ _,body=expect(request('/api/admin/backup',user=OWNER),200);missing_ep_catalog=json.loads(body)['tables']
+ for episode_id in ('stream-test-missing-episode-media','stream-test-wrong-kind-link'):
+  restored_episode=next(e for e in missing_ep_catalog['episodes'] if e['id']==episode_id);assert restored_episode['video_asset'] is None and restored_episode['video_url'] is None;checks+=1
+ assert any(e['title']=='Keep replacement episode' for e in missing_ep_catalog['episodes']);checks+=1
+ expect(form('/api/admin/catalog',{**partial,'status':'published'}),400,'episode with a video')
+ expect(form('/api/admin/catalog',{'id':partial_id,'action':'delete','confirm':'yes'}),200)
+ print('Checking complete private media lists, pagination and explicit size limits.',flush=True)
+ expect(request('/admin/media-backup',user=OWNER),200,'Download full file list')
+ expect(request('/admin/media-backup'),307)
+ expect(request('/admin/media-backup',user=VIEWER),404)
+ expect(request('/api/admin/media-backup'),401)
+ expect(request('/api/admin/media-backup',user=VIEWER),403)
+ for staff_role in ('editor','support','admin'):
+  expect(role(VIEWER,staff_role),200)
+  expect(request('/admin/media-backup',user=VIEWER),404)
+  expect(request('/api/admin/media-backup',user=VIEWER),403)
+ expect(role(VIEWER,'member'),200)
+ incomplete=start_upload(b'WEBVTT\n','excluded-incomplete.vtt','subtitle','text/vtt')
+ h,body=expect(request('/api/admin/media-backup',user=OWNER),200);manifest=json.loads(body)
+ _,body=expect(request('/api/admin/backup',user=OWNER),200);ready_files=json.loads(body)['tables']['assets']
+ assert manifest['format']=='ahsan-stream-media-manifest' and manifest['version']==1 and manifest['mediaIncluded'] is False and manifest['storageVerified'] is False;checks+=4
+ assert 'attachment;' in h['Content-Disposition'] and 'no-store' in h['Cache-Control'] and h['X-Content-Type-Options']=='nosniff';checks+=3
+ assert manifest['totalFiles']==len(ready_files) and manifest['totalBytes']==sum(a['size'] for a in ready_files);checks+=2
+ assert {f['id'] for f in manifest['files']}=={f['id'] for f in ready_files} and incomplete['id'] not in {f['id'] for f in manifest['files']};checks+=2
+ assert all(set(f)=={'id','object_key','name','kind','content_type','size','created_at','download_path'} for f in manifest['files']);checks+=1
+ file=next(f for f in manifest['files'] if f['id']==vid)
+ h,body=expect(request(file['download_path'],user=OWNER),200);assert body==video and 'attachment;' in h['Content-Disposition'];checks+=2
+ expect(request(file['download_path'],user=VIEWER),403)
+ expect(request('/admin/media-backup?q=excluded-incomplete',user=OWNER),200,'No matching ready files')
+ expect(request('/admin/media-backup?q=%25',user=OWNER),200,'No matching ready files')
+ _,body=expect(request('/admin/media-backup?q=local-trailer&kind=video',user=OWNER),200,'local-trailer.mp4');assert b'poster.png' not in body;checks+=1
+ expect(request('/admin/media-backup?page=999999',user=OWNER),200,'Page 1')
+ expect(request('/api/admin/upload','POST',{'action':'cancel','id':incomplete['id']},OWNER),200)
+ # Local-only metadata fixtures test files beyond the old latest-100 list. No R2 bytes are invented.
+ media_fixture_columns='id,owner_id,object_key,name,kind,content_type,size,status,upload_id,parts,created_at'
+ def fixture_media(first,last):
+  local_sql(f"WITH RECURSIVE numbers(n) AS (SELECT {first} UNION ALL SELECT n+1 FROM numbers WHERE n<{last}) INSERT INTO assets ({media_fixture_columns}) SELECT printf('stream-test-media-list-%05d',n),'stream-test-owner',printf('local-missing-fixture/%05d.vtt',n),printf('stream-test-media-list-%05d.vtt',n),'subtitle','text/vtt',1,'ready','local-only-upload-secret','local-only-part-secret',42 FROM numbers")
+ fixture_media(0,100)
+ _,body=expect(request('/api/admin/media-backup',user=OWNER),200);full_manifest=json.loads(body)
+ assert full_manifest['totalFiles']==manifest['totalFiles']+101 and len([f for f in full_manifest['files'] if f['id'].startswith('stream-test-media-list-')])==101;checks+=2
+ assert all(secret not in body.decode() for secret in ('local-only-upload-secret','local-only-part-secret',OWNER['oai-authenticated-user-email']));checks+=3
+ _,body=expect(request('/admin/media-backup?q=stream-test-media-list&kind=subtitle&page=1',user=OWNER),200,'101 matching ready files');assert body.count(b'>Download file</a>')==25;checks+=1
+ _,body=expect(request('/admin/media-backup?q=stream-test-media-list&page=5',user=OWNER),200,'stream-test-media-list-00000.vtt');assert body.count(b'>Download file</a>')==1 and b'>Next</a>' not in body;checks+=2
+ expect(request('/admin/media-backup?q=stream-test-media-list&page=999999',user=OWNER),200,'Page 5')
+ fixture_media(101,10000)
+ expect(request('/api/admin/media-backup',user=OWNER),413,'10,000')
+ local_sql("DELETE FROM assets WHERE id LIKE 'stream-test-media-list-%'")
+ _,body=expect(request('/api/admin/media-backup',user=OWNER),200);assert json.loads(body)['totalFiles']==manifest['totalFiles'];checks+=1
  # Readiness checks distinguish metadata from actual object presence.
  expect(request('/admin/checks',user=OWNER),200,'Recovered missing video')
  expect(request('/admin/checks',user=VIEWER),404)
@@ -601,7 +705,7 @@ finally:
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
  # These statements are explicitly local and remove only the fixture identities.
- for sql in ["DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
+ for sql in ["DELETE FROM assets WHERE id LIKE 'stream-test-media-list-%'","DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
   subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  if checks<20:
   log.seek(0);print(log.read().decode(errors='replace')[-4500:])

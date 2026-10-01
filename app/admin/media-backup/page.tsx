@@ -1,0 +1,17 @@
+import { adminPage } from '@/lib/server/authorization';
+import { mediaFilters } from '@/lib/server/media-library';
+import { mediaBackupPage } from '@/lib/server/media-backup';
+import { Input } from '@/components/ui/input';
+import { NativeSelect } from '@/components/ui/native-select';
+import { Field } from '@/components/admin/forms';
+import type { Query } from '@/lib/browse';
+export default async function MediaBackup({searchParams}:{searchParams:Promise<Query>}){
+ await adminPage('/admin/media-backup','owner');const filters=mediaFilters(await searchParams),result=await mediaBackupPage(filters),link=(page:number)=>'/admin/media-backup?'+new URLSearchParams({q:filters.q,kind:filters.kind,page:String(page)}).toString();
+ return <>
+  <div className="admin-heading"><div><span className="section-kicker">OWNER BACKUPS</span><h1>Media backup list</h1><p>Find and download ready uploaded videos, posters and subtitles.</p></div><a className="button secondary" href="/admin/operations">Back to backups</a></div>
+  <section className="admin-panel"><div className="section-heading"><h2>Keep a complete file list</h2><a className="button primary" href="/api/admin/media-backup">Download full file list</a></div><p>The JSON list includes every ready uploaded file, up to 10,000 files. It covers the full collection even when the page is filtered. Download each file’s bytes below and keep them with your catalog/database backup somewhere separate.</p><p className="admin-hint">Samples and incomplete uploads are excluded. A list does not confirm that a file was downloaded or is present in storage. It is not a combined video archive.</p><div className="form-actions"><a className="button secondary" href="/admin/checks?mode=files">Check storage files</a><a className="button secondary" href="/api/admin/backup">Download catalog backup</a></div></section>
+  <section className="admin-panel"><form action="/admin/media-backup" className="catalog-toolbar"><Field label="Search filename"><Input name="q" defaultValue={filters.q} maxLength={200} placeholder="movie, poster or subtitle"/></Field><Field label="File type"><NativeSelect name="kind" defaultValue={filters.kind}><option value="">All files</option><option value="video">Videos</option><option value="poster">Posters</option><option value="subtitle">Subtitles</option></NativeSelect></Field><button className="button secondary" type="submit">Find files</button><a className="text-button" href="/admin/media-backup">Clear filters</a></form></section>
+  <section className="admin-panel"><h2>{result.total} matching ready files</h2><p className="admin-hint">{(result.bytes/1048576).toFixed(1)} MB in these records · 25 files per page</p><div className="download-list">{result.files.map(file=><div key={file.id}><span><strong>{file.name}</strong><small>{file.kind} · {(file.size/1048576).toFixed(1)} MB</small></span><a className="button secondary" href={`/assets/${encodeURIComponent(file.id)}?download=1`} aria-label={`Download ${file.name}`}>Download file</a></div>)}</div>{!result.files.length&&<p className="muted">No matching ready files. Upload media or change the filters.</p>}</section>
+  <nav className="pagination" aria-label="Media backup pages">{result.page>1&&<a className="button secondary" href={link(result.page-1)}>Previous</a>}<span>Page {result.page}</span>{result.total>result.page*25&&<a className="button secondary" href={link(result.page+1)}>Next</a>}</nav>
+ </>;
+}
