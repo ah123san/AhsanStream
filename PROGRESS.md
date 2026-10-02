@@ -1,5 +1,14 @@
 # Ahsan Stream — draft episode recovery and complete media lists, 1 October 2026
 
+## Cinema presentation update, 2 October 2026
+
+- Added `app/cinema.css` after the existing shared styles. A wide film still, larger featured title, clearly visible watch actions, quieter navigation, consistent poster cards and more deliberate spacing provide the new cinema presentation. Existing catalog images and truthful sample labels/credits remain in use.
+- Refined shared dark/light/system colors and system typography. Title, player, profile and settings surfaces follow the same palette. No new remote fonts, images, animation loops, autoplay or dependencies were introduced.
+- Mobile/tablet rules preserve the existing grid and compact-card preferences. Navigation and sort controls can wrap, keyboard focus remains visible, and both saved reduced-motion preferences and operating-system reduced-motion/forced-color modes are supported.
+- No server logic, schema, catalog records, media bytes, account records, permissions, payment behavior or hosting audience were changed.
+- Verification: TypeScript and the production build pass; **235 targeted local checks** pass for catalog/search, MP4 ranges, movies/episodes, private lists/history, repeated settings saves, sign-in routes, protected admin access, served stylesheet order and existing navigation. Seven main text/button color pairs exceed 4.5:1. Supplemental harness assertions were corrected for an unavailable CSS parser and for the real featured-series watch link; neither required a product change.
+- These checks do not establish actual browser rendering, image-overlay contrast or device playback. Supported browser QA is unavailable here. The earlier full-suite Users/Account restricted timeouts remain open; this styling release does not claim to resolve them.
+
 ## Small catalog loading update, 2 October 2026
 
 - `loadCatalog` now reads titles, episodes and the sample setting in one D1 batch instead of three sequential database requests. The existing queries, visibility rules, sample behavior and output shape are preserved. No schema, dependencies or data are changed.

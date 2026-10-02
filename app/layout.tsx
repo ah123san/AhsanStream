@@ -3,6 +3,7 @@ import { getChatGPTUser } from './chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
 import { siteSettings } from '@/lib/server/site-settings';
 import './globals.css';
+import './cinema.css';
 export const dynamic='force-dynamic';
 export const metadata:Metadata={title:{default:'Ahsan Stream · Movies & series',template:'%s · Ahsan Stream'},description:'Discover free movies and series, save your favorites and continue where you left off on Ahsan Stream.',icons:{icon:'/favicon.svg',shortcut:'/favicon.svg'}};
 export default async function RootLayout({children}:{children:React.ReactNode}){

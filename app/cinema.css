@@ -1,0 +1,180 @@
+/* Cinema presentation. Shared forms, routes and player behavior live separately. */
+body {
+  font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+.header-inner { grid-template-columns: auto minmax(0, 1fr) minmax(10rem, 19rem) auto; gap: 1.75rem; padding-block: 1.1rem; }
+.brand { gap: .8rem; letter-spacing: -.025em; }
+.brand-icon { border-radius: .7rem; box-shadow: 0 0 24px #53edb215; }
+.brand-light { letter-spacing: .24em; }
+.main-nav { gap: .7rem; flex-wrap: wrap; min-width: 0; }
+.main-nav a { border-radius: 0; padding-inline: .7rem; }
+.main-nav a.active { background: transparent; box-shadow: inset 0 -2px var(--primary); }
+.main-nav a:hover { background: transparent; color: var(--primary); }
+.header-search { border-radius: 2rem; padding-left: 1rem; }
+.header-search button { border-radius: 50%; margin-right: .15rem; }
+.account-menu summary { border: 1px solid var(--border); padding: .3rem .65rem .3rem .3rem; border-radius: 2rem; }
+.account-popover { padding: .75rem; border-radius: 1rem; }
+.button { border-radius: .5rem; padding-inline: 1.3rem; }
+.button.primary { box-shadow: 0 6px 24px #0002; }
+.button.glass { background: #142027dc; border-color: #70868d; }
+
+/* A full-width film still, with a quiet dark field behind the title. */
+.hero {
+  display: grid;
+  align-items: center;
+  min-height: 33rem;
+  max-width: 1600px;
+  margin: 0 auto;
+  border-radius: 0;
+  background: #080b0e;
+  isolation: isolate;
+}
+.hero > .hero-image {
+  inset: 0 0 0 auto;
+  width: 82%;
+  object-position: 42% 45%;
+}
+.hero-shade {
+  background: linear-gradient(90deg, #080b0e 0%, #080b0efa 22%, #080b0ed9 39%, #080b0e65 61%, #080b0e14 100%),
+    linear-gradient(0deg, #080b0e 0%, transparent 35%);
+}
+.hero::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 3rem;
+  background: linear-gradient(transparent, var(--background));
+  pointer-events: none;
+}
+.hero-content { padding-block: 3.5rem; max-width: 48rem; }
+.hero .eyebrow { gap: .8rem; font-size: .875rem; letter-spacing: .13em; margin-bottom: 1.4rem; flex-wrap: wrap; }
+.hero .free-chip { background: #142d25; border-color: #418667; padding: .3rem .7rem; font-size: .75rem; letter-spacing: .015em; }
+.dynamic-hero-title {
+  font-size: clamp(2.8rem, 6.5vw, 6.5rem);
+  font-weight: 850;
+  line-height: 1.04;
+  letter-spacing: -.055em;
+  text-transform: uppercase;
+  max-width: 12ch;
+  margin-bottom: 1.2rem;
+  text-wrap: balance;
+}
+.hero .hero-meta { gap: .6rem 1.2rem; font-size: .9375rem; }
+.hero-synopsis { max-width: 32rem; font-size: 1rem; line-height: 1.75; margin: 1.2rem 0 1.65rem; }
+.hero-buttons { gap: .8rem; }
+.hero-buttons .button { min-height: 3.2rem; padding-inline: 1.55rem; }
+.hero-credit { font-size: .8125rem; margin-top: 1.5rem; }
+.catalog-section, .related-section, .home-personal { padding-top: 2.6rem; padding-bottom: 2.6rem; }
+.catalog-section .section-heading { margin-bottom: 1.5rem; }
+.catalog-title { font-size: clamp(1.65rem, 2.7vw, 2.1rem); font-weight: 750; letter-spacing: -.035em; flex-wrap: wrap; }
+.catalog-title > span { padding: .2rem .55rem; background: transparent; }
+.sort-control { padding: .35rem; border: 1px solid var(--border); border-radius: .65rem; background: var(--card); flex-wrap: wrap; }
+.sort-control > svg { margin-left: .45rem; }
+.sort-control select { border: 0; background: transparent; }
+.sort-control button { border-color: transparent; border-radius: .4rem; }
+.genre-filters { gap: .6rem; margin-bottom: 1.8rem; }
+.genre-filters a { background: var(--card); font-weight: 500; padding-inline: 1.15rem; }
+.genre-filters a.selected { font-weight: 650; }
+
+/* Portrait art stays prominent; title and metadata remain outside the image. */
+.catalog-grid { gap: 2rem 1.35rem; }
+.film-card { border-radius: .65rem; transition: transform .2s ease; }
+.card-art { border-radius: .65rem; }
+.card-art::after { inset: 55% 0 0; background: linear-gradient(transparent, #02070bbd); }
+.card-art > img { transition: transform .3s ease; }
+.card-type { top: .75rem; left: .75rem; font-size: .75rem; padding: .3rem .6rem; background: #0a1218eb; border-color: #a8bac655; border-radius: .3rem; }
+.card-play { width: 2.75rem; height: 2.75rem; background: #53edb2; color: #052d20; }
+.card-info { padding: .95rem .15rem 0; }
+.card-info h3 { font-size: 1.0625rem; font-weight: 700; line-height: 1.4; margin-bottom: .35rem; }
+.card-meta { font-size: .875rem; gap: .4rem; }
+.film-card:focus-visible .card-art { border-color: var(--primary); }
+.film-card:focus-visible .card-art > img { transform: scale(1.035); }
+@media (hover: hover) and (pointer: fine) {
+  .film-card:hover { transform: translateY(-4px); }
+  .film-card:hover .card-art { border-color: var(--primary); }
+  .film-card:hover .card-art > img { transform: scale(1.055); }
+}
+.home-personal { padding-bottom: 0; }
+.continue-card { border-radius: .7rem; }
+.continue-card h3 { font-weight: 700; }
+.sample-note { font-size: .875rem; }
+.site-footer { background: var(--card); padding-top: 2.5rem; padding-bottom: 2.5rem; }
+.footer-brand { gap: .4rem; }
+
+/* Carry the same typography and surfaces into title, player and account pages. */
+.detail-hero { background: #080b0e; }
+.detail-content h1 { font-weight: 800; letter-spacing: -.045em; }
+.detail-content > p { line-height: 1.75; }
+.episode-row { border-radius: .65rem; }
+.watch-description h1, .page-heading h1 { font-weight: 750; letter-spacing: -.04em; }
+.panel, .admin-panel, .profile-summary, .auth-panel { box-shadow: var(--shadow); }
+.account-nav a, .settings-nav a { border-radius: .5rem; }
+
+@media (min-width: 1500px) {
+  .hero { margin-top: 0; }
+  .hero-content { padding-left: 5rem; }
+}
+@media (max-width: 1200px) {
+  .header-inner { gap: 1rem; padding-block: 1rem; }
+  .hero { margin: 0; }
+  .hero-content { max-width: 43rem; }
+  .main-nav { gap: .25rem; }
+  .main-nav a { padding-inline: .55rem; }
+}
+@media (max-width: 1000px) {
+  .hero { min-height: 29rem; }
+  .hero-content { max-width: 40rem; padding-block: 3rem; }
+  .header-inner { grid-template-columns: auto minmax(0, 1fr) auto; gap: .75rem 1rem; }
+  .catalog-grid { gap: 1.6rem 1.1rem; }
+}
+@media (max-width: 700px) {
+  .header-inner { grid-template-columns: minmax(0, 1fr) auto; padding: .85rem 1rem; gap: .7rem; }
+  .main-nav { gap: .25rem; }
+  .main-nav a { padding: .5rem .35rem; }
+  .account-menu summary { padding: .2rem .5rem .2rem .2rem; }
+  .hero { display: block; min-height: 0; padding-top: 8.5rem; margin: 0; border-radius: 0; }
+  .hero > .hero-image { width: 100%; object-position: 42% 20%; }
+  .hero-shade { background: linear-gradient(0deg, #080b0e 0%, #080b0ef5 36%, #080b0e99 64%, #080b0e18 100%); }
+  .hero-content { padding: 1.6rem 1rem 2.2rem; max-width: 100%; }
+  .hero .eyebrow { font-size: .875rem; gap: .6rem; margin-bottom: 1rem; }
+  .dynamic-hero-title { font-size: clamp(2.8rem, 11vw, 4.75rem); max-width: 14ch; margin-bottom: 1rem; }
+  .hero .hero-meta { font-size: .875rem; gap: .45rem .85rem; }
+  .hero-synopsis { font-size: 1rem; margin: 1rem 0 1.4rem; }
+  .hero-buttons .button { font-size: .9375rem; padding: .65rem .75rem; }
+  .hero-credit { font-size: .8125rem; margin-top: 1.15rem; }
+  .catalog-section, .related-section, .home-personal { padding-top: 1.8rem; padding-bottom: 1.8rem; }
+  .home-personal { padding-bottom: 0; }
+  .catalog-grid { gap: 1.45rem .85rem; }
+  .catalog-title { font-size: 1.65rem; }
+  .sort-control { width: 100%; }
+  .sort-control select { max-width: none; }
+  .genre-filters { gap: .5rem; margin-bottom: 1.4rem; }
+  .genre-filters a { padding-inline: .85rem; }
+  .card-info { padding-top: .75rem; }
+  .card-info h3 { font-size: 1rem; }
+  .card-meta { font-size: .875rem; }
+  .card-type { top: .5rem; left: .5rem; padding: .25rem .45rem; font-size: .75rem; max-width: calc(100% - 1rem); }
+  .card-play { width: 2.5rem; height: 2.5rem; }
+  .detail-content > p { font-size: 1rem; }
+  .site-footer { padding: 1.75rem 1rem; }
+}
+@media (max-width: 360px) {
+  .catalog-title { font-size: 1.4rem; }
+  .hero-buttons { flex-direction: column; }
+  .hero .eyebrow { letter-spacing: .07em; }
+}
+html[data-reduce-motion="yes"] .film-card,
+html[data-reduce-motion="yes"] .film-card .card-art > img { transition: none; }
+html[data-reduce-motion="yes"] .film-card:hover,
+html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transform: none; }
+@media (prefers-reduced-motion: reduce) {
+  .film-card:hover, .film-card:focus-visible .card-art > img { transform: none; }
+}
+@media (forced-colors: active) {
+  .main-nav a.active { border-bottom: 2px solid LinkText; }
+  .hero, .detail-hero { background: Canvas; color: CanvasText; }
+  .hero-image, .hero-shade, .detail-shade, .hero::after { display: none; }
+  .hero .eyebrow, .hero .hero-meta, .hero-synopsis, .hero-credit,
+  .detail-content .hero-meta, .detail-content > p { color: CanvasText; }
+}
