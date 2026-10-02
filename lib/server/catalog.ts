@@ -1,14 +1,19 @@
 import { cache } from 'react';
 import { films as samples, Film, Episode } from '@/lib/catalog';
-import { rows, row } from './storage';
+import { database, rows, row } from './storage';
 export type TitleRow={id:string;title:string;type:'movie'|'series';year:number;duration:string;description:string;genres:string;language:string;status:string;poster_asset:string|null;poster_url:string|null;video_asset:string|null;video_url:string|null;subtitle_asset:string|null;subtitle_language:string;creator:string;age_rating:string;rights_notes:string;created_at:number;updated_at:number};
 export type EpisodeRow={id:string;title_id:string;season:number;number:number;title:string;duration:string;description:string;video_asset:string|null;video_url:string|null;subtitle_asset:string|null;subtitle_language:string};
 export function media(asset:string|null,url:string|null){return asset?`/assets/${asset}`:url||undefined;}
 export const loadCatalog=cache(async(includeDrafts=false):Promise<Film[]>=>{
- const titles=await rows<TitleRow>(includeDrafts?'SELECT * FROM titles ORDER BY updated_at DESC':"SELECT * FROM titles WHERE status='published' ORDER BY updated_at DESC");
- const allEpisodes=await rows<EpisodeRow>(includeDrafts?'SELECT * FROM episodes ORDER BY season,number':"SELECT e.* FROM episodes e JOIN titles t ON t.id=e.title_id WHERE t.status='published' ORDER BY e.season,e.number");
+ // Read the catalog in one round trip and one consistent database snapshot.
+ const db=database(),results=await db.batch([
+  db.prepare(includeDrafts?'SELECT * FROM titles ORDER BY updated_at DESC':"SELECT * FROM titles WHERE status='published' ORDER BY updated_at DESC"),
+  db.prepare(includeDrafts?'SELECT * FROM episodes ORDER BY season,number':"SELECT e.* FROM episodes e JOIN titles t ON t.id=e.title_id WHERE t.status='published' ORDER BY e.season,e.number"),
+  db.prepare("SELECT value FROM settings WHERE key='show_samples'")
+ ]);
+ const titles=results[0].results as TitleRow[],allEpisodes=results[1].results as EpisodeRow[];
  const episodeGroups=new Map<string,EpisodeRow[]>();for(const episode of allEpisodes){const group=episodeGroups.get(episode.title_id)||[];group.push(episode);episodeGroups.set(episode.title_id,group);}const result=titles.map(t=>toFilm(t,episodeGroups.get(t.id)||[]));
- const setting=await row<{value:string}>("SELECT value FROM settings WHERE key='show_samples'");
+ const setting=(results[2].results as {value:string}[])[0];
  return setting?.value==='0'?result:[...result,...samples];
 });
 export function toFilm(t:TitleRow,ep:EpisodeRow[]):Film{

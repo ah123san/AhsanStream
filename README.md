@@ -92,7 +92,7 @@ node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
 ```
 
-The built-Worker integration suite passes **682 checks** using only loopback/local D1/R2, removes fixtures and stops its Worker. It covers account isolation, permissions, stable ownership, suspension, support quotas, catalog/media operations, range requests, backups and operations. New checks cover existing-series episode recovery, published-series blocking, current-record preservation, conflicts, media-type matching, Owner-only manifests, pagination beyond 100 records and explicit export limits. Never send simulated identity headers or fixtures to a live Site. Unchanged mocked-DOM suites retain their previous **46 player**, **27 settings** and **37 upload** passing checks. TypeScript and the production build pass.
+The previous release passed **682** built-Worker integration checks using only loopback/local D1/R2. The small 2 October catalog-loading update passes TypeScript, the production build and **220 targeted catalog/search/streaming/account checks**. Its full-suite attempts timed out on Users and Account restricted pages; a complete current full-suite pass remains outstanding. The harness removes fixtures and stops its Worker. Never send simulated identity headers or fixtures to a live Site. Unchanged mocked-DOM scripts retain their earlier **46 player**, **27 settings** and **37 upload** passing results.
 
 Supported browser QA was unavailable in this environment. These checks do not establish real codec decoding, visual layout, actual browser clicks or sustained concurrent streaming. Android, iPhone, tablet and desktop checks, delivery/load measurements and a full database/media restoration on isolated hosting remain launch work.
 
