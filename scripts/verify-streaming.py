@@ -1,34 +1,51 @@
 """Exercise the built Worker locally, including D1/R2. Never use this against a live Site.
 Starts and stops its own local Worker in the same network namespace.
 """
-import json, pathlib, subprocess, tempfile, time, urllib.request, urllib.error, urllib.parse
+import json, os, pathlib, socket, subprocess, tempfile, time, urllib.request, urllib.error, urllib.parse
 from html.parser import HTMLParser
 ROOT=pathlib.Path(__file__).resolve().parents[1]
-BASE='http://127.0.0.1:8788'
+# Ask the OS for a free loopback port instead of sharing a fixed dev-server port.
+with socket.socket() as port_reservation:
+ port_reservation.bind(('127.0.0.1',0));PORT=port_reservation.getsockname()[1]
+BASE=f'http://127.0.0.1:{PORT}'
+# Only these verification subprocesses use loopback and local D1/R2. Keep their
+# transport independent of ambient external-fetch proxies; the Site is unchanged.
+LOCAL_ENV=os.environ.copy()
+for name in ('HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'):
+ LOCAL_ENV.pop(name,None)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
  def redirect_request(self,*args,**kwargs):return None
 HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 OWNER={'oai-authenticated-user-id':'stream-test-owner','oai-authenticated-user-email':'ahsanhameed451@gmail.com'}
 VIEWER={'oai-authenticated-user-id':'stream-test-viewer','oai-authenticated-user-email':'viewer@example.test'}
 OTHER={'oai-authenticated-user-id':'stream-test-other','oai-authenticated-user-email':'other@example.test'}
-checks=0;titles=[];assets=[];backup_ids=[]
+checks=0;titles=[];assets=[];backup_ids=[];cleanup_deadline=None
 def local_sql(sql):
- subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
-def request(path,method='GET',body=None,user=None,headers=None):
+ subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,env=LOCAL_ENV,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+def request(path,method='GET',body=None,user=None,headers=None,timeout=15,retry_transport=True):
+ if cleanup_deadline is not None:
+  remaining=cleanup_deadline-time.monotonic()
+  if remaining<=0:raise TimeoutError('Local fixture cleanup budget exhausted')
+  timeout=min(timeout,2,remaining);retry_transport=False
  h={'Accept':'application/json',**(user or {}),**(headers or {})}
  if method not in ('GET','HEAD'):h.setdefault('Origin',BASE)
  if isinstance(body,dict):body=json.dumps(body).encode();h.setdefault('Content-Type','application/json')
  req=urllib.request.Request(BASE+path,data=body,headers=h,method=method)
- try:response=HTTP.open(req,timeout=15)
- except urllib.error.HTTPError as e:response=e
- with response:
-  result=response.status,response.headers,response.read()
- if result[0]==503 and result[2].startswith(b'Your worker restarted mid-request'):
-  print('Retrying a local Worker transport restart.',flush=True);time.sleep(.5)
-  try:response=HTTP.open(req,timeout=15)
+ def read_response():
+  try:response=HTTP.open(req,timeout=timeout)
   except urllib.error.HTTPError as e:response=e
-  with response:result=response.status,response.headers,response.read()
- return result
+  with response:return response.status,response.headers,response.read()
+ started=time.monotonic()
+ try:
+  result=read_response()
+  if retry_transport and result[0]==503 and result[2].startswith(b'Your worker restarted mid-request'):
+   print('Retrying a local Worker transport restart.',flush=True);time.sleep(.5)
+   result=read_response()
+  return result
+ except OSError as error:
+  if checks and cleanup_deadline is None:
+   print(f'Local request failed: {method} {path}, after {checks} checks, {time.monotonic()-started:.2f}s ({type(error).__name__}).',flush=True)
+  raise
 def expect(result,status,contains=None):
  global checks
  code,headers,body=result
@@ -69,14 +86,18 @@ def upload(content,name,kind,content_type):
  expect(request('/api/admin/upload','POST',{'action':'complete','id':ident},OWNER),200)
  return ident
 log=tempfile.TemporaryFile()
-worker=subprocess.Popen(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port','8788','--inspector-port','0','--log-level','error'],cwd=ROOT,stdout=log,stderr=subprocess.STDOUT)
+worker=subprocess.Popen(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port',str(PORT),'--inspector-port','0','--log-level','error'],cwd=ROOT,env=LOCAL_ENV,stdout=log,stderr=subprocess.STDOUT)
+worker_ready=False
 try:
- for _ in range(150):
+ ready_deadline=time.monotonic()+30
+ while time.monotonic()<ready_deadline:
+  if worker.poll() is not None:raise RuntimeError(f'Local Worker exited before startup (exit {worker.returncode})')
   try:
-   if request('/')[0]==200:break
-  except urllib.error.URLError:pass
+   if request('/',timeout=min(1,ready_deadline-time.monotonic()),retry_transport=False)[0]==200:
+    worker_ready=True;break
+  except OSError:pass
   time.sleep(.2)
- else:raise AssertionError('Local Worker did not become ready')
+ else:raise AssertionError('Local Worker did not become ready within 30 seconds')
  print('Checking local catalog, uploads and streaming.',flush=True)
  expect(request('/'),200,'Explore the collection')
  expect(request('/?type=movie'),200,'Movies')
@@ -680,33 +701,35 @@ except BaseException:
  log.seek(0);print('Local Worker diagnostics:',log.read().decode(errors='replace')[-5000:],flush=True)
  raise
 finally:
- for ident in backup_ids:
-  try:form('/api/admin/backups',{'action':'remove','id':ident,'confirm':'yes'})
+ # A failed startup must not send fixture mutations to another running server.
+ cleanup_deadline=time.monotonic()+30
+ if worker_ready and worker.poll() is None:
+  for ident in backup_ids:
+   try:form('/api/admin/backups',{'action':'remove','id':ident,'confirm':'yes'})
+   except Exception:pass
+  for user in [VIEWER,OTHER]:
+   try:
+    form('/api/admin/members',{'action':'status','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'status':'active','confirm':'yes'})
+    form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':'member','confirm':'yes'})
+   except Exception:pass
+  for user in [VIEWER,OTHER,OWNER]:
+   try:form('/api/account/manage',{'action':'delete-data','confirm':'yes'},user)
+   except Exception:pass
+  for ident in titles:
+   try:form('/api/admin/catalog',{'id':ident,'action':'delete','confirm':'yes'})
+   except Exception:pass
+  for ident in assets:
+   try:form('/api/admin/assets',{'id':ident,'confirm':'yes'})
+   except Exception:pass
+  try:form('/api/admin/settings',{'show_samples':'yes'})
   except Exception:pass
- for user in [VIEWER,OTHER]:
-  try:
-   form('/api/admin/members',{'action':'status','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'status':'active','confirm':'yes'})
-   form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':'member','confirm':'yes'})
+  try:form('/api/admin/operations',{})
   except Exception:pass
- for user in [VIEWER,OTHER,OWNER]:
-  try:form('/api/account/manage',{'action':'delete-data','confirm':'yes'},user)
-  except Exception:pass
- for ident in titles:
-  try:form('/api/admin/catalog',{'id':ident,'action':'delete','confirm':'yes'})
-  except Exception:pass
- for ident in assets:
-  try:form('/api/admin/assets',{'id':ident,'confirm':'yes'})
-  except Exception:pass
- try:form('/api/admin/settings',{'show_samples':'yes'})
- except Exception:pass
- try:form('/api/admin/operations',{})
- except Exception:pass
  worker.terminate()
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
  # These statements are explicitly local and remove only the fixture identities.
- for sql in ["DELETE FROM assets WHERE id LIKE 'stream-test-media-list-%'","DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
-  subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
- if checks<20:
-  log.seek(0);print(log.read().decode(errors='replace')[-4500:])
+ if worker_ready:
+  for sql in ["DELETE FROM assets WHERE id LIKE 'stream-test-media-list-%'","DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
+   subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,env=LOCAL_ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  log.close()
