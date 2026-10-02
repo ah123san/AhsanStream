@@ -6,6 +6,11 @@
 - Full-catalog database pagination remains future work; this update reduces database round trips without claiming a measured speed improvement or higher viewer capacity.
 - Verification: TypeScript, production build and 220 targeted catalog/search/streaming/account checks pass. Two full-suite attempts timed out on Users and Account restricted pages; the full suite did not pass for this update. The earlier 682-check result below belongs to the previous release. Timeout investigation remains open; no timeout retry was added to the test harness.
 
+## Small download naming update, 2 October 2026
+
+- Owner media download filenames include the stable asset ID, retain their extension within a 180-character ASCII limit and supply an extension from the recorded file type when none is stored. Duplicate original names remain distinguishable. Stored names, media bytes and streaming responses are preserved.
+- TypeScript, production build and 45 focused local upload/download checks pass, including duplicate/long names, missing-extension fallback, byte equality, HEAD, ranges and Owner-only downloads. Local fixtures were removed. The earlier full-suite timeout investigation remains outstanding; no full-suite pass is claimed for this update.
+
 ## Preserved decisions
 
 - Viewing is free; payments and annual subscriptions remain inactive.

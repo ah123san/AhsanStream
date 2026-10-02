@@ -30,6 +30,8 @@ For settings issues, inspect the confirmed response and save feedback. A timeout
 
 JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule or full-account import. Catalog recovery is available; it is not a production disaster-recovery guarantee.
 
+Owner media downloads use `asset-ID-original-name.ext`, bounded to 180 ASCII characters while keeping the extension. A stored filename without an extension uses the recorded MP4/image/VTT file type to supply one. This distinguishes separate assets with the same original filename and maps copies to the exported manifest. Stored filenames and media bytes are unchanged. Copy each file once per backup folder; downloading the same asset again may create another local copy depending on the browser.
+
 ## Catalog recovery
 
 A ready stored copy has **Preview recovery**. For downloaded files, open **Website & backups → Recover catalog from backup**. Choose an Ahsan Stream JSON backup, review the preview and confirm. Up to 5 MiB, 100 titles and 500 episodes are accepted; normalized catalog data is bounded to 1 MiB. The preview expires after 30 minutes and the latest three are kept. Unknown account/settings fields from a full export are not persisted or applied.

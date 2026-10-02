@@ -18,7 +18,11 @@ async function serve(request:Request,id:string,head:boolean){try{
  const headers=new Headers({'Content-Type':asset.content_type,'Accept-Ranges':'bytes','ETag':meta.httpEtag,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
  if(new URL(request.url).searchParams.get('download')==='1'){
   if(!access?.owner)return new Response('Owner access required',{status:403,headers:{'Cache-Control':'no-store'}});
-  headers.set('Content-Disposition',`attachment; filename="${asset.name.replace(/[^a-zA-Z0-9_. -]/g,'_').slice(0,180)}"`);
+  const extensions:Record<string,string>={'video/mp4':'.mp4','image/jpeg':'.jpg','image/png':'.png','image/webp':'.webp','text/vtt':'.vtt'};
+  const name=asset.name.replace(/[^a-zA-Z0-9_. -]/g,'_'),dot=name.lastIndexOf('.'),extension=dot>=0?name.slice(dot).slice(0,12):extensions[asset.content_type]||'',stem=dot>=0?name.slice(0,dot):name,fileId=asset.id.replace(/[^a-zA-Z0-9_-]/g,'_').slice(0,80);
+  // Keep duplicate original names distinct and preserve the file extension.
+  const filename=`${fileId}-${stem.slice(0,180-fileId.length-1-extension.length)}${extension}`;
+  headers.set('Content-Disposition',`attachment; filename="${filename}"`);
  }
  const ifRange=request.headers.get('if-range');const range=byteRange(ifRange&&ifRange!==meta.httpEtag?null:request.headers.get('range'),meta.size);if(range==='invalid'){headers.set('Content-Range',`bytes */${meta.size}`);return new Response(null,{status:416,headers});}
  if(!range&&request.headers.get('if-none-match')===meta.httpEtag)return new Response(null,{status:304,headers});
