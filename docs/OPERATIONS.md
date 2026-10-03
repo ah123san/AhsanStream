@@ -110,6 +110,8 @@ Owner, Admin and Support can open **Support inbox**. Search subject, the origina
 
 Both searches use literal substrings: percent/underscore are ordinary characters. ASCII case matching follows SQLite lower(); there is no fuzzy ranking or full Unicode case folding. Timestamp/ID ordering keeps same-time records distinct. Oversized/emptied pages clamp to the final matching page; no matches show Page 1 / 1. Count/page rows share one database batch. Searching never rewrites requests, replies, audits, permissions or catalog.
 
+Viewer and staff conversations load 25 replies per page and open on the latest page by default. Older/Newer/Latest links expose the complete saved history; the initial request remains visible. Count and page rows share one database batch. Replies within the same second follow stored insertion order. New reply redirects open the latest page after any page boundary. English/Roman Urdu, own-ticket/staff privacy and the existing 100-reply limit remain.
+
 ## Bounded viewer series reads
 
 Uploaded-series detail pages read their 20-episode list window; watch pages also read one current episode and at most its two adjacent episodes. Grouped season counts remain complete. A selected episode outside the visible page stays active, and Previous/Next cross seasons. Metadata, saved-list availability, progress and support no longer load the complete episode payload set. The packaged sample season retains its original small list and film-specific sources.

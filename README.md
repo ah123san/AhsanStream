@@ -52,6 +52,8 @@ Suspension blocks protected playback, media and viewer mutations; the person can
 
 The owner can announce a message or pause new website playback. Staff can preview during a pause. Already buffered video and independently accessible external media cannot be instantly revoked.
 
+Viewer and staff conversations load 25 replies per page and open on the latest page by default. Older/Newer/Latest links expose the complete saved history; the initial request remains visible. Count and page rows share one database batch. Replies within the same second follow stored insertion order. New reply redirects open the latest page after any page boundary. English/Roman Urdu, own-ticket/staff privacy and the existing 100-reply limit remain.
+
 ## Profiles and preferences
 
 Profile names and avatar styles persist in D1. Settings include English/Roman Urdu, dark/light/system themes, larger text, high contrast, reduced motion, card density, favorite genres, speed, volume, mute, captions, auto-next, data saver, keyboard shortcuts and history/resume controls. Confirmed appearance saves apply immediately; a language change refreshes translated text. Save controls recover after failures/timeouts and allow repeated saves.
@@ -117,6 +119,7 @@ node scripts/verify-collections.mjs
 node scripts/verify-publication.mjs
 node scripts/verify-editors.mjs
 node scripts/verify-staff-lists.mjs
+node scripts/verify-support-threads.mjs
 node scripts/verify-media-picker.mjs
 node scripts/verify-media-picker-client.mjs
 node scripts/verify-series.mjs
@@ -125,7 +128,7 @@ node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
 ```
 
-The latest 3 October continuation passes TypeScript, the production build and **2,948 local assertions**: 762 complete built-Worker, 381 publication/media/episode, 255 stale-editor, 158 staff-list, 278 media selection/usage/resume, 202 bounded-series, 461 collection/history, 149 restore, 56 media search-controller, 173 player, 36 settings/form and 37 upload checks. New exercises cover full-record stale forms, concurrent edits/removal, same-timestamp metadata, preserved failed-save inputs and complete private staff searches/pages. Earlier exercises in this continuation cover old file choices, native selection, exact file references, real older multipart resume and a 200-episode series with bounded query results. Existing streaming/account/settings/staff/support/recovery behavior is retained. These are local Worker/controller checks, not actual browser decoding or production load measurements.
+The latest 3 October continuation passes TypeScript, the production build and **3,098 local assertions**: 762 complete built-Worker, 381 publication/media/episode, 255 stale-editor, 158 staff-list, 150 support-thread, 278 media selection/usage/resume, 202 bounded-series, 461 collection/history, 149 restore, 56 media search-controller, 173 player, 36 settings/form and 37 upload checks. New exercises cover full-record stale forms, concurrent edits/removal, same-timestamp metadata, preserved failed-save inputs and complete private staff searches/pages. Earlier exercises in this continuation cover old file choices, native selection, exact file references, real older multipart resume and a 200-episode series with bounded query results. Existing streaming/account/settings/staff/support/recovery behavior is retained. The support-thread exercise verifies complete reply history, current page boundaries, insertion order, new replies, localization and privacy. These are local Worker/controller checks, not actual browser decoding or production load measurements.
 
 The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 12 exported record tables and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
 

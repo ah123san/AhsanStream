@@ -1,4 +1,12 @@
-# Latest continuation — safer editing and searchable staff queues, 3 October 2026 (UTC)
+# Latest continuation — complete support reply history, 3 October 2026 (UTC)
+
+- Continued from published version 24, source fa2f298b96c2e4e21808b31eb081f05bcf6d8e66. Preserved existing records, permissions, reply APIs/limits, pinned dependencies and all migrations.
+- Viewer and staff conversations now count all replies and load only 25 on a page. Default opening shows the latest page; Older/Newer/Latest links retain access to every earlier reply. The initial request stays visible throughout. Empty/invalid/repeated/oversized page requests resolve safely.
+- New reply redirects open the default latest page, including after crossing a page boundary. Same-second replies use stored insertion order; a regression reproduced random-ID ordering and now passes. English/Roman Urdu navigation, own-ticket privacy, active staff access, resolved-request reopening and the existing 100-reply limit remain.
+- TypeScript/build, 150 new thread checks, 762 full integration checks and 149 restore checks pass. Combined with the unchanged passing suite inputs from this continuation, the latest total is **3,098 local assertions**, without adding repeated runs.
+- All three updates from this session are saved separately. Actual browser/device decoding, accessibility, delivery/cost/load, real owner-data recovery and account/hosting handover remain launch work.
+
+# Safer editing and searchable staff queues, 3 October 2026 (UTC), release 24
 
 - Continued from published version 23, source 00abf4410cf5480fef268043067f0915fac0cea2. Existing Site identity/audience, catalog/media/accounts, permissions, free viewing and all seven migrations are preserved. No dependency or schema change was added after release 23.
 - Existing title/episode and deletion forms compare the complete saved record. Changed metadata, including same-timestamp edits, returns a conflict before overwriting. Enhanced failures retain inputs and controls. Copy edits, refresh and review before resubmitting; tokens compare content and do not grant authentication or one-use authorization.
