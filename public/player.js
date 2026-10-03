@@ -2,7 +2,7 @@
  const video=document.getElementById('stream-video');if(!video||video.dataset.bound==='yes')return;video.dataset.bound='yes';
  const $=id=>document.getElementById(id),error=$('video-error'),status=$('progress-status'),resume=$('resume-actions'),playerStatus=$('player-status'),ur=video.dataset.language==='ur-Latn';
  const say=(en,urdu)=>{playerStatus.textContent=ur?urdu:en;playerStatus.hidden=false};
- let lastSave=0,saving=false,started=false,pendingResume=null,nextTimer=null,sleepTimer=null,sleeping=false;
+ let lastSave=0,saving=false,pendingSave=null,inFlightProgress='',started=false,pendingResume=null,nextTimer=null,sleepTimer=null,sleeping=false;
  let hls=null,hlsState='idle',mediaRecovery=0,hlsGeneration=0,libraryRequest=null,loadStarted=false;
  let away=false,playRequested=false;
  const isHls=video.dataset.streamType==='hls',buffer=$('buffering-status'),quality=$('player-quality'),audio=$('player-audio');
@@ -132,10 +132,29 @@
  $('cancel-next')?.addEventListener('click',cancelNext);
  function startNext(){const next=video.dataset.nextUrl;if(video.dataset.autoNext!=='yes'||!next||sleeping||!$('next-countdown'))return;cancelNext();let remaining=8;$('next-seconds').textContent='8';$('next-countdown').hidden=false;nextTimer=setInterval(()=>{remaining--;$('next-seconds').textContent=String(remaining);if(remaining<=0){cancelNext();const url=new URL(next,location.origin);if(url.origin===location.origin&&url.pathname.startsWith('/watch/')){url.searchParams.set('continue','1');location.assign(url.pathname+url.search)}}},1000)}
  video.addEventListener('play',()=>{if(away)return;started=true;playRequested=true;automaticPlay=false;updatePlayControl();resume.hidden=true;cancelNext();if(needsHls&&hlsState!=='ready')initializeHls();else startHlsLoad()});
- async function save(force=false){
-  if(video.dataset.saveProgress!=='yes'||!started||!Number.isFinite(video.duration)||video.duration<1||saving||away&&!force||needsHls&&hlsState!=='ready')return;
-  if(!force&&Date.now()-lastSave<15000)return;lastSave=Date.now();saving=true;
-  try{const response=await fetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({titleId:video.dataset.titleId,episodeId:video.dataset.episodeId,position:video.currentTime,duration:video.duration}),keepalive:force});if(!response.ok)throw new Error('save');const result=await response.json();if(result.disabled){video.dataset.saveProgress='no';status.textContent=ur?'Watch history band hai.':'Watch history is turned off.'}else status.textContent=ur?'Watch progress save ho gayi.':'Watch progress saved.'}catch{status.textContent=ur?'Progress save nahi ho saki. Dobara try hogi.':'Progress could not save. It will retry while you watch.'}finally{saving=false}
+ async function sendProgress(body){
+  saving=true;inFlightProgress=body;lastSave=Date.now();
+  const controller=new AbortController();let timedOut=false;
+  const timeout=setTimeout(()=>{timedOut=true;controller.abort()},12000);
+  try{
+   const response=await fetch('/api/progress',{method:'POST',headers:{'Content-Type':'application/json'},body,keepalive:true,signal:controller.signal});
+   if(!response.ok)throw new Error('save');const result=await response.json();
+   if(result.disabled){video.dataset.saveProgress='no';pendingSave=null;status.textContent=ur?'Watch history band hai.':'Watch history is turned off.'}
+   else status.textContent=ur?'Watch progress save ho gayi.':'Watch progress saved.';
+  }catch{
+   lastSave=0;
+   status.textContent=timedOut?(ur?'Progress save mein waqt zyada lag gaya. Dekhte waqt dobara try hogi.':'Progress save timed out. It will retry while you watch.'):(ur?'Progress save nahi ho saki. Dobara try hogi.':'Progress could not save. It will retry while you watch.');
+  }finally{
+   clearTimeout(timeout);saving=false;inFlightProgress='';
+   const next=pendingSave;pendingSave=null;if(next&&video.dataset.saveProgress==='yes')sendProgress(next);
+  }
+ }
+ function save(force=false){
+  if(video.dataset.saveProgress!=='yes'||!started||!Number.isFinite(video.duration)||video.duration<1||!Number.isFinite(video.currentTime)||video.currentTime<0||away&&!force||needsHls&&hlsState!=='ready')return;
+  const body=JSON.stringify({titleId:video.dataset.titleId,episodeId:video.dataset.episodeId,position:video.currentTime,duration:video.duration});
+  if(saving){if(force)pendingSave=body===inFlightProgress?null:body;return;}
+  if(!force&&Date.now()-lastSave<15000)return;
+  return sendProgress(body);
  }
  video.addEventListener('timeupdate',()=>save());video.addEventListener('pause',()=>save(true));video.addEventListener('ended',()=>{playRequested=false;updatePlayControl();save(true);startNext()});
  window.addEventListener('pagehide',()=>{save(true);away=true;playRequested=false;automaticPlay=false;if(needsHls){rememberPosition();video.pause();releaseHls()}updatePlayControl();cancelNext();clearTimeout(sleepTimer);sleeping=false;$('sleep-timer').value='0';buffering(false)});

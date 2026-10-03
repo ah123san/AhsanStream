@@ -1,5 +1,14 @@
 # Ahsan Stream — project progress
 
+## Complete history and reliable pending progress, 3 October 2026
+
+- Watch history now selects 24 nonzero positions per database page, with All/In progress/Finished filters, whole-history counts, stable timestamp/title/episode ordering and clamped pages. Zero-position resets no longer consume the recent-history limit ahead of older watched entries. Home/My List retain their existing recent resume selection.
+- Rows show the selected episode, watched progress and existing completion labels. Missing/draft/hidden-sample entries remain removable without exposing private metadata or playback links. Turning history off preserves access to existing entries; clear-all still requires the existing confirmation screen.
+- Native/enhanced item removals retain the current filter/page. Return targets accept only bounded history parameters, reject external/unknown/duplicate targets and use the existing fallback. Native errors link to the safe current view; enhanced removals show English/Roman Urdu action-specific pending/timeout feedback. Final-page removal clamps to its populated predecessor.
+- Player progress now retains the latest captured Pause/End/leave snapshot while one request is pending, coalesces duplicates and drains it after success/failure. Requests have a 12-second timeout, release the save lock and retry on later watch activity. A server history-disabled reply discards queued data. Departure snapshots use keepalive; completion after browser termination/network failure remains best effort.
+- TypeScript/build, **762 complete local integration checks**, **461 isolated catalog/history checks**, **149 isolated restore checks**, **173 player checks** and **32 settings/form checks** pass. The new history fixture has 70 watched positions plus 35 newer zero positions, multiple episodes, unavailable titles and separate viewers. The opening player failed the new dropped-force-save regression before the queue fix.
+- Stored records, migrations, dependencies, media, free access and the owner-private audience are preserved. Actual browser/device behavior, delivery/load measurements, owner-content permissions and complete recovery on separate hosting remain launch work.
+
 ## Playback errors and slow preparation, 3 October 2026
 
 - The existing recovery panel now has a labeled heading/description and English/Roman Urdu guidance for native loading cancellation, network errors, decoding, unsupported source/format, source failure and HLS player download failure. HLS host responses distinguish missing streams (404/410) and refused access (401/403). Raw host error text/URLs are not displayed.

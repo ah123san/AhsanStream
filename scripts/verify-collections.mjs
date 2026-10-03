@@ -35,6 +35,9 @@ const cardIds=html=>[...html.matchAll(/<a\b([^>]+)>/g)].filter(match=>/class="[^
 const catalog=html=>{const match=html.match(/<section class="catalog-section[^"]*"[^>]*>([\s\S]*?)<\/section>/);assert.ok(match,'Catalog section must render.');return match[1];};
 const resumeLinks=html=>[...html.matchAll(/<a\b([^>]+)>/g)].filter(match=>/class="[^"]*\bcontinue-card\b/.test(match[1])).map(match=>match[1].match(/href="([^"]+)"/)[1]);
 const picks=html=>[...html.matchAll(/<section class="home-personal"[^>]*>([\s\S]*?)<\/section>/g)].flatMap(match=>cardIds(match[1]));
+const historyIds=html=>[...html.matchAll(/<article class="history-row panel">([\s\S]*?)<\/article>/g)].map(match=>{
+ const input=name=>match[1].match(new RegExp(`name="${name}" value="([^"]*)"`))[1];return input('title_id')+'|'+input('episode_id');
+});
 
 const titles=Array.from({length:72},(_,index)=>({
  id:`collection-title-${String(index).padStart(3,'0')}`,title:({10:'Éclair',12:'Ångström',14:'İstanbul',16:'ΠΡΌΟΔΟΣ',18:'漢字',20:'한글',22:'A%_literal'})[index]||`Catalog item ${String(index).padStart(2,'0')}`,
@@ -142,6 +145,52 @@ try{
  same(resumeLinks(await get('/library',VIEWER)),[],'History settings hide saved-list progress.');
  same((await db.prepare('SELECT COUNT(*) AS n FROM titles').first()).n,73,'List removals preserve stored titles.');
  same((await db.prepare('SELECT COUNT(*) AS n FROM episodes').first()).n,9,'List removals preserve episodes.');
+ console.log('Checking complete private history pages, filters and removal returns.');
+ const history=titles.filter(film=>film.type==='movie').slice(0,60).map((film,index)=>({title:film.id,episode:'',position:index%2?14:48,finished:index%2===0,updated:2000002000-Math.floor(index/2)}));
+ for(const [index,episode] of episodes.slice(0,6).entries())history.push({title:episode.titleId,episode:episode.id,position:index%2?41:42,finished:index%2===0,updated:2000001950-index});
+ history.push({title:'sintel',episode:'',position:14,finished:false,updated:2000001900},{title:'open-cinema',episode:'ep-2',position:48,finished:true,updated:2000001899},{title:'collection-draft',episode:'',position:14,finished:false,updated:2000001898},{title:'history-unavailable',episode:'',position:48,finished:true,updated:2000001897});
+ const zeros=Array.from({length:35},(_,index)=>({title:`history-zero-${index}`,episode:'',position:0,updated:2000010000+index}));
+ await db.prepare('DELETE FROM watch_progress WHERE user_id=?').bind(VIEWER['oai-authenticated-user-id']).run();
+ await db.batch([...history,...zeros].map(item=>db.prepare('INSERT INTO watch_progress (user_id,title_id,episode_id,position,duration,updated_at) VALUES (?,?,?,?,?,?)').bind(VIEWER['oai-authenticated-user-id'],item.title,item.episode,item.position,52,item.updated)));
+ await db.prepare('INSERT INTO watch_progress (user_id,title_id,episode_id,position,duration,updated_at) VALUES (?,?,?,?,?,?)').bind(OTHER['oai-authenticated-user-id'],titles[71].id,'',14,52,2000020000).run();
+ const ordered=[...history].sort((a,b)=>b.updated-a.updated||(a.title<b.title?-1:a.title>b.title?1:0)||(a.episode<b.episode?-1:a.episode>b.episode?1:0));
+ async function verifyHistory(query={},user=VIEWER,expected=ordered){
+  const filter=['ongoing','finished'].includes(query.filter)?query.filter:'all',matches=expected.filter(item=>filter==='all'||item.finished===(filter==='finished')),pages=Math.max(1,Math.ceil(matches.length/24)),raw=Number(query.page||1),page=Math.min(Number.isFinite(raw)?Math.max(1,Math.min(10000,Math.floor(raw)||1)):1,pages);
+  const html=await get('/profile/history'+(Object.keys(query).length?'?'+new URLSearchParams(query):''),user);
+  same(historyIds(html),matches.slice((page-1)*24,page*24).map(item=>item.title+'|'+item.episode),'History pages include exactly the current viewer’s ordered positions.');
+  const counts=[...html.matchAll(/class="history-count">(\d+)<\/span>/g)].map(match=>Number(match[1]));
+  same(counts,[expected.length,expected.filter(item=>!item.finished).length,expected.filter(item=>item.finished).length],'History counts cover every nonzero entry, including older pages.');
+  if(matches.length)check(html.includes(`Entries ${(page-1)*24+1}–${Math.min(page*24,matches.length)} / ${matches.length}`),'History shows the matching page range.');
+  if(pages>1)check(html.includes(`Page ${page} / ${pages}`),'History pagination clamps to its valid pages.');
+  check(!html.includes('Private draft secret'),'History cannot disclose draft metadata.');
+  return html;
+ }
+ for(const page of ['1','2','3','999','-1','1.8','abc','Infinity'])await verifyHistory({page});
+ for(const filter of ['ongoing','finished','invalid'])for(const page of ['1','2','999'])await verifyHistory({filter,page});
+ const allHistory=await verifyHistory({page:'3'});check(allHistory.includes('Saved episode 2'),'History renders the selected episode on an older page');check(allHistory.includes('No longer available'),'Missing/draft entries retain removable private positions');
+ const firstHistory=await verifyHistory({filter:'ongoing'});check(firstHistory.includes('filter=ongoing&amp;page=2'),'History navigation preserves its filter');check(firstHistory.includes('data-form-operation="remove-history"')&&firstHistory.includes('/site.js?v=history-forms-2'),'History removal uses the specific operation feedback and current form script');
+ const historyOther=[{title:titles[71].id,episode:'',position:14,finished:false,updated:2000020000}];await verifyHistory({},OTHER,historyOther);
+ check((await get('/profile/history')).includes('Continue with ChatGPT'),'Anonymous history requires native sign-in');
+ const duplicate=await get('/profile/history?page=2&page=3',VIEWER);same(historyIds(duplicate),ordered.slice(0,24).map(item=>item.title+'|'+item.episode),'Repeated page parameters use the safe first page');
+ const repeatedFilter=await get('/profile/history?filter=ongoing&filter=finished',VIEWER);same(historyIds(repeatedFilter),ordered.slice(0,24).map(item=>item.title+'|'+item.episode),'Repeated filter parameters default to All');
+ const removedItem=ordered.filter(item=>item.finished)[24],removeData={action:'remove-progress',confirm:'yes',title_id:removedItem.title,episode_id:removedItem.episode,return_to:'/profile/history?filter=finished&page=2'};
+ const historyRemoved=await form('/api/account/manage',removeData,VIEWER);same(historyRemoved.json().redirect,'/profile/history?filter=finished&page=2&notice=removed','Enhanced history removal retains its canonical filter/page');
+ ordered.splice(ordered.indexOf(removedItem),1);await verifyHistory({filter:'finished',page:'2'});
+ const nativeItem=ordered.at(-1),nativeRemoval=await form('/api/account/manage',{...removeData,title_id:nativeItem.title,episode_id:nativeItem.episode,return_to:'/profile/history?page=3'},VIEWER,true);same(nativeRemoval.headers.get('Location'),'/profile/history?page=3&notice=removed','Native history removal retains its page');ordered.pop();await verifyHistory({page:'3'});
+ for(const return_to of ['https://outside.example','//outside.example','/profile/history?page=10001','/profile/history?filter=unknown','/profile/history?page=2&next=outside','/profile/history?page=2&page=3','/profile/history?filter=%22%3E%3Cscript%3E']){
+  const result=await form('/api/account/manage',{...removeData,title_id:'history-absent',episode_id:'',return_to},VIEWER);same(result.json().redirect,'/profile/history?notice=removed','Unsupported history return targets fall back safely');
+ }
+ const invalid=await request('/api/account/manage',{user:VIEWER,method:'POST',native:true,data:{...removeData,confirm:'no'}});same(invalid.status,400,'History removal still requires confirmation');check(invalid.html.includes('/profile/history?filter=finished&amp;page=2'),'Native history errors return to the safe filtered page');
+ const forged=await form('/api/account/manage',{...removeData,title_id:titles[71].id,episode_id:'',user_id:OTHER['oai-authenticated-user-id']},VIEWER);same(forged.status,200,'Removing an absent own position is idempotent');await verifyHistory({},OTHER,historyOther);
+ await form('/api/admin/settings',{});const hiddenHistory=await verifyHistory({page:'3'});check(!hiddenHistory.includes('Sintel</h2>')&&!hiddenHistory.includes('Open Cinema</h2>'),'Hidden samples retain history entries without exposing metadata');await form('/api/admin/settings',{show_samples:'yes'});
+ const tail=identity('tail','collection-tail@example.test');await get('/profile',tail);
+ const tailHistory=ordered.slice(0,25);await db.batch(tailHistory.map(item=>db.prepare('INSERT INTO watch_progress (user_id,title_id,episode_id,position,duration,updated_at) VALUES (?,?,?,?,?,?)').bind(tail['oai-authenticated-user-id'],item.title,item.episode,item.position,52,item.updated)));
+ await verifyHistory({page:'2'},tail,tailHistory);const last=tailHistory.pop();await form('/api/account/manage',{action:'remove-progress',confirm:'yes',title_id:last.title,episode_id:last.episode,return_to:'/profile/history?page=2'},tail);const clampedHistory=await verifyHistory({page:'2'},tail,tailHistory);same(historyIds(clampedHistory).length,24,'Removing the final history page returns its populated previous page');
+ await form('/api/account/manage',{action:'clear-history',confirm:'yes'},tail);const emptyHistory=await verifyHistory({},tail,[]);check(emptyHistory.includes('Nothing watched yet'),'Cleared history has the existing empty state');
+ check((await verifyHistory({},VIEWER)).includes('Watch history is turned off in your settings.'),'Turning history off retains access to existing private entries');
+ await form('/api/account/preferences',{section:'display',language:'ur-Latn',theme:'dark',textSize:'standard',contrast:'standard',cardSize:'comfortable'},VIEWER);const urHistory=await get('/profile/history?filter=ongoing',VIEWER);check(urHistory.includes('Jaari hai')&&urHistory.includes('Mukammal'),'History filter labels follow Roman Urdu preferences');
+ same((await db.prepare('SELECT COUNT(*) AS n FROM watch_progress WHERE user_id=?').bind(OTHER['oai-authenticated-user-id']).first()).n,1,'History removals preserve the other viewer’s records');
+ same((await db.prepare('SELECT COUNT(*) AS n FROM titles').first()).n,73,'History operations preserve all title records');same((await db.prepare('SELECT COUNT(*) AS n FROM episodes').first()).n,9,'History operations preserve all episode records');
  report={checks,titles:72,episodes:9};
 }finally{
  try{if(runtime)await runtime.dispose();}finally{await rm(temporary,{recursive:true,force:true});}

@@ -21,8 +21,8 @@ export const titleRecommendations = cache(async (excludeId: string): Promise<Fil
  return films;
 });
 
-// The caller supplies the viewer's 30 most recent saved positions. Only those
-// titles and requested episodes are read; drafts are never included.
+// The caller supplies a bounded history page or recent resume positions. Only
+// those titles and requested episodes are read; drafts are never included.
 export async function historyTitles(history: ProgressRow[]): Promise<Map<string, HistoryTitle>> {
  const ids = new Set(history.map(item => item.title_id));
  if (!ids.size) return new Map();

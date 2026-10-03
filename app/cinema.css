@@ -178,3 +178,11 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
   .hero .eyebrow, .hero .hero-meta, .hero-synopsis, .hero-credit,
   .detail-content .hero-meta, .detail-content > p { color: CanvasText; }
 }
+/* Account history follows the shared cinema surfaces and text preferences. */
+.history-toolbar{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap;margin:1.25rem 0 .75rem}
+.history-filters{display:flex;gap:.5rem;flex-wrap:wrap}
+.history-count{font-variant-numeric:tabular-nums;opacity:.85}
+.history-summary{font-size:.875rem;color:var(--muted-foreground);margin:.75rem 0}
+.history-info progress{display:block;width:min(100%,22rem);height:.45rem;margin:.65rem 0;accent-color:var(--primary)}
+.history-actions [data-form-feedback]{max-width:18rem}
+@media(max-width:42rem){.history-toolbar{align-items:stretch}.history-filters{width:100%}.history-filters .button{flex:1 1 auto;min-height:2.75rem}.history-row{align-items:start}.history-actions{width:100%;flex-wrap:wrap}}

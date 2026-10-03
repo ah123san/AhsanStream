@@ -150,6 +150,29 @@ The three added integration checks validate recovery labels/descriptions, retrie
 
 These results establish controller behavior and server/asset wiring. Actual browser alert announcements, mobile/tablet/desktop video decoding, cross-origin delivery, real network/device timing and concurrent streaming still need direct verification. A notice after 15 seconds is a recovery choice, not proof that the host has permanently failed. The Site remains owner-private.
 
+## 3 October — Complete history pages and pending progress saves
+
+This continuation opened `d97cdcc309523d117a4165ed54b9e799a093bd0c`. The new controller regression fails on that opening player: an in-flight position-10 save causes later Pause/End snapshots to be discarded; after acknowledgement no position-31 request appears. The player now captures the latest forced snapshot, keeps at most one pending snapshot and one in-flight request, drains it after acknowledgement/failure, coalesces a return to the in-flight position, and stops queued persistence when the server reports history disabled. A 12-second abort clears the save lock and permits later watch activity to retry. Requests use keepalive. A simulated departure checks that the queued body retains its position rather than reading reset media state.
+
+The history page selects 24 nonzero positions with private counts and All/In progress/Finished filters, using the existing completion rule. Stable timestamp/title/episode ordering resolves ties. Filter/page parameters are bounded and arrays/unknown values use safe defaults. Zero-position resets are excluded before pagination. Only the selected page's title/episode metadata is read; drafts and disabled samples stay unavailable. Native and enhanced removals retain a canonical, whitelisted history return, including after the last page disappears. Confirmed clear-all, history-off retention, suspension/privacy rules and viewer isolation remain. Enhanced history forms use action-specific English/Roman Urdu progress/error copy; their form script and the player have updated cache URLs.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Pending Pause/End regression on opening player | Failed as expected | Older pending request caused the latest forced snapshot to be dropped |
+| TypeScript and production build | Passed | Current history/server helpers, form feedback and player enhancements |
+| Complete default integration suite | 762 checks passed | Existing flows plus exact served form-script source/link; no Worker-restart retries |
+| Isolated collection/history exercise | 461 checks passed | Existing 251 catalog/list checks plus history/return/privacy checks |
+| Isolated restore exercise | 149 checks passed | Current restored database/media/settings/history/permission/support flows |
+| Player behavior | 173 checks passed | Existing 163 checks plus queued snapshot, timeout, privacy and departure behavior |
+| Settings/form behavior | 32 checks passed | Existing 27 checks plus history-removal feedback/navigation/timeout/localization |
+| Upload client | Earlier 37 checks reused | Unchanged controller; upload/storage endpoints stay in the full suite |
+
+The new isolated history fixture has 70 watched positions and 35 newer zero positions, six selected series episodes, samples, a private draft, an unavailable title and separate viewer/tail accounts. It checks all filter/page counts and ordered IDs, invalid/duplicate parameters, older-page episode labels, literal unsafe return targets, explicit confirmation, native error links, forged account IDs, hidden sample metadata, history-off access, localization and final-page removal. It verifies the other account's progress and catalog/episode rows remain. The exercise accepts no external target and removes its temporary store after disposing the runtime. The full suite separately cleans its fixtures and stops its Worker; restoration uses its own two stores.
+
+Early test-authoring mismatches were corrected: the history-off assertion now uses the existing translation, its language-change fixture submits all required display choices, and old script-link assertions use the intentionally updated URL. Existing server validation and assertions were retained. No request timeout was extended, no timeout retry introduced and no test skipped. No production data or simulated live identity was used; migrations, dependencies and the audience are unchanged.
+
+These results establish local controller and built-Worker behavior. Keepalive/queued saves after actual browser termination are best effort; the client queue does not guarantee ordering between separate tabs/devices. Counts and page data can change during concurrent account activity. Actual device decoding/rendering/announcements, delivery/load measurements and hosted real-data recovery remain separate launch work.
+
 ## Running the checks
 
 Build the current source and apply only outstanding immutable local migrations as described in the README, then run:
