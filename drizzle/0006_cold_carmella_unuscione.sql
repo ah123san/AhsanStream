@@ -1,0 +1,1 @@
+CREATE INDEX `idx_assets_status_kind_created` ON `assets` (`status`,`kind`,`created_at`);

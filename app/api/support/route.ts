@@ -1,7 +1,7 @@
 import { userRequest,HttpError,textValue,responseError } from '@/lib/server/authorization';
 import { formSuccess,formError } from '@/lib/server/forms';
 import { database,row,rows,now } from '@/lib/server/storage';
-import { getTitle } from '@/lib/server/catalog';
+import { getTitleSummary,titleEpisode } from '@/lib/server/catalog';
 import { categories,type Ticket } from '@/lib/server/support';
 import { required } from '@/lib/server/validation';
 export async function GET(request:Request){try{const user=await userRequest(request,true);return Response.json({tickets:await rows<Ticket>('SELECT * FROM support_tickets WHERE user_id=? ORDER BY updated_at DESC LIMIT 50',user.userId)},{headers:{'Cache-Control':'no-store'}});}catch(error){return responseError(error)}}
@@ -16,7 +16,7 @@ export async function POST(request:Request){try{
  }
  const category=required(form,'category',40),subject=required(form,'subject',120),titleId=textValue(form,'title_id',80)||null,episodeId=textValue(form,'episode_id',80)||null;
  if(!categories.includes(category as typeof categories[number]))throw new HttpError('Choose a request category.');
- if(titleId){const title=await getTitle(titleId);if(!title)throw new HttpError('This title is no longer available.');if(episodeId&&!title.episodes?.some(e=>e.id===episodeId))throw new HttpError('Choose a valid episode.');}else if(episodeId)throw new HttpError('Choose the title for this episode.');
+ if(titleId){const title=await getTitleSummary(titleId);if(!title)throw new HttpError('This title is no longer available.');if(episodeId&&!await titleEpisode(title,episodeId))throw new HttpError('Choose a valid episode.');}else if(episodeId)throw new HttpError('Choose the title for this episode.');
  const requested=textValue(form,'request_id',80).toLowerCase();if(requested&&!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(requested))throw new HttpError('Reload the form before sending this request.');
  const id=requested||crypto.randomUUID(),existing=await row<{user_id:string}>('SELECT user_id FROM support_tickets WHERE id=?',id);if(existing){if(existing.user_id!==user.userId)throw new HttpError('Reload the form before sending this request.',409);return formSuccess(request,`/support/${id}?notice=sent`);}
  const key=`support_quota:${user.userId}`,window=Math.floor(time/86400);

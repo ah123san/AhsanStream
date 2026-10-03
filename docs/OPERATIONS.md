@@ -58,7 +58,7 @@ This script accepts no production URL, user backup or existing storage path. Its
 
 ## Schema and release handling
 
-Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews; 0005 adds saved catalog-copy metadata/indexes. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
+Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews; 0005 adds saved catalog-copy metadata/indexes; 0006 adds a status/type/creation-time asset index for ordered media choices. It contains one CREATE INDEX statement and changes no table columns or records. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
 
 Preserve the Site project ID and existing audience. Use the native Sites source/build/publish workflow and verify native deployment success. Local tests use loopback identity fixtures and local D1/R2 only. Never use those fixtures against the deployed Site.
 
@@ -83,3 +83,22 @@ The save transaction rechecks upload metadata, parent type/visibility and the se
 A confirmed unused-file removal first reserves its **Removal pending** state, then aborts an incomplete multipart upload and deletes storage. Catalog, recovery and upload writers reject that reserved state. If cleanup cannot be confirmed, open **Media uploads**, filter **Removal pending** and choose **Finish removal**. Do not reattach a pending file. The successful deletion/cancellation is audited only after cleanup. Retrying does not create a second success audit. Deleting an in-use file stays blocked, including files referenced through legacy relative `/assets/…` URLs.
 
 No new migration is required: asset status was already a text field. Ready-only exports and upload pickers exclude pending removals. Recovery confirmation also checks that its planned media mappings are still ready inside the transaction. Storage and database are separate systems; these checks are not a provider rollback or a production disaster-recovery guarantee.
+
+
+## Finding, reusing and resuming media
+
+The movie and episode forms show the latest 20 usable completed files per type, plus the current selected file if it is older. Open **Search all videos/posters/subtitles**, enter part of a filename and use the 20-file pages. Percent and underscore characters are literal. File size and short ID distinguish similar names; the submitted selection uses the complete stable ID. Choosing a file changes the form only; save to apply it. Searching never uploads, attaches or deletes media.
+
+New filename searches replace earlier pending reads. A ten-second read timeout keeps the current file and offers explicit retry; failed new searches discard stale result rows. Form submission and page departure cancel pending search reads. These controller checks are local simulations; actual browser keyboard and announcement behavior still needs device QA.
+
+Without JavaScript, choose **Browse all uploads** under the selector. Save other edits before leaving the form. The native search page returns to the same title/selected episode, retains its season/page and earlier native pending choices, and requires a final Save. Return links are restricted to the catalog editors. An invalid, removed, reserved or wrong-type requested file retains the saved selection with an explanation.
+
+Use **Details & usage** beside a media file to see its saved metadata and all linked titles/episodes, 25 records per page. Legacy relative upload links are included. Open the corresponding editor to change a reference. Shared files cannot be removed until every reference is cleared. Metadata is not a storage-presence, codec or rights verification; use Review before publishing and actual playback tests.
+
+For an older incomplete upload, find it in Media library, choose **Resume** or open Details & usage → Resume upload. This adds only that selected own session to the latest-50 list and presets its type and accepted extension. Select the original file again and start; the existing saved hashes verify confirmed parts. Upload completion and part writes remain restricted to the original uploader, including when the current person has the Owner role. Finished sessions and pending removals cannot resume.
+
+## Bounded viewer series reads
+
+Uploaded-series detail pages read their 20-episode list window; watch pages also read one current episode and at most its two adjacent episodes. Grouped season counts remain complete. A selected episode outside the visible page stays active, and Previous/Next cross seasons. Metadata, saved-list availability, progress and support no longer load the complete episode payload set. The packaged sample season retains its original small list and film-specific sources.
+
+The local 200-episode exercise verifies actual returned query rows, parent restrictions, resume, automatic-next opt-in, hidden samples, draft previews and report/list behavior. It does not measure concurrent production delivery. Counts and rows can change during concurrent catalog editing; this does not introduce a global read transaction or a cross-device progress ordering guarantee.

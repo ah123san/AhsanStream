@@ -208,3 +208,24 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
 .publication-episodes .form-actions{margin-top:.65rem}
 #episode-list,#episode-form,#episodes,#watch-episodes{scroll-margin-top:6rem}
 @media(max-width:42rem){.episode-toolbar>label{max-width:none;flex-basis:100%}.episode-toolbar>.button{flex:1}.episode-admin-actions{width:100%}.next-episode .button{flex:1 1 100%}.viewer-episode-pages{justify-content:space-between}}
+
+/* File search is local to each editor field and keeps its native selection. */
+.media-picker{min-width:0}.media-picker>label{font-size:.875rem;font-weight:500}
+.media-picker-search{border:1px solid var(--border);border-radius:.5rem;padding:.65rem .75rem}
+.media-picker-search summary{cursor:pointer;min-height:2.75rem;align-content:center;font-size:.875rem}
+.media-picker-toolbar{display:flex;gap:.6rem;align-items:end;flex-wrap:wrap;margin:.75rem 0}
+.media-picker-toolbar>label{display:flex;flex:1 1 12rem;flex-direction:column;gap:.4rem;min-width:0;font-size:.875rem}
+.media-picker-toolbar button{min-height:2.75rem}
+.media-picker-results{list-style:none;margin:0;padding:0;max-height:24rem;overflow:auto;overscroll-behavior:contain}
+.media-picker-results li{display:flex;align-items:center;gap:.75rem;justify-content:space-between;border-bottom:1px solid var(--border);padding:.75rem 0;min-width:0}
+.media-picker-results li>div{min-width:0}.media-picker-results strong,.media-picker-results small{display:block;overflow-wrap:anywhere}
+.media-picker-results strong{font-size:.875rem}.media-picker-results small{font-size:.8rem;color:var(--muted-foreground);margin-top:.25rem}
+.media-picker-results .button{flex-shrink:0;min-height:2.75rem;font-size:.875rem}
+.media-picker [data-state="error"]{color:var(--destructive)}
+.media-picker .pagination{flex-wrap:wrap;gap:.5rem;font-size:.875rem}.media-picker .pagination .button{min-height:2.75rem}
+.media-selection-page>p{max-width:75ch}.media-selection-page .media-picker-results{max-height:none}
+#title-form,#upload-panel{scroll-margin-top:6rem}
+@media(max-width:30rem){.media-picker-toolbar>label{flex-basis:100%}.media-picker-toolbar>button{width:100%}.media-picker-results li{flex-wrap:wrap}.media-picker-results li>div{flex-basis:100%}.media-picker-results .button{width:100%}}
+.media-details,.media-references{margin-bottom:1.5rem}.media-details dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1rem;margin:1rem 0 1.5rem}
+.media-details dt{color:var(--muted-foreground);font-size:.875rem}.media-details dd{margin:.35rem 0 0;overflow-wrap:anywhere}.media-details>label{max-width:32rem}
+.media-references .media-picker-results{max-height:none}.media-references span{display:block;font-size:.875rem;overflow-wrap:anywhere;margin-top:.3rem}

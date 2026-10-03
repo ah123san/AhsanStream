@@ -1,3 +1,13 @@
+# Latest continuation — media selection and bounded series, 3 October 2026 (UTC)
+
+- Continued from published version 22, source `593d1acd8a5c25a7b006bcb72bb11ea7b434134b`; preserved the Site identity, audience, current catalog/media/accounts, free viewing and immutable migration history.
+- Staff media forms now read 20 completed usable options per type plus the selected file. In-form literal filename search has 20-file pages, safe text rendering, pending-save selection, old-selection retention, ten-second read timeout, newer-read cancellation and save/departure cleanup. Native search returns to the correct title/episode and retains earlier pending choices; it never saves automatically.
+- File Details & usage has metadata, Owner download controls, 25-record reference pages and exact editor links, including legacy upload URLs. Shared-file removal stays blocked. Older own incomplete uploads can resume directly from the library/details beyond the latest 50; only bounded display metadata is loaded. Original-file/hash verification and uploader restrictions remain.
+- Uploaded-series metadata now loads counts without full episode payloads. Details read their 20-row window; watch reads at most 23 episode payloads (current, queue and two adjacent records), with grouped season counts. Targeted progress/support validation uses one episode lookup and preserves parent/privacy rules. Samples, current-page placement, cross-season navigation, auto-next opt-in and resume are retained.
+- Generated append-only migration 0006 adds one asset status/type/creation-time index. The 12 existing SQL/snapshot files retain their original hashes; the journal prefix is unchanged. The local query plan uses the new index and avoids a temporary order sort for its ordered ready/type lookup. This is not a production speed/capacity benchmark.
+- TypeScript/build pass; latest full local runs pass **2,530 assertions** across streaming, publication, media selection/resume, series loading, collections, restoration and controllers. Results and known limits are recorded in `docs/VERIFICATION.md`. Existing device/browser/codec/accessibility QA, expected delivery/cost/load, real owner-data recovery and hosting/account handover remain launch work.
+- Next useful source work: protect ordinary title/episode editing from stale saved-record overwrites, then improve staff activity/support pagination as needed. Continue from this source rather than rebuilding.
+
 # Ahsan Stream — project progress
 
 ## Publication and series management, 3 October 2026
