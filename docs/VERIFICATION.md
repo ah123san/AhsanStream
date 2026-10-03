@@ -88,6 +88,29 @@ The restore exercise disposes both runtimes, checks disposal outcomes and remove
 
 The exercise's importer accepts only its in-memory fixture export and newly created runtime. It is not a production full-account import feature. Browser codec/device checks, restoration of the owner's actual data on separate hosting, native authentication/account mappings and provider rollback remain outstanding. Unchanged client-controller checks from the earlier continuation are reused.
 
+## 3 October — Targeted detail, history and settings catalog reads
+
+Previously, each of these pages called `loadCatalog`, returning every published title and episode to render three recommendation cards, at most 30 saved-history positions or genre choices. The new `catalog-views.ts` helper keeps those views separate:
+
+- Recommendations query three published titles excluding the current ID, count their episodes and fill remaining slots with enabled samples. The existing newest-updated order and three-card presentation remain.
+- History queries only the current viewer's requested title/episode IDs with prepared JSON-list bindings. It returns minimal title/poster/episode fields in a title-ID map. Empty history performs no catalog query; draft and hidden-sample positions remain unavailable while preserving their saved progress.
+- Settings queries distinct genre names from published title JSON plus optional sample genres. The page still merges and sorts saved favorites, including a favorite no longer represented in the current catalog.
+
+Each catalog view batches its database statements and the sample setting together. Independent preferences, saved-state and query reads run together in the changed server pages. Metadata continues using the existing pure public `getTitle` lookup. Home, Library, admin, authentication, media, migrations and client modules are unchanged.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| TypeScript and production build | Passed | Current three pages and new server helper |
+| Complete default integration suite | 756 checks passed | All prior 699 checks plus 57 recommendation, genre, episode-history and visibility/isolation checks; no Worker-restart retries |
+| Isolated restore exercise | 149 checks passed | Current output with restored records/media/settings/permissions/support |
+| React/server-page review | Completed | No new client boundary/state, public metadata preserved, parallel independent reads, existing links/forms/labels retained |
+
+The new coverage checks recommendation order, current/draft exclusion, series episode counts and sample fallback; escaped/distinct genre choices, selected legacy favorites, draft-only exclusion and per-viewer settings; saved movie/series/sample history, actual selected episode titles/links, draft unavailable positions and sample visibility toggles. Temporary recommendation fixtures are removed before continuing the original suite. Existing assertions and the normal 15-second timeout remain intact.
+
+The first new history assertion incorrectly expected Episode one from the first watch-page episode link. The existing watch markup places a next-episode link first, so that ID could identify Episode two. The corrected assertion resolves the saved ID against the exported episode record and then verifies its title and link in history. No application repair was needed for that test-authoring error.
+
+This establishes bounded returned data and preserved behavior for these pages, not production latency, real browser rendering, codec playback or load capacity. Full-catalog Home/Library reads still need a separate pagination change. Historical development-server timeouts remain unexplained; actual device/load and actual-data hosted recovery verification are still launch work.
+
 ## Running the checks
 
 Build the current source and apply only outstanding immutable local migrations as described in the README, then run:

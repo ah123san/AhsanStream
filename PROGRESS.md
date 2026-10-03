@@ -1,4 +1,14 @@
-# Ahsan Stream — draft episode recovery and complete media lists, 1 October 2026
+# Ahsan Stream — project progress
+
+## Targeted detail, history and settings loading, 3 October 2026
+
+- Title details now select only their three recommendation cards, keeping published-title order, current-title exclusion and optional sample fallback. Series cards use episode counts instead of reading other series' complete episode payloads.
+- Watch history now selects only the titles and episode IDs referenced by that viewer's 30 recent saved positions. A title-ID map replaces repeated full-catalog searches. Draft/disabled-sample entries keep the existing unavailable state and saved position; account isolation is preserved.
+- Settings reads distinct published genre names and the sample visibility setting. Existing favorite genres remain available and selected even when no current title uses them. Independent page reads run together; storage queries for each catalog view share a D1 batch.
+- These changes are isolated in `lib/server/catalog-views.ts`. Home and saved-library full-catalog reads remain unchanged; database pagination for those collections is still future work. No schema, dependencies, stored catalog/media, sign-in, staff roles, payment behavior or hosting audience changed.
+- TypeScript and production build pass. **756 complete local integration checks** pass without Worker-restart retries, including 57 added checks for recommendation order/counts, escaped/distinct genres, preserved favorites, selected episodes, draft/sample availability and viewer isolation. **149 isolated restore checks** also pass on this output. Client modules are unchanged and their earlier 81/27/37 checks are reused.
+- An initial new history assertion assumed the first watch link was Episode one; the existing player places its next-episode link first. The assertion now compares the saved episode ID with its actual exported title. That correction required no application change.
+- This bounds returned records on the changed pages; it is not a measured production speed or concurrent-viewer capacity claim. Actual browser/device and sustained-load checks, native cross-host sign-in mapping and restoration of the owner's actual dataset remain outstanding.
 
 ## Cinema presentation update, 2 October 2026
 

@@ -58,6 +58,14 @@ class MemberInputs(HTMLParser):
  def handle_starttag(self,tag,attrs):
   attrs=dict(attrs)
   if tag=='input' and attrs.get('name') in ('expected_role','expected_status'):self.values[attrs['name']]=attrs.get('value','')
+class CatalogView(HTMLParser):
+ def __init__(self):super().__init__();self.related=[];self.genres={}
+ def handle_starttag(self,tag,attrs):
+  attrs=dict(attrs);classes=attrs.get('class','').split()
+  if tag=='a' and 'film-card' in classes and 'wide-card' in classes:self.related.append(attrs['href'].removeprefix('/title/'))
+  if tag=='input' and attrs.get('name')=='favoriteGenres':self.genres[attrs['value']]='checked' in attrs
+def catalog_view(body):
+ view=CatalogView();view.feed(body.decode());return view
 def member_snapshot(ident):
  _,_,body=request('/admin/users?q='+urllib.parse.quote(ident,safe=''),user=OWNER)
  inputs=MemberInputs();inputs.feed(body.decode());return inputs.values
@@ -252,6 +260,56 @@ try:
  expect(request('/watch/'+sid+'?episode=wrong'),404)
  expect(request('/api/progress','POST',{'titleId':sid,'episodeId':episode_ids[0],'position':10,'duration':52},VIEWER),200)
  expect(request('/api/progress','POST',{'titleId':sid,'episodeId':'wrong','position':10,'duration':52},VIEWER),404)
+ print('Checking targeted title, history and genre reads.',flush=True)
+ _,b=expect(request('/api/admin/backup',user=OWNER),200)
+ selected_episode=next(episode['title'] for episode in json.loads(b)['tables']['episodes'] if episode['id']==episode_ids[0])
+ recommendation={'type':'movie','year':2026,'description':'Local targeted catalog fixture.','language':'English','duration':'52 sec','status':'published','video_url':'/media/sintel-trailer.mp4'}
+ first=save_title({**recommendation,'title':'Targeted recommendation A','genres':'Archive & <Genre>, Drama'})
+ second=save_title({**recommendation,'title':'Targeted recommendation B','genres':'ArchiveOther'})
+ hidden=save_title({**recommendation,'title':'Hidden recommendation draft','genres':'HiddenOnly','status':'draft'})
+ # Deliberately distinct dates verify the existing latest-title order.
+ timestamp=int(time.time())+100
+ local_sql(f"UPDATE titles SET updated_at=CASE id WHEN '{first}' THEN {timestamp+3} WHEN '{second}' THEN {timestamp+2} WHEN '{sid}' THEN {timestamp+1} ELSE {timestamp+4} END WHERE id IN ('{first}','{second}','{sid}','{hidden}')")
+ _,b=expect(request('/title/sintel'),200)
+ view=catalog_view(b);assert view.related==[first,second,sid];checks+=1
+ assert b'2 episodes' in b and hidden not in view.related;checks+=2
+ _,b=expect(request('/title/'+first),200)
+ assert catalog_view(b).related==[second,sid,'sintel'];checks+=1
+ expect(request('/title/'+hidden),404)
+ expect(form('/api/account/preferences',{'section':'genres','favoriteGenres':'Legacy only'},VIEWER),200)
+ _,b=expect(request('/settings',user=VIEWER),200)
+ genres=catalog_view(b).genres
+ assert set(genres)=={'Archive & <Genre>','ArchiveOther','Drama','Legacy only','Fantasy','Adventure','Animation','Comedy','Sci-Fi','Action','Anthology'};checks+=1
+ assert genres['Legacy only'] and not genres['Drama'] and 'HiddenOnly' not in genres and 'Romance' not in genres;checks+=4
+ _,b=expect(request('/settings',user=OTHER),200);assert 'Legacy only' not in catalog_view(b).genres;checks+=1
+ expect(request('/profile/history'),200,'Continue with ChatGPT')
+ expect(request('/api/progress','POST',{'titleId':'open-cinema','episodeId':'ep-2','position':5,'duration':52},VIEWER),200)
+ _,b=expect(request('/profile/history',user=VIEWER),200,'Integration Series')
+ assert selected_episode.encode() in b, 'History must show the saved episode title.';checks+=1
+ assert b'0:10' in b, 'History must keep the saved series position.';checks+=1
+ assert b'Open Cinema' in b, 'Enabled samples must remain available in history.';checks+=1
+ assert b'Big Buck Bunny' in b, 'Sample history must show the saved episode.';checks+=1
+ assert ('/watch/'+sid+'?episode='+episode_ids[0]).encode() in b and b'/watch/open-cinema?episode=ep-2' in b;checks+=2
+ assert b'Integration Movie' not in b and ('/watch/'+ident).encode() not in b and b'No longer available' in b;checks+=3
+ _,b=expect(request('/profile/history',user=OTHER),200)
+ assert b'Integration Series' not in b and b'Open Cinema' not in b and b'0:11' in b;checks+=3
+ expect(form('/api/admin/settings',{}),200)
+ expect(request('/title/sintel'),404)
+ _,b=expect(request('/title/'+sid),200)
+ assert catalog_view(b).related==[first,second];checks+=1
+ _,b=expect(request('/settings',user=VIEWER),200)
+ genres=catalog_view(b).genres;assert set(genres)=={'Archive & <Genre>','ArchiveOther','Drama','Legacy only'} and genres['Legacy only'];checks+=2
+ _,b=expect(request('/profile/history',user=VIEWER),200,'Integration Series')
+ assert b'Open Cinema' not in b and b'/watch/open-cinema?episode=ep-2' not in b and b'0:05' in b;checks+=3
+ expect(form('/api/admin/settings',{'show_samples':'yes'}),200)
+ _,b=expect(request('/profile/history',user=VIEWER),200,'Open Cinema');assert b'Big Buck Bunny' in b;checks+=1
+ expect(form('/api/account/manage',{'action':'remove-progress','confirm':'yes','title_id':'open-cinema','episode_id':'ep-2'},VIEWER),200)
+ expect(form('/api/account/preferences',{'section':'genres'},VIEWER),200)
+ for title_id in [first,second,hidden]:
+  expect(form('/api/admin/catalog',{'id':title_id,'action':'delete','confirm':'yes'}),200)
+  titles.remove(title_id)
+ _,b=expect(request('/title/'+sid),200)
+ assert catalog_view(b).related==['sintel','big-buck-bunny','tears-of-steel'];checks+=1
  expect(form('/api/admin/episodes',{'title_id':sid,'id':episode_ids[0],'action':'delete','confirm':'yes'}),200)
  expect(form('/api/admin/episodes',{'title_id':sid,'id':episode_ids[1],'action':'delete','confirm':'yes'}),400,'last episode')
  expect(form('/api/admin/settings',{}),200)
