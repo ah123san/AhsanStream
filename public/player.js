@@ -7,6 +7,30 @@
  let away=false,playRequested=false;
  const isHls=video.dataset.streamType==='hls',buffer=$('buffering-status'),quality=$('player-quality'),audio=$('player-audio');
  const needsHls=isHls&&!video.canPlayType?.('application/vnd.apple.mpegurl');
+ let offline=window.navigator?.onLine===false,problemKind=null,manifestTimer=null;
+ const problems={
+  generic:['Video could not play','Retry the video. If it still fails, report the problem so the video can be checked.','Video nahi chal saki','Video dobara try karein. Masla rahe to report karein taa ke video check ki ja sake.'],
+  stopped:['Video loading stopped','Press Retry, then Play to load this video again.','Video ki loading ruk gayi','Video dobara load karne ke liye Retry, phir Play dabaein.'],
+  network:['Video could not load','The video could not be downloaded. Check your connection and retry. If it still fails, report this video.','Video load nahi ho saki','Internet connection check karein aur video dobara try karein. Masla rahe to video report karein.'],
+  offline:['You are offline','Reconnect to the Internet, then press Retry and Play.','Internet band hai','Internet wapas anay par Retry, phir Play dabaein.'],
+  decode:['Video playback failed','The browser could not decode this video. Retry once; if it still fails, report the video or try another browser.','Video playback nahi ho saki','Browser ye video chala nahi saka. Aik baar dobara try karein; masla rahe to report karein ya doosra browser use karein.'],
+  format:['Video cannot play in this browser','This video source or format may not be supported. Try another browser or report this video so its file and link can be checked.','Is browser mein video nahi chal rahi','Ye video source ya format shayad support na ho. Doosra browser try karein ya masla report karein.'],
+  source:['Video source could not load','This video source could not load. Retry; if it still fails, report the video so its link or file can be checked.','Video ka source load nahi ho saka','Video dobara try karein. Masla rahe to report karein taa ke us ka link ya file check ki ja sake.'],
+  missing:['Stream is unavailable','The video host could not find this stream. Report the problem so its link or file can be checked.','Stream available nahi hai','Video host ko ye stream nahi mili. Masla report karein taa ke link ya file check ki ja sake.'],
+  access:['Stream access was refused','The video host refused access to this stream. Report the problem so its link or permissions can be checked.','Stream ki access nahi mili','Video host ne is stream ki access nahi di. Masla report karein taa ke link ya permissions check ki ja sakein.'],
+  library:['Streaming player could not load','The streaming player could not load. Check your connection and press Retry.','Streaming player load nahi ho saka','Internet connection check karein aur Retry dabaein.'],
+  slow:['Loading is taking longer','The video is still trying to load. You can wait, check your connection or press Retry.','Loading mein waqt lag raha hai','Video abhi load honay ki koshish kar rahi hai. Aap intezar, Internet check ya Retry kar sakte hain.']
+ };
+ function clearProblem(){error.hidden=true;problemKind=null}
+ function showProblem(kind){
+  if(away)return;if(offline&&['network','library','slow'].includes(kind))kind='offline';
+  const copy=problems[kind]||problems.generic;problemKind=kind;
+  $('video-error-heading').textContent=copy[ur?2:0];$('video-error-message').textContent=copy[ur?3:1];error.hidden=false;
+ }
+ function failPlayback(kind){
+  if(needsHls)hlsState='error';clearTimeout(manifestTimer);manifestTimer=null;
+  buffering(false);playRequested=false;automaticPlay=false;video.pause();updatePlayControl();playerStatus.hidden=true;showProblem(kind);
+ }
  const playButton=$('player-play');
  function updatePlayControl(){
   if(!playButton)return;const active=!away&&(playRequested||!video.paused);
@@ -17,12 +41,14 @@
  function buffering(show){
   if(buffer)buffer.hidden=!show;
   clearTimeout(bufferTimer);
-  if(show)bufferTimer=setTimeout(()=>{if(!video.paused&&video.readyState<3)say('The video is taking longer to load. Check your connection or retry.','Video load honay mein waqt lag raha hai. Internet check karein ya dobara try karein.')},15000);
+  bufferTimer=null;
+  if(!show&&problemKind==='slow'&&hlsState!=='loading')clearProblem();
+  if(show)bufferTimer=setTimeout(()=>{bufferTimer=null;if(!away&&(!needsHls||hlsState==='ready')&&!video.paused&&video.readyState<3)showProblem('slow')},15000);
  }
  video.addEventListener('waiting',()=>buffering(true));video.addEventListener('stalled',()=>buffering(!video.paused));
- video.addEventListener('playing',()=>buffering(false));video.addEventListener('canplay',()=>buffering(false));video.addEventListener('pause',()=>{playRequested=false;automaticPlay=false;updatePlayControl();buffering(false)});
- window.addEventListener('offline',()=>{buffering(false);say('You are offline. Reconnect, then retry the video.','Internet band hai. Connection wapas anay par video dobara try karein.')});
- window.addEventListener('online',()=>say('Your connection is back. Press Play or retry the video.','Internet wapas aa gaya. Play ya dobara try karein.'));
+ video.addEventListener('playing',()=>{buffering(false);if(!away&&!video.error&&(!needsHls||hlsState==='ready'))clearProblem()});video.addEventListener('canplay',()=>buffering(false));video.addEventListener('pause',()=>{playRequested=false;automaticPlay=false;updatePlayControl();buffering(false)});
+ window.addEventListener('offline',()=>{offline=true;buffering(false);if(hlsState==='loading'||video.readyState<3&&(playRequested||!video.paused)||problemKind==='network'||problemKind==='library')showProblem('offline');say('You are offline. Reconnect, then retry the video.','Internet band hai. Connection wapas anay par video dobara try karein.')});
+ window.addEventListener('online',()=>{offline=false;if(problemKind==='offline')showProblem('network');say('Your connection is back. Press Play or retry the video.','Internet wapas aa gaya. Play ya dobara try karein.')});
  function hlsLibrary(){
   if(window.Hls)return Promise.resolve(window.Hls);
   if(libraryRequest)return libraryRequest;
@@ -35,7 +61,7 @@
   return libraryRequest;
  }
  function rememberPosition(){if(pendingResume===null&&Number.isFinite(video.currentTime)&&video.currentTime>0)pendingResume=video.currentTime}
- function releaseHls(){hlsGeneration++;hlsState='idle';loadStarted=false;const old=hls;hls=null;old?.destroy()}
+ function releaseHls(){clearTimeout(manifestTimer);manifestTimer=null;hlsGeneration++;hlsState='idle';loadStarted=false;const old=hls;hls=null;old?.destroy()}
  function startHlsLoad(){if(!hls||hlsState!=='ready'||loadStarted)return;loadStarted=true;hls.startLoad(pendingResume??-1)}
  async function initializeHls(allowAutoplay=false){
   if(!needsHls||away||hlsState==='loading')return;
@@ -45,22 +71,31 @@
    const Hls=await hlsLibrary();
    // A departed page or a newer retry must not receive this old initialization.
    if(away||generation!==hlsGeneration)return;
-   if(!Hls.isSupported())throw new Error('HLS is not supported on this device');
+   if(!Hls.isSupported()){failPlayback('format');return;}
    const engine=new Hls({enableWorker:true,autoStartLoad:video.dataset.dataSaver!=='yes',startLevel:-1,capLevelToPlayerSize:true});hls=engine;
    const active=()=>!away&&generation===hlsGeneration&&hls===engine;
    engine.on(Hls.Events.MANIFEST_PARSED,()=>{
-    if(!active())return;hlsState='ready';error.hidden=true;buffering(false);
+    if(!active()||hlsState!=='loading')return;clearTimeout(manifestTimer);manifestTimer=null;hlsState='ready';clearProblem();buffering(false);
     if(quality){quality.replaceChildren(new Option(ur?'Khudkar':'Auto','-1'));engine.levels.forEach((level,index)=>quality.add(new Option(level.height?`${level.height}p`:`${Math.round(level.bitrate/1000)} kbps`,String(index))));quality.value='-1';$('quality-tool').hidden=engine.levels.length<2;}
     if(video.dataset.dataSaver==='yes'&&engine.levels.length){const lowest=engine.levels.reduce((best,level,index)=>level.bitrate<engine.levels[best].bitrate?index:best,0);engine.autoLevelCapping=lowest;}
-    if(playRequested||allowAutoplay&&automaticPlay)play();
+    if(playRequested||allowAutoplay&&automaticPlay)play();else say('Video ready. Press Play to watch.','Video tayyar hai. Dekhnay ke liye Play dabaein.');
    });
    engine.on(Hls.Events.AUDIO_TRACKS_UPDATED,(_,data)=>{if(!active()||!audio)return;audio.replaceChildren();data.audioTracks.forEach((track,index)=>audio.add(new Option(track.name||track.lang||`Audio ${index+1}`,String(index))));audio.value=String(engine.audioTrack);$('audio-tool').hidden=data.audioTracks.length<2;});
    engine.on(Hls.Events.AUDIO_TRACK_SWITCHED,(_,data)=>{if(active()&&audio)audio.value=String(data.id)});
-   engine.on(Hls.Events.ERROR,(_,data)=>{if(!active()||!data.fatal)return;buffering(false);if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRecovery<1){mediaRecovery++;engine.recoverMediaError();say('Recovering video playback…','Video playback dobara chalanay ki koshish…')}else{hlsState='error';playRequested=false;automaticPlay=false;updatePlayControl();error.hidden=false;say('This stream could not load. Retry or report the video problem.','Ye stream load nahi ho saki. Dobara try karein ya masla report karein.')}});
+   engine.on(Hls.Events.ERROR,(_,data)=>{
+    if(!active()||hlsState==='error'||!data.fatal)return;
+    const incompatible=[Hls.ErrorDetails.MANIFEST_INCOMPATIBLE_CODECS_ERROR,Hls.ErrorDetails.BUFFER_INCOMPATIBLE_CODECS_ERROR,Hls.ErrorDetails.BUFFER_ADD_CODEC_ERROR].includes(data.details);
+    if(incompatible){failPlayback('format');return;}
+    if(data.type===Hls.ErrorTypes.MEDIA_ERROR&&mediaRecovery<1){mediaRecovery++;buffering(false);engine.recoverMediaError();say('Recovering video playback…','Video playback dobara chalanay ki koshish…');return;}
+    if(data.type===Hls.ErrorTypes.NETWORK_ERROR){const code=Number(data.response?.code);failPlayback(code===404||code===410?'missing':code===401||code===403?'access':'network');}
+    else failPlayback(data.type===Hls.ErrorTypes.MEDIA_ERROR?'decode':'generic');
+   });
+   // This notice offers recovery without cancelling a stream that may still arrive.
+   manifestTimer=setTimeout(()=>{manifestTimer=null;if(active()&&hlsState==='loading')showProblem('slow')},15000);
    engine.loadSource(video.dataset.videoSrc);engine.attachMedia(video);
   }catch{
    if(away||generation!==hlsGeneration)return;
-   hlsState='error';playRequested=false;automaticPlay=false;updatePlayControl();buffering(false);error.hidden=false;say('This HLS stream could not start on this device. Try another browser or report the problem.','Is device par HLS stream shuru nahi ho saki. Doosra browser try karein ya masla report karein.');
+   failPlayback(hls?'generic':'library');
   }
  }
  quality?.addEventListener('change',()=>{if(!hls)return;const level=Number(quality.value);if(!Number.isInteger(level)||level< -1||level>=hls.levels.length)return;hls.autoLevelCapping=-1;hls.loadLevel=level;say('Video quality updated. Buffered video may finish before it changes.','Video quality badal di gayi. Pehle se loaded video ke baad nayi quality aa sakti hai.')});
@@ -74,12 +109,14 @@
  const tracks=()=>Array.from(video.textTracks).filter(t=>t.kind==='subtitles'||t.kind==='captions');
  function setCaptions(show){tracks().forEach((track,i)=>{track.mode=show&&i===0?'showing':'disabled'});$('toggle-subtitles')?.setAttribute('aria-pressed',String(show&&tracks().length>0))}
  const subtitleButton=$('toggle-subtitles');if(subtitleButton){setCaptions(video.dataset.subtitles==='yes');subtitleButton.addEventListener('click',()=>setCaptions(!tracks().some(t=>t.mode==='showing')));video.textTracks.addEventListener('change',()=>subtitleButton.setAttribute('aria-pressed',String(tracks().some(t=>t.mode==='showing'))));}
- video.addEventListener('error',()=>{if(away)return;if(hlsState!=='loading')error.hidden=false;buffering(false)});video.querySelector('source')?.addEventListener('error',()=>{if(!away&&!needsHls)error.hidden=false});video.addEventListener('loadeddata',()=>{if(!away){error.hidden=true;buffering(false)}});
- $('retry-video').addEventListener('click',()=>{error.hidden=true;mediaRecovery=0;rememberPosition();playRequested=false;automaticPlay=false;if(needsHls){releaseHls();initializeHls()}else video.load();updatePlayControl();say('Video reloaded. Press Play to try again.','Video dobara load ki gayi. Play dabaein.')});
+ video.addEventListener('error',()=>{if(!away&&!needsHls)failPlayback(({1:'stopped',2:'network',3:'decode',4:'format'})[video.error?.code]||'generic')});
+ video.querySelector('source')?.addEventListener('error',()=>{if(!away&&!needsHls)failPlayback('source')});
+ video.addEventListener('loadeddata',()=>{if(!away&&!video.error&&(!needsHls||hlsState==='ready')){clearProblem();buffering(false)}});
+ $('retry-video').addEventListener('click',()=>{clearProblem();mediaRecovery=0;rememberPosition();playRequested=false;automaticPlay=false;if(needsHls){releaseHls();initializeHls()}else video.load();updatePlayControl();say('Video reloaded. Press Play to try again.','Video dobara load ki gayi. Play dabaein.')});
  async function play(){
   if(away)return;playRequested=true;automaticPlay=false;updatePlayControl();
   if(needsHls&&hlsState!=='ready'){initializeHls();say('Preparing the video player…','Video player tayyar ho raha hai…');return;}
-  const generation=hlsGeneration;startHlsLoad();try{await video.play()}catch{if(away||generation!==hlsGeneration)return;playRequested=false;updatePlayControl();say('Press Play in the video controls to start watching.','Video controls mein Play daba kar dekhein.')}
+  const generation=hlsGeneration;startHlsLoad();playerStatus.hidden=true;try{await video.play()}catch{if(away||generation!==hlsGeneration)return;playRequested=false;updatePlayControl();say('Press Play in the video controls to start watching.','Video controls mein Play daba kar dekhein.')}
  }
  playButton?.addEventListener('click',()=>{if(playRequested||!video.paused){const pending=playRequested&&video.paused;playRequested=false;automaticPlay=false;video.pause();updatePlayControl();if(pending)say('Playback cancelled. Press Play when you are ready.','Play rok di gayi. Jab tayyar hon Play dabaein.')}else play()});
  function seek(seconds){if(!Number.isFinite(video.duration)||!Number.isFinite(seconds))return false;video.currentTime=Math.max(0,Math.min(seconds,Math.max(0,video.duration-.1)));return true}
@@ -102,7 +139,7 @@
  }
  video.addEventListener('timeupdate',()=>save());video.addEventListener('pause',()=>save(true));video.addEventListener('ended',()=>{playRequested=false;updatePlayControl();save(true);startNext()});
  window.addEventListener('pagehide',()=>{save(true);away=true;playRequested=false;automaticPlay=false;if(needsHls){rememberPosition();video.pause();releaseHls()}updatePlayControl();cancelNext();clearTimeout(sleepTimer);sleeping=false;$('sleep-timer').value='0';buffering(false)});
- window.addEventListener('pageshow',event=>{if(!event.persisted||!away)return;away=false;updatePlayControl();if(needsHls){mediaRecovery=0;error.hidden=true;initializeHls();say('Player restored. Press Play to continue.','Player wapas tayyar hai. Jaari rakhnay ke liye Play dabaein.')}});
+ window.addEventListener('pageshow',event=>{if(!event.persisted||!away)return;away=false;offline=window.navigator?.onLine===false;updatePlayControl();if(needsHls){mediaRecovery=0;clearProblem();initializeHls();say('Player restored. Press Play to continue.','Player wapas tayyar hai. Jaari rakhnay ke liye Play dabaein.')}});
  if(video.dataset.shortcuts==='yes')document.addEventListener('keydown',event=>{if(event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.target.closest?.('input,textarea,select,button,a,summary,[contenteditable]'))return;const key=event.key.toLowerCase();if(!['k',' ','j','l','m','f','c'].includes(key))return;event.preventDefault();if(key==='k'||key===' ')video.paused?play():video.pause();if(key==='j')seek(video.currentTime-10);if(key==='l')seek(video.currentTime+10);if(key==='m')video.muted=!video.muted;if(key==='f')fullscreen();if(key==='c'&&subtitleButton)setCaptions(!tracks().some(t=>t.mode==='showing'))});
  if(needsHls)initializeHls(true);
  if(automaticPlay&&!needsHls)play();

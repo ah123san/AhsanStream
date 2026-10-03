@@ -1,5 +1,12 @@
 # Ahsan Stream — project progress
 
+## Playback errors and slow preparation, 3 October 2026
+
+- The existing recovery panel now has a labeled heading/description and English/Roman Urdu guidance for native loading cancellation, network errors, decoding, unsupported source/format, source failure and HLS player download failure. HLS host responses distinguish missing streams (404/410) and refused access (401/403). Raw host error text/URLs are not displayed.
+- A 15-second HLS preparation notice works while the media element is paused. It offers Retry/reporting without cancelling a pending stream or its requested Play. A late manifest clears the notice and honors the request. Long playback buffering uses the same actionable panel; fully buffered offline playback gets connection guidance without a false failure.
+- Fatal failures return the control to Play, hide stale preparation status and clear loading timers. HLS recovery stays with its engine, retains one media-recovery attempt and skips incompatible-codec recovery. Stale media/manifest events cannot hide fatal failures. Retry/Back generation guards and preparation timer cleanup preserve the existing captured resume position.
+- TypeScript, the production build, **163 player behavior checks** and **759 complete built-Worker integration checks** pass. The integration suite checks labeled recovery markup, the versioned script link and exact served player bytes alongside all existing functionality. Player checks mock DOM/media/network events and are not actual device or codec verification. Settings/upload clients, server APIs, stored records, migrations, dependencies, free access and the owner-private audience are preserved.
+
 ## Home and My List collection pages, 3 October 2026
 
 - Home's ordinary Featured/Newest browsing, type/genre filters and the saved list now select page IDs in the database, then load at most 24 full card records. Home separately selects its one featured title and up to four favorite-genre cards, including titles outside the current page. Other series' full episode rows are replaced by episode counts.

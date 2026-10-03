@@ -131,6 +131,25 @@ The collection exercise starts empty: it checks samples and hidden-sample empty 
 
 Its only target is a newly initialized local Worker/D1/R2 store; it accepts no live URL, user backup or existing state path. It uses the six immutable migrations and trusted loopback fixtures. The runtime is disposed and temporary storage removed before PASS is printed. The full integration suite continues to use its separate disposable `.wrangler/state`; the restore exercise uses its own two fresh stores. No production fixture, authentication change, actual browser decoding, concurrent-viewer measurement or hosting transfer occurred.
 
+## 3 October — Playback failure guidance and slow preparation
+
+This continuation opened source `225bdad078d940a7b8d58789b4957ae572d85148`. The new native-media guidance regression failed against that opening source after its 81 existing player checks: an observed native error exposed only the generic recovery panel. Specific English/Roman Urdu heading/description pairs now cover cancellation, connection, decoding, source/format, failed source and failed HLS dependency download. HLS 401/403 and 404/410 responses explain refused or missing streams; raw host response/error text and URLs are never copied into the viewer message.
+
+The HLS preparation watchdog offers a nonfatal recovery notice after 15 seconds even while the native media element is paused. It does not cancel the stream or the user's queued Play; a late parsed manifest clears the notice and honors that request. Long buffering gets the same Retry option. Buffered offline playback retains connection guidance without a false failure; resumed playback clears an offline notice. Fatal engine/native failures remain visible through stale events, clear preparation timers and reset the Play action. HLS retains its existing single media-recovery attempt; incompatible codecs go directly to source/format guidance.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Native-media guidance regression on opening source | Failed as expected | The generic panel lacked actionable cause-specific copy |
+| TypeScript and production build | Passed | Current player enhancement and watch/preview component |
+| Player behavior | 163 checks passed | Mocked media/network/HLS events; includes the previous 81 controls/lifecycle checks |
+| Complete default integration suite | 759 checks passed | Current built Worker/local D1/R2/assets; no restart retries |
+| Settings/upload client checks | Earlier 27/37 results reused | Unchanged clients; their server flows remain in the full suite |
+| Isolated restore/collection exercises | Earlier 149/251 results reused | No server/storage/catalog change; not rerun for this player-only application change |
+
+The three added integration checks validate recovery labels/descriptions, retrieve the versioned player asset and compare it byte-for-byte with the checked source. The updated script URL ensures the current watch page requests the new enhancement. Existing controller assertions, integration requests and normal 15-second HTTP timeout remain; there is no timeout retry, skipped test or production fixture. The full suite stopped its owned Worker and cleaned its local fixtures. No database/dependency migration or audience/payment change occurred.
+
+These results establish controller behavior and server/asset wiring. Actual browser alert announcements, mobile/tablet/desktop video decoding, cross-origin delivery, real network/device timing and concurrent streaming still need direct verification. A notice after 15 seconds is a recovery choice, not proof that the host has permanently failed. The Site remains owner-private.
+
 ## Running the checks
 
 Build the current source and apply only outstanding immutable local migrations as described in the README, then run:
