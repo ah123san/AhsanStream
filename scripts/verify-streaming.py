@@ -86,7 +86,7 @@ def upload(content,name,kind,content_type):
  expect(request('/api/admin/upload','POST',{'action':'complete','id':ident},OWNER),200)
  return ident
 log=tempfile.TemporaryFile()
-worker=subprocess.Popen(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','dev','--config','dist/server/wrangler.json','--local','--persist-to','.wrangler/state','--ip','127.0.0.1','--port',str(PORT),'--inspector-port','0','--log-level','error'],cwd=ROOT,env=LOCAL_ENV,stdout=log,stderr=subprocess.STDOUT)
+worker=subprocess.Popen(['node','scripts/verify-worker.mjs',str(PORT)],cwd=ROOT,env=LOCAL_ENV,stdout=log,stderr=subprocess.STDOUT)
 worker_ready=False
 try:
  ready_deadline=time.monotonic()+30
@@ -385,6 +385,9 @@ try:
  # Suspension protects new playback and writes; support and own-data export remain available.
  expect(form('/api/admin/members',{'action':'status','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'status':'suspended','confirm':'yes'}),200)
  h,_=expect(request('/watch/'+sid,user=VIEWER),307);assert h['Location']=='/account-restricted';checks+=1
+ for path in ('/watch/'+sid+'?episode=wrong','/watch/missing-restricted-fixture'):
+  h,_=expect(request(path,user=VIEWER),307)
+  assert h['Location']=='/account-restricted';checks+=1
  expect(request('/assets/'+vid,user=VIEWER),403)
  expect(request('/api/progress','POST',{'titleId':sid,'episodeId':episode_ids[1],'position':5,'duration':52},VIEWER),403)
  expect(form('/api/library',{'title_id':hid,'action':'add'},VIEWER),403)
@@ -393,6 +396,12 @@ try:
  expect(form('/api/support',{'action':'reply','ticket_id':tid,'message':'Please review my account access.'},VIEWER),200)
  expect(form('/api/admin/members',{'action':'status','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'status':'active','confirm':'yes'}),200)
  expect(request('/watch/'+sid,user=VIEWER),200)
+ # A stale restriction URL must use current server access, never show a false suspension.
+ for user in (VIEWER,OWNER):
+  h,_=expect(request('/account-restricted',user=user),307)
+  assert h['Location']=='/profile';checks+=1
+ h,_=expect(request('/account-restricted'),307)
+ assert h['Location']=='/signin-with-chatgpt?return_to=%2Fprofile';checks+=1
 
  # Quota survives profile/history deletion, and never consumes a retry of the same request.
  for n in range(4):expect(form('/api/support',{'category':'other','subject':f'Quota fixture {n}','message':'A complete test support request.'},VIEWER),200)

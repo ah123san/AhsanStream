@@ -1,6 +1,6 @@
 # Verification record — 2–3 October 2026
 
-The 2 October continuation checked the cinema-design application runtime from source `c8139d8fc70fbd7ab4a79d37b8fd0c8674f9027a`; its changes were limited to the local integration-test runner and documentation. The 3 October continuation opened source `7cf64735ef7ae56f804c98d548fa5727f86ded53` and improves the existing player as recorded below. Movies, database migrations, authentication, permissions and production network configuration are preserved.
+The 2 October continuation checked the cinema-design application runtime from source `c8139d8fc70fbd7ab4a79d37b8fd0c8674f9027a`; its changes were limited to the local integration-test runner and documentation. The first 3 October continuation opened source `7cf64735ef7ae56f804c98d548fa5727f86ded53` and improved the player. The next continuation opened player release `e4997e6fcfd2a8bc8370384673535402ec09aeb2` and updates account-status routing and local verification as recorded below. Movies, database migrations, trusted authentication, role assignment and production network configuration are preserved.
 
 ## 2 October results
 
@@ -40,9 +40,31 @@ The added regression fails against the opening source: after `pagehide` destroys
 | Targeted built-Worker checks on final source | 224 checks passed | Existing catalog/streaming/account sections, new watch-control/script wiring and byte-for-byte served player source |
 | Two current full-suite attempts | Both timed out after 348 checks on `GET /account-restricted` | About 15 seconds waiting for the HTTP status line, with the controlled local runner |
 
-The restricted-page timeout predates this player change and remains open. These attempts show that the controlled runner does not eliminate it. An additional experiment reading identity headers without React memoization also timed out after 348 checks; that auth-helper change was reverted. No request-timeout retry, extended normal timeout or skipped assertion was added to the full suite. A complete current full-suite pass remains outstanding.
+The restricted-page timeout predates this player change. These attempts show that the port/proxy controls did not eliminate it. An additional experiment reading identity headers without React memoization also timed out after 348 checks; that auth-helper change was reverted. No request-timeout retry, extended normal timeout or skipped assertion was added to the full suite. A complete current full-suite pass was outstanding at the end of this player release; the next continuation's results are below.
 
 After reverting that experiment, the final application was rebuilt. The targeted run executes the unchanged catalog/streaming and profile/settings sections of `verify-streaming.py` up to its staff-appointment stage, plus the served-player source equality check. It uses the same local startup and fixture teardown. Its 224-check result is explicitly a subset, not a full-suite pass. No production fixture or simulated identity request was used.
+
+## 3 October — Current account status and immutable Worker verification
+
+A cold, isolated DB-backed series/suspension flow passed 20 checks on the opening source, including repeated exact restricted URLs. A separate regression then failed: an anonymous restricted-page request returned 200 rather than the expected native sign-in redirect. The page unconditionally showed a suspension heading. The updated page checks trusted identity/current server access, sends active accounts to Profile and sends anonymous visitors to native sign-in with a safe Profile return path. Suspended viewers keep the existing support and data-management actions.
+
+The watch page checks access before preparing its playback episode, preference and watch-history data; published metadata and root-layout preferences still resolve separately. Two added requests confirm that a suspended viewer's invalid episode or missing-title URL still receives the restriction redirect. Three further requests confirm reactivated Viewer, Owner and anonymous restriction-page routing. The existing suspended-asset/write blocking, support/export availability and restored watch flow remain in the full suite. These ten assertions increase it from 684 to 694 checks; the first suspended restricted-page assertion remains before the new active/anonymous page checks.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Anonymous restricted-page regression before the fix | Failed, expected 307 and received 200 | Cold local built Worker |
+| TypeScript and production build after the account changes | Passed | Current application sources |
+| Full diagnostic run on opening player release | 684 checks passed | Original assertions with additional failure-only diagnostics |
+| Full diagnostic run after the account changes | 694 checks passed | Five explicit development Worker-restart retries occurred |
+| Default development-server run after the account changes | Timed out after 352 checks on `GET /account-restricted` | Normal 15-second timeout |
+| Development-server run with a separate runtime/registry directory | Same restricted-page timeout after 352 checks | Runtime-directory isolation did not resolve it |
+| Corrected default immutable Worker launcher, full run | 694 checks passed | Current complete suite, local D1/R2/assets, no Worker-restart retries |
+
+`scripts/verify-worker.mjs` now starts Miniflare directly from the generated Wrangler configuration, using the Miniflare version installed with the pinned Wrangler. It supplies the entrypoint and all built ES-module chunks explicitly because Vinext includes dynamic import specifiers. It serves the same generated assets, compatibility settings and existing local D1/R2 identifiers/state. It does not watch source or use Wrangler's development reload proxy, rejects remote D1/R2 and external-worker configuration, and disposes its runtime on termination. Production startup and bindings are unchanged.
+
+An initial automatic-import-discovery attempt exited at startup with `ERR_MODULE_DYNAMIC_SPEC`, before any fixture requests; explicit built-module loading corrected that startup error. No assertion was removed, no normal timeout was extended and no timeout retry was introduced. The port/proxy controls and fixture teardown remain in place. Unchanged player/settings/upload behavior checks from the earlier continuation are reused; this account change does not alter those client modules.
+
+The immutable default run establishes a complete current local pass. It does **not** explain every historical development-server timeout or prove that reloads caused them. The underlying intermittent cause remains open; no production browser trace or production incident is claimed.
 
 ## Running the checks
 
@@ -52,7 +74,7 @@ Build the current source and apply only outstanding immutable local migrations a
 python scripts/verify-streaming.py
 ```
 
-Each invocation chooses an available loopback port. Verification subprocesses omit inherited HTTP/HTTPS/all-proxy variables; the parent environment and deployed Site are untouched. Startup checks use short requests, check the child process and stop waiting after about 30 seconds. Failures retain their exception and report the method/path, elapsed time and completed checks. Startup failure skips fixture mutations. HTTP cleanup has a 30-second budget, after which the owned Worker is stopped and local fixture-record cleanup runs.
+Each invocation chooses an available loopback port and launches the immutable built Worker, without a development auto-reload layer. Verification subprocesses omit inherited HTTP/HTTPS/all-proxy variables; the parent environment and deployed Site are untouched. Startup checks use short requests, check the child process and stop waiting after about 30 seconds. Failures retain their exception and report the method/path, elapsed time and completed checks. Startup failure skips fixture mutations. HTTP cleanup has a 30-second budget, after which the owned Worker is stopped and local fixture-record cleanup runs.
 
 The runner still reuses `.wrangler/state` and fixed test identities. Run it sequentially with disposable local test state, separate from valuable preview data. Cleanup is best effort after a failure or interruption; check local fixture state before rerunning. No live Site requests or simulated production sign-ins are part of this verification.
 

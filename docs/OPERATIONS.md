@@ -10,6 +10,8 @@ Upload compatible files. Pause and resume on the upload page. Transient part/com
 
 Support is read inside the website, without email notifications. Check the inbox regularly, reply and choose the appropriate status. Member records require a successful platform sign-in; app staff roles do not grant access through the private hosting audience.
 
+When the owner suspends viewing, the watch page redirects before preparing its episode/preferences/history data. Uploaded playback and list/progress writes remain blocked. The person can still contact support, export their own data and use the confirmed data-removal flow. After access is restored, an old Account restricted bookmark opens Profile; a signed-out visitor is sent to native sign-in instead of being told their account is suspended.
+
 ## Monitoring and incidents
 
 **Activity overview** shows saved activity, registered members and ready storage. Do not report these as full audience, playback or revenue figures. **Admin activity** records new privileged actions; it does not invent historical events.
