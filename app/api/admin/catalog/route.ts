@@ -4,6 +4,7 @@ import { database,now } from '@/lib/server/storage';
 import { getTitleRow,getEpisodeRows } from '@/lib/server/catalog';
 import { formSuccess,formError } from '@/lib/server/forms';
 import { required,integerValue,mediaValues } from '@/lib/server/validation';
+import { requirePublishedVideos,requireMediaRecords,combineReviews,episodeSource,publicationAudit,type SourceReview } from '@/lib/server/publication';
 export async function POST(request:Request){try{
  const user=await adminRequest(request),form=await request.formData(),id=textValue(form,'id',80),action=textValue(form,'action');
  const existing=id?await getTitleRow(id):null;if(id&&!existing)throw new HttpError('Title not found.',404);
@@ -24,12 +25,17 @@ export async function POST(request:Request){try{
  const genres=[...new Set(required(form,'genres',400).split(',').map(g=>g.trim()).filter(Boolean))].slice(0,12);
  if(!genres.length)throw new HttpError('Add at least one genre.');
  const m=await mediaValues(form,user.userId,true);
+ const records=await requireMediaRecords([{label:'Poster',kind:'poster',asset:m.posterAsset,url:m.posterUrl},...(type==='movie'?[{label:'Movie video',kind:'video' as const,asset:m.videoAsset,url:m.videoUrl},{label:'Subtitles',kind:'subtitle' as const,asset:m.subtitleAsset,url:null}]:[])]);
+ let review:SourceReview|undefined;
  if(status==='published'){
   if(type==='movie'&&!m.videoAsset&&!m.videoUrl)throw new HttpError('Add a video upload or MP4 link before publishing.');
   if(type==='series'&&(!episodes.length||episodes.some(e=>!e.video_asset&&!e.video_url)))throw new HttpError('Save this series as a draft, then add at least one episode with a video before publishing.');
+  review=await requirePublishedVideos(type==='series'?episodes.map(episodeSource):[{label:'Movie video',kind:'video',asset:m.videoAsset,url:m.videoUrl}]);
  }
  const target=id||crypto.randomUUID(),values=[title,type,year,duration,description,JSON.stringify(genres),language,status,m.posterAsset,m.posterUrl,type==='movie'?m.videoAsset:null,type==='movie'?m.videoUrl:null,type==='movie'?m.subtitleAsset:null,m.subtitleLanguage,creator,now()];
- const statement=existing?database().prepare('UPDATE titles SET title=?,type=?,year=?,duration=?,description=?,genres=?,language=?,status=?,poster_asset=?,poster_url=?,video_asset=?,video_url=?,subtitle_asset=?,subtitle_language=?,creator=?,updated_at=? WHERE id=?').bind(...values,target):database().prepare('INSERT INTO titles (title,type,year,duration,description,genres,language,status,poster_asset,poster_url,video_asset,video_url,subtitle_asset,subtitle_language,creator,updated_at,id,created_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)').bind(...values,target,now());
- await database().batch([statement,database().prepare('UPDATE titles SET age_rating=?,rights_notes=? WHERE id=?').bind(ageRating,rightsNotes,target),auditStatement(user,existing?'catalog.update':'catalog.create',target,{title,status,type})]);
+ const event=publicationAudit(user,existing?'catalog.update':'catalog.create',target,{title,status,type},{review:combineReviews(records,review),episodes:existing&&existing.type!==type||status==='published'&&type==='series'?episodes:undefined,parent:existing||undefined});
+ const statement=existing?database().prepare(`UPDATE titles SET title=?,type=?,year=?,duration=?,description=?,genres=?,language=?,status=?,poster_asset=?,poster_url=?,video_asset=?,video_url=?,subtitle_asset=?,subtitle_language=?,creator=?,updated_at=? WHERE id=? AND ${event.guard}`).bind(...values,target,event.eventId):database().prepare(`INSERT INTO titles (title,type,year,duration,description,genres,language,status,poster_asset,poster_url,video_asset,video_url,subtitle_asset,subtitle_language,creator,updated_at,id,created_at) SELECT ?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,? WHERE ${event.guard}`).bind(...values,target,now(),event.eventId);
+ const results=await database().batch([event.statement,statement,database().prepare(`UPDATE titles SET age_rating=?,rights_notes=? WHERE id=? AND ${event.guard}`).bind(ageRating,rightsNotes,target,event.eventId)]);
+ if(results[1].meta.changes!==1)throw new HttpError('The title, episodes or uploads changed during this save. Refresh and review them before publishing.',409);
  return formSuccess(request,`/admin/${target}?notice=saved`);
 }catch(e){return formError(request,e)}}

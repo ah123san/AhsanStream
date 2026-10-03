@@ -186,3 +186,25 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
 .history-info progress{display:block;width:min(100%,22rem);height:.45rem;margin:.65rem 0;accent-color:var(--primary)}
 .history-actions [data-form-feedback]{max-width:18rem}
 @media(max-width:42rem){.history-toolbar{align-items:stretch}.history-filters{width:100%}.history-filters .button{flex:1 1 auto;min-height:2.75rem}.history-row{align-items:start}.history-actions{width:100%;flex-wrap:wrap}}
+
+/* Season and publication controls stay readable in narrow player sidebars. */
+.episode-toolbar{display:flex;align-items:end;gap:.75rem;flex-wrap:wrap;margin:1rem 0}
+.episode-toolbar>label{display:flex;flex-direction:column;gap:.45rem;min-width:0;flex:1 1 12rem;max-width:26rem;font-size:.875rem}
+.episode-toolbar select{width:100%;min-height:2.75rem;padding:.6rem .75rem;background:var(--background);color:var(--foreground);border:1px solid var(--input);border-radius:.5rem;font:inherit}
+.episode-toolbar .button{min-height:2.75rem}
+.episode-range,.episode-current-hint{font-size:.875rem;line-height:1.6;margin:.75rem 0}
+.episode-current-hint{padding:.75rem;border:1px solid var(--border);border-radius:.5rem;background:var(--secondary)}
+.viewer-episode-pages{gap:.6rem;justify-content:start}
+.viewer-episode-pages .button{font-size:.875rem;min-height:2.75rem}
+.next-episode{display:flex;gap:.75rem;flex-wrap:wrap}
+.next-episode .button{white-space:normal;text-align:left;min-height:2.75rem}
+.episode-admin-list article>div{min-width:0}
+.episode-admin-list h3,.episode-admin-list p{overflow-wrap:anywhere}
+.episode-admin-actions{display:flex;gap:.75rem;flex-wrap:wrap;flex-shrink:0}
+.episode-admin-actions a{display:inline-flex;align-items:center;min-height:2.75rem}
+.publication-source{padding:.5rem 0;min-width:0}
+.publication-source small{display:block;overflow-wrap:anywhere;color:var(--muted-foreground);line-height:1.6}
+.publication-summary>p{max-width:78ch;line-height:1.7}
+.publication-episodes .form-actions{margin-top:.65rem}
+#episode-list,#episode-form,#episodes,#watch-episodes{scroll-margin-top:6rem}
+@media(max-width:42rem){.episode-toolbar>label{max-width:none;flex-basis:100%}.episode-toolbar>.button{flex:1}.episode-admin-actions{width:100%}.next-episode .button{flex:1 1 100%}.viewer-episode-pages{justify-content:space-between}}

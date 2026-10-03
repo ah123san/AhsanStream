@@ -20,5 +20,5 @@ export default async function WatchPage({params,searchParams}:{params:Promise<{i
  const {film,user,access}=await watchContext((await params).id);if(!film)notFound();const query=await searchParams,episodeId=typeof query.episode==='string'?query.episode:undefined;if(episodeId&&!film.episodes?.some(e=>e.id===episodeId))notFound();
  const episode=film.episodes?.find(e=>e.id===episodeId)||film.episodes?.[0],preferences=await getPreferences(user),progress=film.status!=='draft'&&user&&preferences.historyEnabled&&preferences.rememberProgress?await titleProgress(user.userId,film.id,episode?.id||''):null;
  if((await siteSettings()).playbackPaused&&!access?.staff)redirect('/playback-paused');
- return <><Header active={film.type}/><Player film={film} episodeId={episode?.id} signedIn={!!user} resumeAt={progress&&progress.position<progress.duration-10?progress.position:0} preferences={preferences} automaticNext={preferences.autoNext&&query.continue==='1'}/></>;
+ return <><Header active={film.type}/><Player film={film} episodeId={episode?.id} signedIn={!!user} resumeAt={progress&&progress.position<progress.duration-10?progress.position:0} preferences={preferences} automaticNext={preferences.autoNext&&query.continue==='1'} query={query}/></>;
 }

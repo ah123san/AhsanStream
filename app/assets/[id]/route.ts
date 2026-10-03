@@ -5,11 +5,12 @@ import { siteSettings } from '@/lib/server/site-settings';
 import { row, bucket } from '@/lib/server/storage';
 import { AssetRow } from '@/lib/server/upload';
 import { byteRange } from '@/lib/server/ranges';
+import { mediaUse } from '@/lib/server/media-use';
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,false)}
 export async function HEAD(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,true)}
 async function serve(request:Request,id:string,head:boolean){try{
  const asset=await row<AssetRow>("SELECT * FROM assets WHERE id=? AND status='ready'",id);if(!asset)return new Response('File not found',{status:404});
- const visible=await row<{id:string}>("SELECT id FROM titles WHERE status='published' AND (poster_asset=? OR video_asset=? OR subtitle_asset=? OR id IN (SELECT title_id FROM episodes WHERE video_asset=? OR subtitle_asset=?)) LIMIT 1",id,id,id,id,id);
+ const visible=await row<{id:string}>(`SELECT id FROM assets a WHERE a.id=? AND ${mediaUse('a.id',true)} LIMIT 1`,id);
  const user=await getChatGPTUser(),access=user?await getAccess(user):null;
  if(!visible&&!access?.catalog)return new Response('File not found',{status:404});
  if(asset.kind!=='poster'&&access?.status==='suspended')return new Response('Account access is suspended',{status:403,headers:{'Cache-Control':'no-store'}});

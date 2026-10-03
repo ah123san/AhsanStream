@@ -1,5 +1,15 @@
 # Ahsan Stream — project progress
 
+## Publication and series management, 3 October 2026
+
+- Added a staff-only publication review with movie/poster/subtitle results, full-series missing-record count, season filters, 25-episode pages and direct edit/preview links. Publishing checks all uploaded video sources for completed/correct metadata and matching stored size; external links still need a real playback test. Four concurrent reads and a shared 12-second storage-read deadline bound storage work; this is not an end-to-end latency measurement.
+- Catalog/episode/upload writes use transaction guards and conditional success audits. Checked source metadata and the complete series episode set cannot change unnoticed before publication. Concurrent removal retains the last published episode. Repeated concurrent upload completion produces one audit.
+- File removal now reserves `deleting` before cleanup. Pending cleanup is visible and retryable. Catalog/recovery writes cannot attach it, and completion cannot revive it. Legacy relative upload links receive the same in-use/access protection; newly pasted links become validated asset selections. No schema/dependency changes or real-data operations were performed.
+- Staff episode pages query only 25 rows, filter by season, retain native/enhanced return context, load off-page selected editors and clamp emptied pages. Viewer title/queue lists render at most 20 episodes with season selection, active-episode page placement and previous/next controls. English/Roman Urdu and shared responsive/theme styles are retained. The selected viewer series still loads full episode metadata; ready-media form options are still unbounded.
+- TypeScript/build and **381 new isolated checks** pass, including controlled metadata/storage failures and deadline behavior. **762 full integration**, **461 catalog/history**, **149 restore**, **173 player**, **32 form** and **37 upload** checks pass. Fixtures are local and disposed. Real browser codecs/layout/accessibility, load/cost and real-data/cross-host recovery remain launch work.
+- Next useful source improvement: a searchable, bounded staff media picker. Continue from this source; preserve project identity, records, migration history, permissions, free viewing and current audience.
+
+
 ## Complete history and reliable pending progress, 3 October 2026
 
 - Watch history now selects 24 nonzero positions per database page, with All/In progress/Finished filters, whole-history counts, stable timestamp/title/episode ordering and clamped pages. Zero-position resets no longer consume the recent-history limit ahead of older watched entries. Home/My List retain their existing recent resume selection.

@@ -6,7 +6,7 @@ A free streaming website with movies, series, uploaded media, profiles, viewing 
 
 1. Sign in with the verified owner's ChatGPT account and open **Manage website**.
 2. Upload MP4 videos, posters and optional WebVTT subtitles in **Media uploads**. An interrupted upload can resume after refresh by selecting the same original file; saved parts are verified before reuse.
-3. Add a movie and its media, then publish. For a series, save a draft, add seasons and episodes, then publish.
+3. Add a movie and its media. Open **Review before publishing**, test playback, then publish. For a series, save a draft, add seasons and episodes, review their videos, then publish.
 4. Hide the sample collection when your own catalog is ready. Search and pagination support larger viewer and admin catalogs.
 5. Review **Activity overview**, **Support inbox**, **Users & permissions** and **Website & backups**. The owner also has an admin activity log and a launch/handover guide.
 
@@ -42,6 +42,9 @@ Suspension blocks protected playback, media and viewer mutations; the person can
 - A viewer can report playback problems with the title/episode attached. Native/HLS failures give specific connection, source/format, decode and player-download guidance; HLS 401/403 and 404/410 responses explain refused or missing streams without exposing raw host details. After 15 seconds, slow preparation/buffering offers Retry without aborting a stream that may still arrive. Successful playback clears the notice; Retry/Back cancels old preparation timers.
 - Catalog staff can preview draft movies/episodes before publishing; draft previews do not save viewing history. Viewer accounts cannot access them.
 - Media search, file-type/status filters, pagination, in-use labels and owner download links cover the complete media library. Catalog checks report missing metadata/videos; bounded file checks inspect R2 presence and byte size, not decoding or external-link health.
+- **Review before publishing** shows title media and 25 episode rows per page, with season filters and direct edit/preview links. Publication rechecks every video’s upload type/status and storage presence/byte size. Duplicate uploads are checked once, with at most four concurrent reads and a shared 12-second storage-read deadline. Unconfirmed storage checks refuse publication with a retryable response. Hosted links require a direct playback test; file presence does not prove decoding or viewing rights. Optional poster/subtitle file warnings do not block publication.
+- Catalog writes guard the checked upload metadata and the series episode set in their transaction. Concurrent publication/episode changes return a conflict without a success audit. Concurrent episode deletion preserves at least one episode in a published series.
+- File removal reserves a **Removal pending** state before storage cleanup. New catalog/recovery references and upload completion cannot attach or revive a reserved file. Failed cleanup remains visible with **Finish removal**; only a completed removal is audited. Legacy relative `/assets/…` links count as in use and retain draft/published access protection. Pasted upload links normalize to validated upload selections on save.
 - Title age ratings are informational; they do not implement parental controls. Source/rights notes are visible only to catalog staff.
 
 The owner can announce a message or pause new website playback. Staff can preview during a pause. Already buffered video and independently accessible external media cannot be instantly revoked.
@@ -51,6 +54,8 @@ The owner can announce a message or pause new website playback. Staff can previe
 Profile names and avatar styles persist in D1. Settings include English/Roman Urdu, dark/light/system themes, larger text, high contrast, reduced motion, card density, favorite genres, speed, volume, mute, captions, auto-next, data saver, keyboard shortcuts and history/resume controls. Confirmed appearance saves apply immediately; a language change refreshes translated text. Save controls recover after failures/timeouts and allow repeated saves.
 
 The player has a clear Play/Pause control, a page-local sleep timer, resume, seek controls and device-supported fullscreen/Picture in Picture. Play/Resume requests during HLS preparation wait for the player; Pause cancels them. HLS retry and cached Back navigation retain the captured position; returning waits for Play and clears old page timers. Browser autoplay rules still apply. Account export includes only the current user's profile, preferences, saved titles, history and support conversations. Confirmed profile-data deletion preserves movies/media and the platform account. Access records and admin audit records remain separate.
+
+Series title pages and watch queues have season selection and at most 20 episode links per page. The watch queue opens on the current episode’s season/page; browsing another season keeps the active episode parameter and offers **Show current episode**. Previous/next episode links cross season boundaries. Controls use ordinary GET forms and links in English/Roman Urdu. Admin episode lists read 25 records per page from the database, preserve season/page after saves/removals, clamp an emptied last page, and load a selected editor independently of its page. Viewer title/watch loading still reads the selected series’s full episode metadata; only rendered lists are paged. No measured speed or capacity improvement is claimed.
 
 Watch history has 24 entries per page and **All / In progress / Finished** filters with counts. Older nonzero positions remain accessible; newer zero-position resets do not hide them. Selected episode labels, unavailable-title privacy, history-off retention and confirmed clear-all remain. Removing one item keeps its filter/page, including after the last page disappears. Native forms work without JavaScript; enhanced forms give specific removal feedback and recover after an unconfirmed timeout. Only bounded history return targets are accepted.
 
@@ -80,6 +85,8 @@ The activity overview uses saved progress and member activity. It does not claim
 - `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes, Continue Watching and available settings genres.
 - `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and saved-list pages use database pagination; Unicode search and A–Z retain a compact index to preserve their existing semantics. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
 - `lib/history.ts`, `lib/server/viewer.ts`: bounded history filters/return targets, private counts/page reads and existing recent resume positions.
+- `lib/server/publication.ts`, `media-use.ts`, `media-removal.ts`: shared media review, transaction guards, legacy reference protection and resumable cleanup.
+- `lib/episode-admin.ts`, `lib/server/episode-admin.ts`, `lib/episode-view.ts`: bounded staff queries, safe returns and viewer season windows.
 - `db/schema.ts`, `drizzle/`: database schema and immutable migrations.
 - `public/site.js`, `public/admin.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
@@ -98,6 +105,7 @@ Run the following after building:
 python scripts/verify-streaming.py
 node scripts/verify-restore.mjs
 node scripts/verify-collections.mjs
+node scripts/verify-publication.mjs
 node scripts/verify-player.mjs
 node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs

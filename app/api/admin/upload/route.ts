@@ -1,7 +1,8 @@
-import { auditStatement } from '@/lib/server/audit';
 import { adminRequest, HttpError, responseError } from '@/lib/server/authorization';
 import { database, bucket, row, rows, now } from '@/lib/server/storage';
 import { CHUNK_SIZE, validateUpload, readLimited, checkSignature, AssetRow } from '@/lib/server/upload';
+import { publicationAudit } from '@/lib/server/publication';
+import { removeUnusedMedia } from '@/lib/server/media-removal';
 export async function GET(request:Request){try{
  const user=await adminRequest(request),id=new URL(request.url).searchParams.get('id');
  if(id){const asset=await row<AssetRow>('SELECT * FROM assets WHERE id=? AND owner_id=?',id,user.userId);if(!asset)throw new HttpError('Upload not found.',404);const parts=Object.values(JSON.parse(asset.parts) as Record<string,R2UploadedPart&{sha256?:string}>);return Response.json({id:asset.id,name:asset.name,kind:asset.kind,size:asset.size,contentType:asset.content_type,status:asset.status,chunkSize:CHUNK_SIZE,uploadedParts:parts.map(part=>({part:part.partNumber,sha256:part.sha256||null}))},{headers:{'Cache-Control':'no-store'}});}
@@ -18,13 +19,18 @@ export async function POST(request:Request){try{
  const id=String(payload.id||'');const asset=await row<AssetRow>('SELECT * FROM assets WHERE id=? AND owner_id=?',id,user.userId);if(!asset)throw new HttpError('Upload not found.',404);
  if(action==='complete'){
   if(asset.status==='ready')return Response.json({id,url:`/assets/${id}`});
+  if(asset.status!=='uploading')throw new HttpError('This file is being removed. Refresh the media library.',409);
   const parts=Object.values(JSON.parse(asset.parts) as Record<string,R2UploadedPart>).sort((a,b)=>a.partNumber-b.partNumber).map(({partNumber,etag})=>({partNumber,etag})),expected=Math.ceil(asset.size/CHUNK_SIZE);
   if(parts.length!==expected||parts.some((p,i)=>p.partNumber!==i+1))throw new HttpError('Some video parts are missing. Resume the upload.');
-  const already=await bucket().head(asset.object_key);const object=already||await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).complete(parts);
+  let object=await bucket().head(asset.object_key);
+  if(!object){try{object=await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).complete(parts);}catch(error){if(!/\(10024\)\s*$/.test(String(error)))throw error;object=await bucket().head(asset.object_key);if(!object)throw error;}}
   if(object.size!==asset.size)throw new HttpError('Uploaded file size does not match. Please start again.');
-  await database().batch([database().prepare("UPDATE assets SET status='ready',upload_id=NULL,parts='{}' WHERE id=?").bind(id),auditStatement(user,'media.upload',id,{name:asset.name,size:asset.size,kind:asset.kind})]);return Response.json({id,url:`/assets/${id}`});
+  const event=publicationAudit(user,'media.upload',id,{name:asset.name,size:asset.size,kind:asset.kind},{review:{items:[],assets:[asset]}});
+  const results=await database().batch([event.statement,database().prepare(`UPDATE assets SET status='ready',upload_id=NULL,parts='{}' WHERE id=? AND ${event.guard}`).bind(id,event.eventId)]);
+  if(results[1].meta.changes!==1){const current=await row<AssetRow>('SELECT * FROM assets WHERE id=?',id);if(current?.status!=='ready'||current.object_key!==asset.object_key||current.size!==asset.size)throw new HttpError('This upload changed or is being removed. Refresh the media library.',409);}
+  return Response.json({id,url:`/assets/${id}`});
  }
- if(action==='cancel'){if(asset.status==='uploading'&&asset.upload_id)await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id).abort();else throw new HttpError('Use the media library to remove finished uploads.');await database().prepare('DELETE FROM assets WHERE id=?').bind(id).run();return Response.json({cancelled:true});}
+ if(action==='cancel'){if(asset.status!=='uploading'||!asset.upload_id)throw new HttpError('Use the media library to remove finished uploads.');await removeUnusedMedia(user,id,'uploading','media.cancel');return Response.json({cancelled:true});}
  throw new HttpError('Unsupported upload action.');
 }catch(e){return responseError(e)}}
 export async function PUT(request:Request){try{
@@ -35,5 +41,7 @@ export async function PUT(request:Request){try{
  if(part===1)checkSignature(asset.kind,asset.content_type,body);
  const result=await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).uploadPart(part,body);
  const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body.slice().buffer))).map(n=>n.toString(16).padStart(2,'0')).join('');
- await database().prepare('UPDATE assets SET parts=json_set(parts,?,json(?)) WHERE id=?').bind(`$."${part}"`,JSON.stringify({...result,sha256}),id).run();return Response.json({part:result.partNumber,sha256});
+ const saved=await database().prepare("UPDATE assets SET parts=json_set(parts,?,json(?)) WHERE id=? AND owner_id=? AND status='uploading' AND upload_id=?").bind(`$."${part}"`,JSON.stringify({...result,sha256}),id,user.userId,asset.upload_id).run();
+ if(saved.meta.changes!==1)throw new HttpError('This upload changed or is being removed. Refresh the media library.',409);
+ return Response.json({part:result.partNumber,sha256});
 }catch(e){return responseError(e)}}
