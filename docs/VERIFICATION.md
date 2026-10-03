@@ -111,6 +111,26 @@ The first new history assertion incorrectly expected Episode one from the first 
 
 This establishes bounded returned data and preserved behavior for these pages, not production latency, real browser rendering, codec playback or load capacity. Full-catalog Home/Library reads still need a separate pagination change. Historical development-server timeouts remain unexplained; actual device/load and actual-data hosted recovery verification are still launch work.
 
+## 3 October — Home and saved-list pagination
+
+`catalog-collections.ts` selects page IDs/counts in D1 for ordinary Featured/Newest browsing, type/genre filters and the viewer's saved list. Full card rows are selected only for the requested 24 titles and Home's independent feature/genre picks. Series cards read episode counts. Continue Watching uses the earlier minimal published title/requested-episode lookup, retaining the original 30-position eligibility checks and the Home limit of two.
+
+Search and A–Z deliberately read a compact index of public IDs, titles, years and genres; search additionally reads descriptions. JavaScript filtering/locale sorting preserves Unicode and literal substring behavior, including matches across the original joined fields. This avoids returning every complete title and episode but still reads index metadata across the published catalog. Default/Newest and My List do not use that fallback. There are no new indexes, migrations, dependencies or background jobs; no production speed or capacity measurement is claimed.
+
+Genre navigation sorts by name. Optional samples retain their original Featured order and Newest/A–Z placement. My List counts only available published/enabled samples, keeps saved-date order and adds page controls. Its removal forms retain the current page, including after the last page disappears. The API only accepts a bounded numeric library-page return, otherwise preserving the original title-route fallback. Native/enhanced forms, private server checks, history preferences and unpublished-title protection remain.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| TypeScript and production build | Passed | Current Home/library/Continue Watching/server helpers and library return handler |
+| Complete default integration suite | 756 checks passed | All existing streaming/account/staff/support/backup/recovery checks; no restart retries |
+| Isolated restore exercise | 149 checks passed | Current built output on restored fixture records/media |
+| Isolated collection exercise | 251 checks passed | 72 published titles, one private draft, nine episodes and separate simulated viewer identities |
+| Server/React review | Completed | No new client state/boundary, bounded card payloads, independent reads together, existing forms/labels and visible focus styles retained |
+
+The collection exercise starts empty: it checks samples and hidden-sample empty states before inserting fixtures into its own new temporary storage. HTTP checks compare rendered page IDs/totals against the existing JavaScript filtering/order semantics across Featured/Newest/A–Z, type/genre filters, Unicode and literal `%_` search, cross-field phrases, oversized/fractional/negative pages, sample-only final pages and series counts. It verifies out-of-page favorites and movie/episode/sample resume, viewer isolation, hidden/finished/missing progress, saved-list pages and counts, sample toggles, native/enhanced removals, last-page clamping, unsupported return targets, history preferences and unchanged title/episode records after list removal.
+
+Its only target is a newly initialized local Worker/D1/R2 store; it accepts no live URL, user backup or existing state path. It uses the six immutable migrations and trusted loopback fixtures. The runtime is disposed and temporary storage removed before PASS is printed. The full integration suite continues to use its separate disposable `.wrangler/state`; the restore exercise uses its own two fresh stores. No production fixture, authentication change, actual browser decoding, concurrent-viewer measurement or hosting transfer occurred.
+
 ## Running the checks
 
 Build the current source and apply only outstanding immutable local migrations as described in the README, then run:
@@ -118,6 +138,7 @@ Build the current source and apply only outstanding immutable local migrations a
 ```bash
 python scripts/verify-streaming.py
 node scripts/verify-restore.mjs
+node scripts/verify-collections.mjs
 ```
 
 Each invocation chooses an available loopback port and launches the immutable built Worker, without a development auto-reload layer. Verification subprocesses omit inherited HTTP/HTTPS/all-proxy variables; the parent environment and deployed Site are untouched. Startup checks use short requests, check the child process and stop waiting after about 30 seconds. Failures retain their exception and report the method/path, elapsed time and completed checks. Startup failure skips fixture mutations. HTTP cleanup has a 30-second budget, after which the owned Worker is stopped and local fixture-record cleanup runs.
@@ -125,6 +146,8 @@ Each invocation chooses an available loopback port and launches the immutable bu
 The runner still reuses `.wrangler/state` and fixed test identities. Run it sequentially with disposable local test state, separate from valuable preview data. Cleanup is best effort after a failure or interruption; check local fixture state before rerunning. No live Site requests or simulated production sign-ins are part of this verification.
 
 The separate restore script initializes its own two temporary stores and requires no manual migration replay. It accepts no arguments. Its synthetic records/media are discarded after the exercise; source files and the existing local/production databases are preserved.
+
+The collection script initializes one fresh temporary store with the same immutable runtime helper and migrations. Run it only against the built checkout; all fixture catalog/list/progress records are removed with its temporary storage.
 
 ## Remaining launch evidence
 

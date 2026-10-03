@@ -73,7 +73,8 @@ The activity overview uses saved progress and member activity. It does not claim
 - `app/`: viewer/staff pages, protected APIs and streamed assets.
 - `components/`: server-rendered product UI.
 - `lib/server/`: authorization, storage, validation, catalog, support and audit helpers.
-- `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes and available settings genres. These pages no longer load the complete catalog; Home and saved-library reads keep their existing behavior.
+- `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes, Continue Watching and available settings genres.
+- `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and saved-list pages use database pagination; Unicode search and A–Z retain a compact index to preserve their existing semantics. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
 - `db/schema.ts`, `drizzle/`: database schema and immutable migrations.
 - `public/site.js`, `public/admin.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
@@ -91,12 +92,13 @@ Run the following after building:
 ```bash
 python scripts/verify-streaming.py
 node scripts/verify-restore.mjs
+node scripts/verify-collections.mjs
 node scripts/verify-player.mjs
 node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
 ```
 
-The latest 3 October catalog-loading update passes TypeScript, the production build, **756 full built-Worker integration checks** and **149 isolated restore checks** using only loopback/local D1/R2. It preserves recommendation order/sample fallback, private saved episode history and favorite genres while narrowing the records read for details/history/settings. This is not a production speed or load-capacity measurement. The restore exercise copies 12 exported record tables and five separate objects into fresh storage, verifies record/byte integrity and runs restored catalog/account/permission/support flows. It accepts no existing backup, target URL or existing-state path. The preceding account update preserves current-access routing and denies suspension before the watch page prepares playback/history. Earlier **81 player**, **27 settings**, **37 upload** behavior checks are reused for unchanged client modules. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits. Client behavior checks use mocked DOM/media/network events and do not establish real browser decoding or layout.
+The latest 3 October Home/My List update passes TypeScript, the production build, **756 full built-Worker integration checks**, **149 isolated restore checks** and **251 isolated collection checks** using only loopback/local D1/R2. It adds bounded Home/saved-list card pages and independent Continue Watching/favorite picks while preserving search, sorting, sample visibility and privacy. The collection exercise creates 72 published titles, one draft and nine episodes in a fresh temporary store; it accepts no URL, data file or existing-state path. Search/A–Z still reads a compact catalog index. These results are not a production speed or load-capacity measurement. The restore exercise copies 12 exported record tables and five separate objects into fresh storage, verifies record/byte integrity and runs restored catalog/account/permission/support flows. It accepts no existing backup, target URL or existing-state path. The preceding account update preserves current-access routing and denies suspension before the watch page prepares playback/history. Earlier **81 player**, **27 settings**, **37 upload** behavior checks are reused for unchanged client modules. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits. Client behavior checks use mocked DOM/media/network events and do not establish real browser decoding or layout.
 
 The shared local factory in `scripts/verification-runtime.mjs` loads the generated Worker/chunks/assets through Wrangler's pinned Miniflare and config/binding conversion, without a development watcher or reload proxy. The streaming suite's `verify-worker.mjs` launcher uses the existing disposable local state; the restore exercise uses two new temporary state roots and applies immutable migrations only to those fresh stores. The current default streaming run passed all 756 checks without Worker-restart retries. Historical local Users/restricted-page timeouts through `wrangler dev` remain unexplained; this pass does not establish their root cause or a production incident.
 

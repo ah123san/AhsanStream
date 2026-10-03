@@ -1,14 +1,13 @@
 import { cache } from 'react';
 import { films as samples, type Episode, type Film } from '@/lib/catalog';
 import { database } from './storage';
-import { media, toFilm, type TitleRow } from './catalog';
+import { media, toCardFilm, type CardRow } from './catalog';
 import type { ProgressRow } from './viewer';
 
 type SampleSetting = { value: string };
-type RecommendationRow = TitleRow & { episode_count: number };
 type HistoryRow = { id: string; title: string; poster_asset: string | null; poster_url: string | null };
 type HistoryEpisode = Pick<Episode, 'id' | 'season' | 'number' | 'title'>;
-type HistoryTitle = Pick<Film, 'id' | 'title' | 'image'> & { episodes?: HistoryEpisode[] };
+export type HistoryTitle = Pick<Film, 'id' | 'title' | 'image'> & { episodes?: HistoryEpisode[] };
 const showSamples = (results: { results: unknown[] }) => (results.results as SampleSetting[])[0]?.value !== '0';
 
 // Cards need episode counts, not every episode's full playback data.
@@ -17,10 +16,7 @@ export const titleRecommendations = cache(async (excludeId: string): Promise<Fil
   db.prepare("SELECT t.*, (SELECT COUNT(*) FROM episodes e WHERE e.title_id=t.id) AS episode_count FROM titles t WHERE t.status='published' AND t.id<>? ORDER BY t.updated_at DESC LIMIT 3").bind(excludeId),
   db.prepare("SELECT value FROM settings WHERE key='show_samples'")
  ]);
- const films: Film[] = (results[0].results as RecommendationRow[]).map(record => {
-  const film = toFilm(record, []);
-  return { ...film, duration: record.type === 'series' ? `${record.episode_count} episodes` : record.duration, episodes: undefined };
- });
+ const films = (results[0].results as CardRow[]).map(toCardFilm);
  if (showSamples(results[1])) films.push(...samples.filter(film => film.id !== excludeId).slice(0, 3 - films.length));
  return films;
 });

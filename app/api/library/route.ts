@@ -8,5 +8,7 @@ export async function POST(request:Request){try{
  if(!['add','remove'].includes(action))throw new HttpError('Choose add or remove.');
  if(action==='add'){if(!await getTitle(id))throw new HttpError('Title not available.',404);await database().prepare('INSERT INTO library_items (user_id,title_id,created_at) VALUES (?,?,?) ON CONFLICT(user_id,title_id) DO NOTHING').bind(user.userId,id,now()).run();}
  else await database().prepare('DELETE FROM library_items WHERE user_id=? AND title_id=?').bind(user.userId,id).run();
- return formSuccess(request,form.get('return_to')==='/library'?'/library':`/title/${encodeURIComponent(id)}`);
+ const returnTo=textValue(form,'return_to',80),library=/^\/library(?:\?page=([0-9]{1,5}))?$/.exec(returnTo),page=Number(library?.[1]||1);
+ const returnPath=library&&page>=1&&page<=10000?(page>1?`/library?page=${page}`:'/library'):`/title/${encodeURIComponent(id)}`;
+ return formSuccess(request,returnPath);
 }catch(e){return formError(request,e)}}

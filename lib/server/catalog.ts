@@ -20,6 +20,11 @@ export function toFilm(t:TitleRow,ep:EpisodeRow[]):Film{
  const episodes:Episode[]=ep.map(e=>({id:e.id,season:e.season,number:e.number,title:e.title,duration:e.duration,description:e.description,video:media(e.video_asset,e.video_url),subtitle:media(e.subtitle_asset,null),subtitleLanguage:e.subtitle_language}));
  return {id:t.id,title:t.title,year:t.year,duration:t.type==='series'?`${episodes.length} episodes`:t.duration,type:t.type,genres:JSON.parse(t.genres),image:media(t.poster_asset,t.poster_url)||'/images/empty-poster.svg',description:t.description,creator:t.creator||'Uploaded by Ahsan Stream',source:'',license:'',language:t.language,ageRating:t.age_rating,video:media(t.video_asset,t.video_url),subtitle:media(t.subtitle_asset,null),subtitleLanguage:t.subtitle_language,playbackLabel:t.type==='series'?'Series':'Movie',sample:false,episodes:t.type==='series'?episodes:undefined,status:t.status};
 }
+export type CardRow = TitleRow & { episode_count: number };
+export function toCardFilm(record: CardRow): Film {
+ const film = toFilm(record, []);
+ return { ...film, duration: record.type === 'series' ? `${record.episode_count} episodes` : record.duration, episodes: undefined };
+}
 export const getTitle=cache(async(id:string,includeDrafts=false)=>{const record=await row<TitleRow>(includeDrafts?'SELECT * FROM titles WHERE id=?':"SELECT * FROM titles WHERE id=? AND status='published'",id);if(record)return toFilm(record,record.type==='series'?await getEpisodeRows(id):[]);const setting=await row<{value:string}>("SELECT value FROM settings WHERE key='show_samples'");return setting?.value==='0'?undefined:samples.find(film=>film.id===id);});
 export const getTitleRow=(id:string)=>row<TitleRow>('SELECT * FROM titles WHERE id=?',id);
 export const getEpisodeRows=(id:string)=>rows<EpisodeRow>('SELECT * FROM episodes WHERE title_id=? ORDER BY season,number',id);

@@ -1,12 +1,14 @@
 import Header from '@/components/stream/header';
 import Catalog from '@/components/stream/catalog';
 import { readBrowseState,Query } from '@/lib/browse';
-import { loadCatalog } from '@/lib/server/catalog';
+import { collectionPage } from '@/lib/server/catalog-collections';
+import { historyTitles } from '@/lib/server/catalog-views';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
 import { recentProgress } from '@/lib/server/viewer';
 export const dynamic='force-dynamic';
 export default async function Home({searchParams}:{searchParams:Promise<Query>}){
- const state=readBrowseState(await searchParams),user=await getChatGPTUser(),preferences=await getPreferences(user),films=await loadCatalog(),progress=user&&preferences.historyEnabled&&preferences.rememberProgress?await recentProgress(user.userId):[];
- return <><Header active={state.type} query={state.q}/><Catalog state={state} films={films} preferences={preferences} progress={progress}/></>;
+ const [query,user]=await Promise.all([searchParams,getChatGPTUser()]),state=readBrowseState(query),preferences=await getPreferences(user),browsing=!state.q&&state.type==='all'&&state.genre==='All genres';
+ const [collection,progress]=await Promise.all([collectionPage(state,preferences.favoriteGenres),user&&browsing&&preferences.historyEnabled&&preferences.rememberProgress?recentProgress(user.userId):[]]),progressCatalog=await historyTitles(progress);
+ return <><Header active={state.type} query={state.q}/><Catalog state={state} collection={collection} preferences={preferences} progress={progress} progressCatalog={progressCatalog}/></>;
 }

@@ -1,5 +1,15 @@
 # Ahsan Stream — project progress
 
+## Home and My List collection pages, 3 October 2026
+
+- Home's ordinary Featured/Newest browsing, type/genre filters and the saved list now select page IDs in the database, then load at most 24 full card records. Home separately selects its one featured title and up to four favorite-genre cards, including titles outside the current page. Other series' full episode rows are replaced by episode counts.
+- Search and A–Z use a compact published title/genre/year index (plus descriptions for search) to preserve the existing JavaScript Unicode case folding and locale ordering. Only the selected page's full card data is loaded. This fallback still reads the published catalog's index and is not an entirely database-filtered search or a measured performance/capacity result.
+- Samples retain their optional visibility, original Featured order and Newest/A–Z interleaving. Genre buttons now sort by name. Counts cover all matching pages; oversized page requests clamp to the last page. Empty-catalog and no-match states remain distinct.
+- My List gains 24-title pages, current-page removal returns and clamping after removing a final page. Only available published/enabled-sample entries consume slots; another viewer's saved records remain isolated. The removal API accepts only the existing title fallback or a bounded numeric `/library?page=N` target.
+- Continue Watching uses the existing minimal title/episode lookup for the viewer's 30 recent positions, independent of the visible cards. It keeps draft/sample restrictions, episode links, completion filtering, preferences and the Home limit of two entries. No viewer page now calls the full-catalog loader.
+- TypeScript/build and **756 full local integration checks**, **149 isolated restore checks**, and **251 isolated collection checks** pass. Collection verification uses a new temporary store with 72 published titles, one private draft and nine episodes. It covers page boundaries, Unicode/literal/cross-field search, sorting, sample visibility, episode counts, out-of-page preferences/progress, saved privacy/removal and safe return targets. No retry, timeout extension or production fixture was added.
+- Existing catalog/media/account records, migrations, dependencies, client scripts, hosting audience and free access are preserved. Actual device/browser verification, concurrent delivery/cost measurements and real-data recovery on separate hosting remain outstanding.
+
 ## Targeted detail, history and settings loading, 3 October 2026
 
 - Title details now select only their three recommendation cards, keeping published-title order, current-title exclusion and optional sample fallback. Series cards use episode counts instead of reading other series' complete episode payloads.
