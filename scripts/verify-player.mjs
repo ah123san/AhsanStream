@@ -1,12 +1,13 @@
 // Behavioral checks of the small playback enhancement; this is not browser/codec QA.
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {execFileSync} from 'node:child_process';
 import vm from 'node:vm';
-const source=readFileSync(new URL('../public/player.js',import.meta.url),'utf8');
+const source=process.argv.includes('--baseline')?execFileSync('git',['show','HEAD:public/player.js'],{encoding:'utf8'}):readFileSync(new URL('../public/player.js',import.meta.url),'utf8');
 let checks=0;
 function check(value,message){assert.ok(value,message);checks++;}
 function setup(options={}){
- const elements=new Map(),timers=new Map(),intervals=new Map(),calls=[],navigation=[];let id=0;
+ const elements=new Map(),timers=new Map(),intervals=new Map(),calls=[],navigation=[],scripts=[],engines=[];let id=0;
  class Node{
   constructor(name){this.name=name;this.hidden=true;this.dataset={};this.value='';this.textContent='';this.events={};this.attributes={};this.options=[];}
   addEventListener(type,fn){(this.events[type]??=[]).push(fn)}
@@ -15,34 +16,36 @@ function setup(options={}){
   closest(){return null}
   replaceChildren(...items){this.options=items}
   add(item){this.options.push(item)}
+  remove(){this.removed=true}
  }
- const names=['stream-video','video-error','progress-status','resume-actions','player-status','player-tools','player-speed','toggle-subtitles','retry-video','resume-video','restart-video','seek-back','seek-forward','player-fullscreen','player-pip','sleep-timer','next-countdown','next-seconds','cancel-next','buffering-status','player-quality','player-audio','quality-tool','audio-tool'];
+ const names=['stream-video','video-error','progress-status','resume-actions','player-status','player-tools','player-play','player-play-label','player-play-icon','player-pause-icon','player-speed','toggle-subtitles','retry-video','resume-video','restart-video','seek-back','seek-forward','player-fullscreen','player-pip','sleep-timer','next-countdown','next-seconds','cancel-next','buffering-status','player-quality','player-audio','quality-tool','audio-tool'];
  for(const name of names)elements.set(name,new Node(name));
  const video=elements.get('stream-video'),track={kind:'subtitles',mode:'disabled'},tracks=[track];tracks.addEventListener=()=>{};
  Object.assign(video,{duration:52,currentTime:0,readyState:1,paused:true,volume:1,muted:false,playbackRate:1,textTracks:tracks});
  Object.assign(video.dataset,{saveProgress:'yes',titleId:'movie-1',episodeId:'episode-1',resumeAt:'18',speed:'1.5',volume:'35',startMuted:'yes',autoplay:'no',subtitles:'yes',shortcuts:'yes',autoNext:'yes',nextUrl:'/watch/movie-1?episode=episode-2',language:'en',...options});
- video.play=async()=>{if(options.rejectPlay)throw new Error('gesture');video.paused=false;video.emit('play')};
+ video.play=async()=>{calls.push({play:true});if(options.rejectPlay||options.requireEngine&&!options.nativeHls&&!activeHls?.ready)throw new Error('gesture or player not ready');video.paused=false;video.emit('play')};
  video.pause=()=>{video.paused=true;video.emit('pause')};video.load=()=>{calls.push({load:true})};video.querySelector=()=>new Node('source');video.requestFullscreen=async()=>{calls.push({full:true})};video.requestPictureInPicture=async()=>{calls.push({pip:true})};
  const document=new Node('document');document.getElementById=name=>elements.get(name)||null;document.pictureInPictureEnabled=true;document.fullscreenElement=null;document.exitFullscreen=async()=>{};
+ document.createElement=name=>new Node(name);document.head={appendChild:script=>scripts.push(script)};
  const window=new Node('window');
  let activeHls=null;
  class FakeHls{
   static Events={MANIFEST_PARSED:'manifest',AUDIO_TRACKS_UPDATED:'audio',AUDIO_TRACK_SWITCHED:'switched',ERROR:'error'};
   static ErrorTypes={MEDIA_ERROR:'media'};
   static isSupported(){return !options.hlsUnsupported}
-  constructor(config){activeHls=this;this.config=config;this.events={};this.levels=[{height:360,bitrate:400000},{height:720,bitrate:1000000}];this.audioTrack=0;this.autoLevelCapping=-1;this.recoveries=0;this.starts=0;this.destroyed=false;}
+  constructor(config){activeHls=this;engines.push(this);this.config=config;this.events={};this.levels=[{height:360,bitrate:400000},{height:720,bitrate:1000000}];this.audioTrack=0;this.autoLevelCapping=-1;this.recoveries=0;this.starts=0;this.positions=[];this.ready=false;this.destroyed=false;}
   on(type,fn){this.events[type]=fn}
-  emit(type,data={}){this.events[type]?.(type,data)}
+  emit(type,data={}){if(type==='manifest')this.ready=true;this.events[type]?.(type,data)}
   loadSource(src){this.src=src}
-  attachMedia(media){this.video=media}
-  startLoad(){this.starts++}
+  attachMedia(media){this.video=media;if(options.resetMedia){media.currentTime=0;media.readyState=0;}}
+  startLoad(position=-1){this.starts++;this.positions.push(position)}
   recoverMediaError(){this.recoveries++}
-  destroy(){this.destroyed=true}
+  destroy(){this.destroyed=true;this.events={};if(options.resetMedia&&this.video){this.video.currentTime=0;this.video.readyState=0;this.video.paused=true;}}
  }
- window.Hls=FakeHls;video.canPlayType=()=>options.nativeHls?'probably':'';
+ if(!options.deferLibrary)window.Hls=FakeHls;video.canPlayType=()=>options.nativeHls?'probably':'';
  const context={document,window,URL,Option:class{constructor(text,value){this.text=text;this.value=value}},location:{origin:'https://app.test',assign:value=>navigation.push(value)},fetch:async(url,request)=>{calls.push({url,request});return {ok:true,json:async()=>({saved:true})}},setTimeout:fn=>{timers.set(++id,fn);return id},clearTimeout:timer=>timers.delete(timer),setInterval:fn=>{intervals.set(++id,fn);return id},clearInterval:timer=>intervals.delete(timer)};
  vm.runInNewContext(source,context);
- return {video,track,elements,calls,navigation,document,window,timers,intervals,hls:()=>activeHls,click:name=>elements.get(name).emit('click'),change:(name,value)=>{elements.get(name).value=value;elements.get(name).emit('change')},key:(value,target)=>{const event={key:value,target:target||document,preventDefault(){this.prevented=true}};document.emit('keydown',event);return event},tick:()=>{for(const fn of [...intervals.values()])fn()},flush:async()=>{await new Promise(resolve=>setImmediate(resolve))}};
+ return {video,track,elements,calls,navigation,document,window,timers,intervals,scripts,engines,hls:()=>activeHls,loadLibrary(){window.Hls=FakeHls;scripts.at(-1)?.onload()},failLibrary(){scripts.at(-1)?.onerror()},click:name=>elements.get(name).emit('click'),change:(name,value)=>{elements.get(name).value=value;elements.get(name).emit('change')},key:(value,target)=>{const event={key:value,target:target||document,preventDefault(){this.prevented=true}};document.emit('keydown',event);return event},tick:()=>{for(const fn of [...intervals.values()])fn()},flush:async()=>{await new Promise(resolve=>setImmediate(resolve))}};
 }
 const a=setup();check(a.video.volume===.35&&a.video.muted&&a.video.playbackRate===1.5,'Saved playback preferences apply');check(a.track.mode==='showing','Default captions enabled');check(!a.elements.get('player-tools').hidden,'Tools available after initialization');
 a.click('resume-video');check(a.video.currentTime===18&&!a.video.paused,'Resume starts at saved position');a.change('player-speed','2');check(a.video.playbackRate===2,'Speed control changes actual playback');a.click('seek-forward');check(a.video.currentTime===28,'Forward seek');a.click('seek-back');check(a.video.currentTime===18,'Back seek');a.click('toggle-subtitles');check(a.track.mode==='disabled','Caption button toggles actual track');a.key('m');check(!a.video.muted,'Keyboard mute');a.key('j');check(a.video.currentTime===8,'Keyboard seek');
@@ -55,4 +58,25 @@ const c=setup({resumeAt:'0',autoplay:'yes',rejectPlay:true});await c.flush();che
 const d=setup({nextUrl:'https://outside.test/watch/x'});d.video.emit('ended');for(let n=0;n<8;n++)d.tick();check(d.navigation.length===0,'Next episode cannot redirect off-site');
 const e=setup({streamType:'hls',videoSrc:'https://media.test/master.m3u8',dataSaver:'yes'});await e.flush();check(e.hls()?.src==='https://media.test/master.m3u8'&&e.hls().video===e.video,'HLS source attaches to the actual video');check(e.hls().config.autoStartLoad===false,'HLS data saver defers segment loading');e.hls().emit('manifest');check(!e.elements.get('quality-tool').hidden&&e.elements.get('player-quality').options.length===3,'Manifest exposes actual available qualities');check(e.hls().autoLevelCapping===0,'Data saver caps automatic selection to the lowest supplied bitrate');e.change('player-quality','1');check(e.hls().loadLevel===1&&e.hls().autoLevelCapping===-1,'Manual quality selection updates the HLS engine');e.hls().emit('audio',{audioTracks:[{name:'English'},{name:'Hindi'}]});check(!e.elements.get('audio-tool').hidden&&e.elements.get('player-audio').options.length===2,'Available audio tracks appear');e.change('player-audio','1');check(e.hls().audioTrack===1,'Audio selection changes the HLS engine');e.video.emit('play');check(e.hls().starts===1,'Playback starts deferred HLS loading');e.hls().emit('error',{fatal:true,type:'media'});check(e.hls().recoveries===1,'First fatal media error attempts recovery');e.hls().emit('error',{fatal:true,type:'media'});check(!e.elements.get('video-error').hidden&&e.hls().recoveries===1,'Repeated fatal error exposes retry without a recovery loop');e.video.emit('waiting');check(!e.elements.get('buffering-status').hidden,'Waiting exposes a loading state');e.video.emit('playing');check(e.elements.get('buffering-status').hidden,'Playback clears loading state');e.window.emit('offline');check(e.elements.get('player-status').textContent.includes('offline'),'Offline gives clear guidance');e.window.emit('pagehide');check(e.hls().destroyed,'Leaving releases HLS resources');
 const f=setup({streamType:'hls',hlsUnsupported:true});await f.flush();check(!f.elements.get('video-error').hidden,'Unsupported HLS exposes a recoverable error');const g=setup({streamType:'hls',nativeHls:true,autoplay:'yes',resumeAt:'0'});await g.flush();check(g.hls()===null&&!g.video.paused,'Native HLS avoids the library and honors autoplay');
-console.log(`PASS: ${checks} playback behavior checks (existing controls plus HLS quality/audio, buffering, recovery and native fallback; not browser/codec QA).`);
+// A cached page must rebuild its released HLS engine without restarting playback.
+const back=setup({streamType:'hls',dataSaver:'yes',resetMedia:true,requireEngine:true});await back.flush();back.hls().emit('manifest');back.video.readyState=1;back.key('k');await back.flush();back.video.currentTime=31;back.change('sleep-timer','15');back.video.emit('ended');
+const oldEngine=back.hls();back.window.emit('pagehide',{persisted:true});check(oldEngine.destroyed,'Leaving releases the active engine');back.window.emit('pageshow',{persisted:true});await back.flush();
+check(back.hls()!==oldEngine&&!back.hls().destroyed,'Returning from back-forward cache rebuilds HLS');
+back.hls().emit('manifest');await back.flush();check(back.video.paused&&back.hls().config.autoStartLoad===false,'Restoration waits for Play and respects data saver');check(back.intervals.size===0&&back.elements.get('next-countdown').hidden,'Restoration cannot replay an old next-episode countdown');check(back.elements.get('sleep-timer').value==='0','An expired page-local sleep timer is not shown as armed');
+back.key('k');await back.flush();check(back.hls().positions.includes(31),'Restored loading starts at the captured position');back.video.readyState=1;back.video.emit('loadedmetadata');check(back.video.currentTime===31,'Restored metadata applies the captured position');
+const restoredEngine=back.hls();back.window.emit('pageshow',{persisted:true});await back.flush();check(back.hls()===restoredEngine&&back.engines.length===2,'Duplicate pageshow does not duplicate the player');
+// Play/resume intent survives the asynchronous library and manifest, but Pause cancels it.
+const early=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true,resetMedia:true,requireEngine:true});early.video.readyState=0;early.click('resume-video');check(early.scripts.length===1&&early.hls()===null,'An early resume does not duplicate the HLS library');early.loadLibrary();await early.flush();early.hls().emit('manifest');await early.flush();
+check(!early.video.paused&&early.hls().starts>0,'Resume requested before library load starts after the manifest');check(early.hls().positions.includes(18),'Early resume starts segment loading at the saved position');check(!early.calls.some(c=>c.load),'HLS resume does not reset the media element with a native load');early.video.readyState=1;early.video.emit('loadedmetadata');check(early.video.currentTime===18,'Early resume seeks after metadata becomes available');
+const cancelled=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true,requireEngine:true,autoplay:'yes',resumeAt:'0'});cancelled.click('player-play');check(cancelled.elements.get('player-play-label').textContent==='Pause','Pending Play can be cancelled using the visible Pause control');cancelled.click('player-play');cancelled.loadLibrary();await cancelled.flush();cancelled.hls().emit('manifest');await cancelled.flush();check(cancelled.video.paused&&cancelled.hls().starts===0,'Pause cancels pending Play and autoplay intent');
+const nativePause=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true,requireEngine:true,autoplay:'yes',resumeAt:'0'});nativePause.key('k');nativePause.video.pause();nativePause.loadLibrary();await nativePause.flush();nativePause.hls().emit('manifest');await nativePause.flush();check(nativePause.video.paused&&nativePause.hls().starts===0,'Native Pause also cancels queued playback');
+// A late dependency load must not attach an engine to a page that has been left.
+const late=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true});late.window.emit('pagehide',{persisted:true});late.loadLibrary();await late.flush();check(late.hls()===null,'A late HLS dependency does not construct a player on a departed page');late.window.emit('pageshow',{persisted:true});await late.flush();check(late.engines.length===1&&!late.hls().destroyed,'Returning after a late library load creates exactly one active engine');
+const rapidBack=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true});rapidBack.window.emit('pagehide',{persisted:true});rapidBack.window.emit('pageshow',{persisted:true});check(rapidBack.scripts.length===1,'Returning before a pending library finishes shares one dependency request');rapidBack.loadLibrary();await rapidBack.flush();check(rapidBack.engines.length===1&&!rapidBack.hls().destroyed,'Only the restored page receives the late initialization');
+const rapidRetry=setup({streamType:'hls',dataSaver:'yes',deferLibrary:true});rapidRetry.click('retry-video');rapidRetry.click('retry-video');check(rapidRetry.scripts.length===1,'Repeated Retry during dependency load does not duplicate downloads');rapidRetry.loadLibrary();await rapidRetry.flush();check(rapidRetry.engines.length===1,'Only the latest Retry can attach an engine');
+// Retry keeps the current position while rebuilding a failed engine.
+const retry=setup({streamType:'hls',dataSaver:'yes',resetMedia:true,requireEngine:true});await retry.flush();retry.hls().emit('manifest');retry.video.readyState=1;retry.video.currentTime=27;const failedEngine=retry.hls();retry.click('retry-video');await retry.flush();check(failedEngine.destroyed&&retry.hls()!==failedEngine,'Retry releases the failed HLS engine');retry.hls().emit('manifest');await retry.flush();check(retry.video.paused,'Retry waits for an explicit Play');retry.key('k');await retry.flush();check(retry.hls().positions.includes(27),'Retry begins loading at the pre-reload position');retry.video.readyState=1;retry.video.emit('loadedmetadata');check(retry.video.currentTime===27,'Retry restores the position after metadata');
+const libraryError=setup({streamType:'hls',deferLibrary:true});libraryError.failLibrary();await libraryError.flush();check(!libraryError.elements.get('video-error').hidden,'Library download failure exposes recovery');libraryError.click('retry-video');check(libraryError.scripts.length===2,'Retry can load the library after a failed dependency request');libraryError.loadLibrary();await libraryError.flush();libraryError.hls().emit('manifest');check(libraryError.elements.get('video-error').hidden,'A successful library retry clears the error');
+const controls=setup({resumeAt:'0'});check(controls.elements.get('player-play-label').textContent==='Play'&&controls.elements.get('player-play').attributes['aria-label']==='Play video','Play control has an initial accessible action label');controls.click('player-play');await controls.flush();check(!controls.video.paused&&controls.elements.get('player-play-label').textContent==='Pause','Visible Play starts the video and updates its label');controls.click('player-play');check(controls.video.paused&&controls.elements.get('player-play-label').textContent==='Play','Visible Pause pauses the actual video');controls.video.play();check(controls.elements.get('player-play-label').textContent==='Pause','Native playback keeps the custom control synchronized');controls.video.pause();check(controls.elements.get('player-play-label').textContent==='Play','Native pause keeps the custom control synchronized');
+check(c.elements.get('player-play-label').textContent==='Play','Blocked autoplay restores the Play action');
+console.log(`PASS: ${checks} playback behavior checks (controls, HLS startup/resume/retry, back-navigation lifecycle, quality/audio and native fallback; not browser/codec QA).`);

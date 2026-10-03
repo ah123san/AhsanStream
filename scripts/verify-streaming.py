@@ -127,7 +127,9 @@ try:
  movie['status']='published';save_title(movie)
  expect(request('/?q=Integration&genre=Drama'),200,'Integration Movie')
  expect(request('/title/'+ident),200,'Sign in to save')
- expect(request('/watch/'+ident,user=OWNER),200,'kind="subtitles"')
+ _,watch_html=expect(request('/watch/'+ident,user=OWNER),200,'kind="subtitles"')
+ assert b'id="player-play"' in watch_html and b'aria-label="Play video"' in watch_html;checks+=1
+ assert b'/player.js?v=playback-lifecycle-1' in watch_html;checks+=1
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=0-31'}),206);assert b==video[:32];assert h['Content-Range']==f'bytes 0-31/{len(video)}';checks+=2
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=-25'}),206);assert b==video[-25:];checks+=1
  expect(request('/assets/'+vid,headers={'Range':f'bytes={len(video)}-'}),416)

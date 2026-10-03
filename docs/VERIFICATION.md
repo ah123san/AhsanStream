@@ -1,8 +1,8 @@
-# Verification record — 2 October 2026
+# Verification record — 2–3 October 2026
 
-This continuation checks the existing cinema-design website. Its application runtime is unchanged from source `c8139d8fc70fbd7ab4a79d37b8fd0c8674f9027a`; changes are limited to the local integration-test runner and this documentation. Movies, database migrations, media storage, authentication, permissions and production network configuration are unchanged.
+The 2 October continuation checked the cinema-design application runtime from source `c8139d8fc70fbd7ab4a79d37b8fd0c8674f9027a`; its changes were limited to the local integration-test runner and documentation. The 3 October continuation opened source `7cf64735ef7ae56f804c98d548fa5727f86ded53` and improves the existing player as recorded below. Movies, database migrations, authentication, permissions and production network configuration are preserved.
 
-## Observed results
+## 2 October results
 
 | Check | Result | Scope |
 | --- | --- | --- |
@@ -18,6 +18,31 @@ This continuation checks the existing cinema-design website. Its application run
 Other diagnostic runs also timed out on Users searches. Removing proxy variables alone on the original fixed port did not remove the restricted-page timeout. A free port alone did not remove the Users timeout. These observations do **not** establish a port conflict, proxy fault, application bug or framework defect as the root cause. Temporary page/layout changes and console traces did not resolve it and were reverted.
 
 The full suite covers uploads, streaming ranges and conditional requests, profile/settings persistence, viewer isolation, staff role/status checks, stale and concurrent permission changes, support privacy, media lists, stored catalog copies, integrity and missing-title/episode recovery. It does not weaken assertions or retry timeouts. The only normal retry remains the existing explicit 503 `Your worker restarted mid-request` response, once.
+
+## 3 October — Player startup, resume and back navigation
+
+The added regression fails against the opening source: after `pagehide` destroys the HLS instance, cached `pageshow` does not rebuild it. The updated player also handles early Play/Resume requests while its dependency/manifest is loading, cancellation, and retry position. This is a deterministic controller reproduction with mocked media/events, not an observed production browser trace.
+
+- A visible Play/Pause control follows native play/pause events and permits cancelling queued playback.
+- A single pending HLS-library request is shared; generation checks prevent an old retry or departed page from attaching a player.
+- Resume starts HLS loading at its requested position without calling native `video.load()` on the HLS-managed media element.
+- Cached Back navigation rebuilds the released HLS engine, retains its position and waits for Play. Page-local sleep/next timers are cleared when leaving.
+- Retry preserves the current position. Native HLS/MP4, saved preferences, draft protection, viewer isolation and server APIs are retained.
+- The served watch page uses the new control and updated player-script URL; two integration assertions verify that wiring.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| TypeScript | Passed | Current TypeScript sources |
+| Production build | Passed | Current player/control output |
+| Player behavior | 81 checks passed | Mocked media, library events, cached navigation, retry, cancellation and native controls |
+| Settings behavior | 27 checks passed | Immediate/repeated saves and pending/error recovery |
+| Upload behavior | 37 checks passed | Resume, verification, pause, recovery and bounded retry |
+| Targeted built-Worker checks on final source | 224 checks passed | Existing catalog/streaming/account sections, new watch-control/script wiring and byte-for-byte served player source |
+| Two current full-suite attempts | Both timed out after 348 checks on `GET /account-restricted` | About 15 seconds waiting for the HTTP status line, with the controlled local runner |
+
+The restricted-page timeout predates this player change and remains open. These attempts show that the controlled runner does not eliminate it. An additional experiment reading identity headers without React memoization also timed out after 348 checks; that auth-helper change was reverted. No request-timeout retry, extended normal timeout or skipped assertion was added to the full suite. A complete current full-suite pass remains outstanding.
+
+After reverting that experiment, the final application was rebuilt. The targeted run executes the unchanged catalog/streaming and profile/settings sections of `verify-streaming.py` up to its staff-appointment stage, plus the served-player source equality check. It uses the same local startup and fixture teardown. Its 224-check result is explicitly a subset, not a full-suite pass. No production fixture or simulated identity request was used.
 
 ## Running the checks
 

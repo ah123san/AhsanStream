@@ -18,6 +18,8 @@ In **Website & backups**, check database/storage status and use an announcement 
 
 For a playback problem, note the title, episode, file/link, device/browser and exact failure. Test MP4 compatibility, media availability and seeking. For external HLS, check manifest/segment/key availability, CORS and the supplied quality/audio tracks. Uploading an MP4 does not create adaptive HLS. A retry is bounded; persistent failures need investigation rather than repeated automatic recovery.
 
+The Play/Pause button below the video stays synchronized with native playback controls. While the HLS player is preparing, Play or Resume keeps the requested action; Pause cancels it. HLS Retry retains the current position and waits for Play. Returning to a cached video page with the browser Back button rebuilds the released HLS player and retains its position, without automatically restarting playback. Leaving the page cancels its next-episode countdown and resets its page-local sleep timer. Browser autoplay restrictions can still require an explicit Play action.
+
 For settings issues, inspect the confirmed response and save feedback. A timeout does not prove the server write was rolled back. Retrying a section preserves unrelated preferences. Appearance saves apply without manual F5; language changes reload translated text.
 
 ## Backups
