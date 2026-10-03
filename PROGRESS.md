@@ -1,4 +1,14 @@
-# Latest continuation — media selection and bounded series, 3 October 2026 (UTC)
+# Latest continuation — safer editing and searchable staff queues, 3 October 2026 (UTC)
+
+- Continued from published version 23, source 00abf4410cf5480fef268043067f0915fac0cea2. Existing Site identity/audience, catalog/media/accounts, permissions, free viewing and all seven migrations are preserved. No dependency or schema change was added after release 23.
+- Existing title/episode and deletion forms compare the complete saved record. Changed metadata, including same-timestamp edits, returns a conflict before overwriting. Enhanced failures retain inputs and controls. Copy edits, refresh and review before resubmitting; tokens compare content and do not grant authentication or one-use authorization.
+- Each mutation also checks the just-read record atomically with its success audit. Different simultaneous edits cannot mix payloads or silently overwrite each other. Rejected deletion cannot clear viewer lists/history. Older API clients omitting the token remain compatible but cannot detect edits made before their request opened.
+- Fresh series removal handles cascading deletion counts correctly, clears its episodes/list/history and retains uploaded files. An initial full test caught a false conflict after successful cascading removal; final full/editor checks verify the correction.
+- Owner activity and staff support inbox add literal search, stable timestamp/ID ordering, complete counts and clamped pages. Native links retain search/status. Count and bounded rows share one batch. Activity reads 30 records and support 25. Old invalid/null/scalar audit details render safely; permissions and conversation records remain.
+- TypeScript/build and the latest passing runs total **2,948 local assertions**: streaming 762, publication 381, stale editors 255, staff lists 158, media 278, series 202, collections/history 461, restore 149, media controller 56, player 173, settings/forms 36 and upload 37. See docs/VERIFICATION.md for scope and limits; assertion counts are not feature counts.
+- Remaining launch evidence: actual browser/device playback and accessibility, expected delivery/cost/load, owner-data recovery on isolated hosting and account/hosting handover. Continue from this source; do not rebuild or infer launch readiness from the check total.
+
+# Media selection and bounded series, 3 October 2026 (UTC), release 23
 
 - Continued from published version 22, source `593d1acd8a5c25a7b006bcb72bb11ea7b434134b`; preserved the Site identity, audience, current catalog/media/accounts, free viewing and immutable migration history.
 - Staff media forms now read 20 completed usable options per type plus the selected file. In-form literal filename search has 20-file pages, safe text rendering, pending-save selection, old-selection retention, ten-second read timeout, newer-read cancellation and save/departure cleanup. Native search returns to the correct title/episode and retains earlier pending choices; it never saves automatically.

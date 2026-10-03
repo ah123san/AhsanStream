@@ -46,6 +46,7 @@ Suspension blocks protected playback, media and viewer mutations; the person can
 - Own incomplete uploads have **Resume** in Media library and **Resume upload** in file details. This opens a specific older upload beyond the latest 50; its original type/accept filter is preset and its original file must be selected again. The dropdown reads display metadata for at most 50 recent sessions plus one older selection. Another uploader’s session, completed upload or pending removal cannot be selected for resume. Existing multipart part/hash checks and uploader authorization remain.
 - **Review before publishing** shows title media and 25 episode rows per page, with season filters and direct edit/preview links. Publication rechecks every video’s upload type/status and storage presence/byte size. Duplicate uploads are checked once, with at most four concurrent reads and a shared 12-second storage-read deadline. Unconfirmed storage checks refuse publication with a retryable response. Hosted links require a direct playback test; file presence does not prove decoding or viewing rights. Optional poster/subtitle file warnings do not block publication.
 - Catalog writes guard the checked upload metadata and the series episode set in their transaction. Concurrent publication/episode changes return a conflict without a success audit. Concurrent episode deletion preserves at least one episode in a published series.
+- Existing title/episode and deletion forms compare the complete saved record. Changed metadata returns a conflict instead of overwriting newer changes, including within one timestamp. Enhanced failures keep inputs. Copy edits, refresh and review before resubmitting. Older clients omitting the token have atomic preflight protection but cannot detect changes before their request opened.
 - File removal reserves a **Removal pending** state before storage cleanup. New catalog/recovery references and upload completion cannot attach or revive a reserved file. Failed cleanup remains visible with **Finish removal**; only a completed removal is audited. Legacy relative `/assets/…` links count as in use and retain draft/published access protection. Pasted upload links normalize to validated upload selections on save.
 - Title age ratings are informational; they do not implement parental controls. Source/rights notes are visible only to catalog staff.
 
@@ -79,6 +80,8 @@ Confirmed full exports also include **ready saved catalog-copy records**, includ
 
 The activity overview uses saved progress and member activity. It does not claim anonymous audience totals, a count of every video play or revenue. Clearing viewer history changes progress-based figures.
 
+Owner **Admin activity** searches action, staff email, title, filename or record ID. **Support inbox** searches subject, original message, viewer email, category or request ID alongside status. Native links retain filters. Activity reads 30 records and support 25, with complete counts, stable timestamp/ID order and clamped pages. Searches preserve records and exclude later replies; unrecorded historical actions are not reconstructed.
+
 ## Source and validation
 
 - `app/`: viewer/staff pages, protected APIs and streamed assets.
@@ -88,6 +91,8 @@ The activity overview uses saved progress and member activity. It does not claim
 - `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and saved-list pages use database pagination; Unicode search and A–Z retain a compact index to preserve their existing semantics. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
 - `lib/history.ts`, `lib/server/viewer.ts`: bounded history filters/return targets, private counts/page reads and existing recent resume positions.
 - `lib/server/publication.ts`, `media-use.ts`, `media-removal.ts`: shared media review, transaction guards, legacy reference protection and resumable cleanup.
+- lib/server/editor-version.ts: complete saved-record comparisons and atomic title/episode snapshots.
+- lib/staff-lists.ts and lib/server/staff-lists.ts: native search/filter links, safe audit details, count/page snapshots and bounded staff reads.
 - `lib/episode-admin.ts`, `lib/server/episode-admin.ts`, `lib/episode-view.ts`, `lib/server/episode-view.ts`: bounded staff/viewer queries, safe returns, season windows and selected/adjacent playback.
 - `lib/media-picker.ts`, `lib/server/media-picker.ts`, `media-details.ts`, `upload-library.ts`: bounded staff options/search, safe native choice returns, complete file references and older own upload selection.
 - `components/admin/media-picker.tsx`, `upload-panel.tsx`, `public/media-picker.js`: native form values, independent read-only search and reusable upload UI.
@@ -110,6 +115,8 @@ python scripts/verify-streaming.py
 node scripts/verify-restore.mjs
 node scripts/verify-collections.mjs
 node scripts/verify-publication.mjs
+node scripts/verify-editors.mjs
+node scripts/verify-staff-lists.mjs
 node scripts/verify-media-picker.mjs
 node scripts/verify-media-picker-client.mjs
 node scripts/verify-series.mjs
@@ -118,7 +125,7 @@ node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
 ```
 
-The latest 3 October media/series continuation passes TypeScript, the production build and **2,530 local assertions**: 762 complete built-Worker, 380 publication/media/episode, 278 media selection/usage/resume, 202 bounded-series, 461 collection/history, 149 restore, 56 media search-controller, 173 player, 32 settings/form and 37 upload checks. New exercises verify old file choices, native selection, private metadata, exact file references, older multipart resume with original-byte equality and a 200-episode series with bounded actual query results. Existing streaming/account/settings/staff/support/recovery behavior is retained. These are local Worker/controller checks, not actual browser decoding or production load measurements.
+The latest 3 October continuation passes TypeScript, the production build and **2,948 local assertions**: 762 complete built-Worker, 381 publication/media/episode, 255 stale-editor, 158 staff-list, 278 media selection/usage/resume, 202 bounded-series, 461 collection/history, 149 restore, 56 media search-controller, 173 player, 36 settings/form and 37 upload checks. New exercises cover full-record stale forms, concurrent edits/removal, same-timestamp metadata, preserved failed-save inputs and complete private staff searches/pages. Earlier exercises in this continuation cover old file choices, native selection, exact file references, real older multipart resume and a 200-episode series with bounded query results. Existing streaming/account/settings/staff/support/recovery behavior is retained. These are local Worker/controller checks, not actual browser decoding or production load measurements.
 
 The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 12 exported record tables and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
 

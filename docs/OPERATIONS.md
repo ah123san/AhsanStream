@@ -74,6 +74,10 @@ Launch & handover reports actual stored catalog, media, recorded accounts and sa
 
 ## Publication and media removal
 
+Existing title/episode editors and removal confirmations compare the complete saved row. If staff change the record after the page opens, save/removal returns a conflict and logs no successful mutation. Enhanced errors keep inputs. Copy your edits, refresh, review the latest saved version and apply the intended changes; repeatedly resubmitting the same stale form cannot resolve it. Native errors explain recovery and allow browser Back; episode errors retain the safe season/page link.
+
+These comparisons do not grant access or lock other staff out. Unchanged saved metadata can retain the same token. Every mutation also guards its just-read row in the transaction. Older API clients omitting the token remain compatible but cannot detect earlier changes. A title token covers its own row; publishing separately guards the complete episode source set. This is not whole-series/database versioning.
+
 Open a title’s **Review before publishing** action. Movie video, poster and optional subtitles are shown separately; series episodes have season filters and 25 rows per page with **Edit episode** and **Preview episode** links. The summary counts missing/incomplete video records across all seasons; storage results apply to the displayed media, so review other pages too. Source/permissions notes stay private.
 
 Saving a published title checks every movie/episode video. Completed uploads must have the correct type and be present in R2 with their recorded byte size. Shared uploads are checked once. Up to four object reads run concurrently and share a 12-second storage-read deadline, separate from database work. An unavailable check returns a retryable failure, without publishing. Hosted HTTPS MP4/HLS and packaged-media links still need a direct playback test. Optional poster/subtitle storage warnings do not block publication. These checks do not establish codec compatibility, external URL health or viewing rights.
@@ -96,6 +100,15 @@ Without JavaScript, choose **Browse all uploads** under the selector. Save other
 Use **Details & usage** beside a media file to see its saved metadata and all linked titles/episodes, 25 records per page. Legacy relative upload links are included. Open the corresponding editor to change a reference. Shared files cannot be removed until every reference is cleared. Metadata is not a storage-presence, codec or rights verification; use Review before publishing and actual playback tests.
 
 For an older incomplete upload, find it in Media library, choose **Resume** or open Details & usage → Resume upload. This adds only that selected own session to the latest-50 list and presets its type and accepted extension. Select the original file again and start; the existing saved hashes verify confirmed parts. Upload completion and part writes remain restricted to the original uploader, including when the current person has the Owner role. Finished sessions and pending removals cannot resume.
+
+
+## Finding staff actions and support requests
+
+Only the Owner can open **Admin activity**. Search by action, staff email, a recorded title/filename/account email or target ID. It shows recorded successful staff actions, not every viewer action or events never recorded. It keeps 30 rows per page and complete matching counts. Refresh keeps the search/page. Invalid historical details fall back safely without rewriting the audit.
+
+Owner, Admin and Support can open **Support inbox**. Search subject, the original request message, viewer email, category or request ID alongside Open/In progress/Resolved. Later conversation replies are not searched. The list keeps 25 rows per page, complete counts and search/status on Previous/Next. Open the existing conversation to reply/update status; its Back link returns to the base inbox. Clear filters resets the view.
+
+Both searches use literal substrings: percent/underscore are ordinary characters. ASCII case matching follows SQLite lower(); there is no fuzzy ranking or full Unicode case folding. Timestamp/ID ordering keeps same-time records distinct. Oversized/emptied pages clamp to the final matching page; no matches show Page 1 / 1. Count/page rows share one database batch. Searching never rewrites requests, replies, audits, permissions or catalog.
 
 ## Bounded viewer series reads
 

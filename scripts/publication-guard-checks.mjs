@@ -29,7 +29,7 @@ export async function publicationGuardChecks({db,storage,user,videoBytes}) {
   }
   return vm.runInContext(`({${exports.join(',')}})`,context);
  }
- const publication=await load(['lib/server/publication.ts'],['reviewSources','requirePublishedVideos','publicationAudit']);
+ const publication=await load(['lib/server/editor-version.ts','lib/server/publication.ts'],['reviewSources','requirePublishedVideos','publicationAudit']);
  const removal=await load(['lib/server/media-use.ts','lib/server/media-removal.ts'],['removeUnusedMedia']);
  const recovery=await load(['lib/server/recovery.ts'],['stageRecovery','applyRecovery']);
  async function asset(status='ready',uploadId=null){

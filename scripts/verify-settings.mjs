@@ -62,6 +62,14 @@ check(c.root.dataset.theme==='light'&&c.f.feedback.dataset.state==='success','Re
 const d=setup();d.replies.push(options=>new Promise((_resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})))}));const blocked=d.submit();d.timer(20000);await blocked;
 check(d.f.feedback.dataset.state==='error'&&d.f.feedback.textContent.includes('confirmation did not arrive')&&!d.f.button.disabled&&!d.f.attributes['aria-busy'],'Timeout reports unconfirmed status and restores controls');
 check(d.root.dataset.theme==='dark'&&d.timers.size===0,'Timeout does not apply unconfirmed settings or leave timers running');
+const staleEditor=setup({href:'https://app.test/admin/title-1'});staleEditor.f.action='https://app.test/api/admin/catalog';staleEditor.f.field.name='title';staleEditor.f.field.value='My unsaved title';
+const savedVersion={name:'editor_version',value:'a'.repeat(64),disabled:false};staleEditor.f.controls.push(savedVersion);
+const conflictMessage='This record changed since you opened it. Your changes were not saved. Keep a copy of your edits, then refresh and review the latest version.';
+staleEditor.reply({error:conflictMessage},false);await staleEditor.submit();
+check(staleEditor.f.feedback.dataset.state==='error'&&staleEditor.f.feedback.focused&&staleEditor.f.feedback.textContent===conflictMessage,'Catalog conflicts show and focus the complete recovery message');
+check(staleEditor.f.field.value==='My unsaved title'&&savedVersion.value==='a'.repeat(64),'A rejected catalog save retains edits and the original comparison token');
+check(staleEditor.navigation.length===0&&staleEditor.reloads===0&&staleEditor.requests.length===1,'A catalog conflict cannot reload, navigate or silently retry the stale form');
+check(!staleEditor.f.button.disabled&&!staleEditor.f.field.disabled&&!savedVersion.disabled&&!staleEditor.f.dataset.saving&&staleEditor.timers.size===0,'A catalog conflict restores controls and clears busy timers');
 const e=setup();e.reply({saved:true,section:'display',preferences:{...display,language:'ur-Latn'}});await e.submit();
 check(e.root.lang==='ur-Latn'&&e.reloads===1&&e.navigation.length===0,'Language change triggers one automatic refresh for translated server text');
 const f=setup({lang:'ur-Latn'});f.reply({saved:true,section:'display',preferences:{...display,language:'ur-Latn'}});await f.submit();

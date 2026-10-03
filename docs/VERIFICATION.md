@@ -241,3 +241,30 @@ Initial tests reproduced two new implementation errors before publication: page-
 The new local ordered-media query plan uses `idx_assets_status_kind_created` without a temporary order sort. This verifies index use in that query, not production response speed, concurrency, delivery capacity or cost. Filename search still uses literal SQLite substring semantics; there is no fuzzy ranking or global full-text service.
 
 Actual browser layout, keyboard/announcement behavior, Android/iPhone/tablet/desktop decoding, hosted sign-in, load/delivery costs and restoration of the owner's real dataset on separate hosting remain outstanding. The Site audience, authentication, payment behavior and existing data scope remain preserved. Earlier development-reload timeouts are not claimed resolved by these immutable-Worker passes.
+
+## Stale editors and searchable staff queues, 3 October 2026 (UTC)
+
+Continued from published version 23 source 00abf4410cf5480fef268043067f0915fac0cea2. Complete title/episode comparisons, atomic snapshots and private staff search/clamping preserve release 23's media/series code, seven migrations, pinned dependencies, Site identity and audience.
+
+| Check | Latest result | Scope |
+| --- | --- | --- |
+| TypeScript and production build | Passed | Final application inputs |
+| Complete built-Worker suite | 762 | Final staff-page build; streaming, accounts, staff/support, media, backups and recovery |
+| Stale editors | 255 | Rendered tokens, fresh/stale/native forms, same-timestamp metadata, atomic faults and four rounds of different concurrent edits/removal |
+| Staff lists | 158 | 125 same-time requests, 105 same-time audits, complete/clamped pages, literal/Unicode search, combined status filters, old invalid details, actual read bounds and privacy |
+| Publication/media/episode | 381 | Existing complete guarded publication/deletion/storage/race exercise on final build |
+| Isolated restore | 149 | Final build; seven migrations, 12 exported tables, five separate objects and restored staff/account/support flows |
+| Media / series / collections | 278 / 202 / 461 | Passing exercises from this continuation; these application inputs are unchanged by this slice |
+| Media / player / settings-form / upload controllers | 56 / 173 / 36 / 37 | Current controllers; four new assertions cover rejected catalog inputs/feedback/recovery |
+
+The latest passing run of each suite totals **2,948 assertions**. Allowed race outcomes can vary publication/editor assertion counts. Repeated runs and failed test-authoring attempts are not added. All owned runtimes and synthetic stores were disposed. No live Site received simulated identities or fixture records.
+
+Editor tests read comparison tokens from rendered forms. A second staff save, same-timestamp private metadata change, foreign token or malformed token cannot overwrite the newer record. Rejected forms preserve all compared catalog/media/member/profile/settings/list/history/support/backup/recovery/audit rows. Fresh saves still work. Native episode conflicts retain the canonical season/page return link. Enhanced errors retain edits/token, focus recovery copy, restore controls/timers and avoid automatic reload/navigation/retry.
+
+The actual server guard is exercised against local D1 after each title metadata field and each editable episode field changes between preflight and batch. Both mutation and success audit are skipped. Different same-version concurrent payloads produce one complete winner. Losing deletion preserves viewer data; successful deletion clears it. Fresh series removal cascades episodes, clears lists/history and preserves original uploaded bytes.
+
+An initial full run found a deletion-response defect: D1 changes included cascading episodes, so an exactly-one-row check returned conflict after successful removal. A positive deletion-count check fixes it; final full/editor exercises pass. Test-authoring corrections removed a nonexistent separate preferences table (preferences are in profiles), accepted the existing private/no-store response header and compared canonical first-page return URLs. Validation was not weakened.
+
+Staff reads use one count/page batch and return at most 30 audit or 25 ticket payloads. Tests cover boundaries, same-time ID ordering, oversized/nonfinite/repeated parameters, empty/no-match states, literal percent/underscore, Urdu substrings, ASCII case matching, message/email/category/ID search, native URLs, old invalid/null/scalar JSON and escaped text. Owner-only audits and active Owner/Admin/Support inbox access remain; Viewer/Editor/suspended/anonymous callers cannot read private rows. Search preserves saved records/replies.
+
+Comparison tokens are not authentication or one-use locks. Older clients omitting them receive atomic just-read protection but cannot detect earlier edits. A title token covers its own row; existing publication source-set guards remain. Staff searches cover original requests and selected audit labels, not later replies, fuzzy ranking or full Unicode case folding. Actual browser layout/keyboard/announcements, real codecs/devices, hosted sign-in, production delivery/cost/load and owner-data recovery remain launch evidence.
