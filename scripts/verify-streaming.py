@@ -667,7 +667,13 @@ try:
  headers,copy_bytes=expect(request('/api/admin/backups?id='+copy_id,user=OWNER),200)
  copied=json.loads(copy_bytes)
  assert copied['scope']=='catalog' and copied['mediaIncluded'] is False and 'members' not in copied['tables'] and 'profiles' not in copied['tables'];checks+=1
+ assert copied['savedCatalogCopiesIncluded'] is False and 'catalog_backups' not in copied['tables'];checks+=1
  assert copy_title in [t['id'] for t in copied['tables']['titles']] and 'attachment' in headers['Content-Disposition'] and 'no-store' in headers['Cache-Control'];checks+=1
+ _,full_copy_bytes=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);full_copy=json.loads(full_copy_bytes)
+ saved_copy=next(record for record in full_copy['tables']['catalog_backups'] if record['id']==copy_id)
+ assert saved_copy['status']=='ready' and saved_copy['owner_id']==OWNER['oai-authenticated-user-id'] and saved_copy['size']==len(copy_bytes) and saved_copy['sha256']==hashlib.sha256(copy_bytes).hexdigest();checks+=1
+ assert full_copy['savedCatalogCopiesIncluded'] is True and full_copy['incompleteCatalogCopiesIncluded'] is False and full_copy['temporaryRecoveryPreviewsIncluded'] is False and full_copy['mediaIncluded'] is False;checks+=1
+ assert 'catalog_recoveries' not in full_copy['tables'] and all('upload_id' not in record and 'parts' not in record for record in full_copy['tables']['assets']);checks+=1
  expect(request('/api/admin/backups?id='+copy_id,user=VIEWER),403)
  expect(form('/api/admin/backups',{'action':'create','request_id':copy_id}),200)
  headers,_=expect(form('/api/admin/backups',{'action':'create','request_id':copy_id},native=True),303);assert headers['Location']=='/admin/backups?notice=saved';checks+=1

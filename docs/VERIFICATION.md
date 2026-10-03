@@ -66,17 +66,42 @@ An initial automatic-import-discovery attempt exited at startup with `ERR_MODULE
 
 The immutable default run establishes a complete current local pass. It does **not** explain every historical development-server timeout or prove that reloads caused them. The underlying intermittent cause remains open; no production browser trace or production incident is claimed.
 
+## 3 October — Saved-copy metadata and isolated record/media restoration
+
+This continuation opened source `69b35bf21abcd5760cfdfa8dbaedeb65bb5eca20`. The new restore regression reproduced an omission in its full account export: a saved catalog copy existed and downloaded correctly, but its metadata was absent from the exported records. Full exports now add ready `catalog_backups` records and explicit inclusion/exclusion flags; interrupted copies and temporary recovery-preview payload/tokens remain excluded. Catalog exports keep their existing privacy scope. The Owner backup screen explains separate saved-copy downloads. Format version 1, immutable migrations, authentication and production storage are preserved.
+
+The new `node scripts/verify-restore.mjs` exercise creates two fresh temporary D1/R2 stores, independent of `.wrangler/state`, and applies the six immutable migrations from the journal to each. Actual local APIs create six simulated accounts with Owner/member/editor/support/suspended cases, profiles/preferences, three titles, one episode, list/progress data, support/replies, a website announcement, four ready media assets, an incomplete upload, a ready saved catalog copy and a temporary recovery preview. An additional pending-copy fixture checks export filtering.
+
+The Owner's full export supplies 12 record tables. Owner downloads supply four media objects and the saved-copy JSON separately. The fixture importer validates destination emptiness, known schema columns and staged object hashes/sizes before one transactional database import. It compares every exported row, checks foreign keys and verifies restored objects by SHA-256. Restored HTTP flows check published/draft access, MP4 byte ranges, captions, movie/episode resume, display/playback settings, profiles, list isolation, Owner/editor/support permissions, same-email identity-clone rejection, suspension, support privacy/replies, announcements, audit history and saved-copy download/recovery preview. Destination activity is checked against unchanged source record counts.
+
+| Check | Result | Scope |
+| --- | --- | --- |
+| Saved-copy inclusion regression on opening source | Failed: saved catalog-copy metadata was absent | Built local API export after creating/downloading a saved copy |
+| TypeScript and production build | Passed | Current backup API and Owner screen |
+| Full default integration suite | 699 checks passed | Current built Worker, local D1/R2/assets, no restart retries |
+| Isolated restore exercise | 149 checks passed | 12 exported tables, 3 titles, 1 episode, 5 separate R2 objects |
+| Missing object / same-size corrupt object | Rejected before record import | Fresh destination stayed empty |
+| Broken foreign-key reference | Rejected with transaction rollback | No restored rows remained |
+| Unknown column / non-empty destination | Rejected | Existing destination rows were not overwritten |
+
+The restore exercise disposes both runtimes, checks disposal outcomes and removes its temporary state before printing PASS. The shared immutable runtime setup moved into `scripts/verification-runtime.mjs`; the default streaming launcher retains its loopback port, local state and shutdown behavior. No live requests, production fixtures, source database overwrite, provider-level recovery or account remapping occurred.
+
+The exercise's importer accepts only its in-memory fixture export and newly created runtime. It is not a production full-account import feature. Browser codec/device checks, restoration of the owner's actual data on separate hosting, native authentication/account mappings and provider rollback remain outstanding. Unchanged client-controller checks from the earlier continuation are reused.
+
 ## Running the checks
 
 Build the current source and apply only outstanding immutable local migrations as described in the README, then run:
 
 ```bash
 python scripts/verify-streaming.py
+node scripts/verify-restore.mjs
 ```
 
 Each invocation chooses an available loopback port and launches the immutable built Worker, without a development auto-reload layer. Verification subprocesses omit inherited HTTP/HTTPS/all-proxy variables; the parent environment and deployed Site are untouched. Startup checks use short requests, check the child process and stop waiting after about 30 seconds. Failures retain their exception and report the method/path, elapsed time and completed checks. Startup failure skips fixture mutations. HTTP cleanup has a 30-second budget, after which the owned Worker is stopped and local fixture-record cleanup runs.
 
 The runner still reuses `.wrangler/state` and fixed test identities. Run it sequentially with disposable local test state, separate from valuable preview data. Cleanup is best effort after a failure or interruption; check local fixture state before rerunning. No live Site requests or simulated production sign-ins are part of this verification.
+
+The separate restore script initializes its own two temporary stores and requires no manual migration replay. It accepts no arguments. Its synthetic records/media are discarded after the exercise; source files and the existing local/production databases are preserved.
 
 ## Remaining launch evidence
 
