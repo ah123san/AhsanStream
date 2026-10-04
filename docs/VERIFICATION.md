@@ -1,4 +1,113 @@
-# Verification record — 2–3 October 2026
+# Verification record — 2–4 October 2026
+
+## 4 October — Security, support writes and bounded exports
+
+Opened published version 25 at 9a3a7403d260c3c98c8ba814e048193922d0dbf0.
+The opening support route reproduced a race: two reads of a 99-message thread
+could save 101 replies. The actual new helper is exercised with controlled
+overlaps, identical retries, mixed viewer/staff sends, stale state and injected
+update failures. Rejected sends preserve status/messages/audits. Concurrent
+identical new-request retries consume one daily slot.
+
+| Suite | Latest successful assertions | Scope |
+| --- | ---: | --- |
+| verify-streaming.py | 763 | Complete built-Worker integration and owner security-maintenance guide |
+| verify-publication.mjs | 381 | Publication/media guards, storage failures and bounded reads |
+| verify-editors.mjs | 255 | Stale metadata, concurrent edits/removal and failure preservation |
+| verify-staff-lists.mjs | 158 | Complete staff search/pages, order, permissions and preservation |
+| verify-support-threads.mjs | 150 | Complete reply windows, current history and private scope |
+| verify-media-picker.mjs | 278 | Media choice/search/usage and older own upload resume |
+| verify-series.mjs | 202 | Bounded 200-episode fixtures, selected/adjacent playback and access |
+| verify-collections.mjs | 461 | Catalog/list/history pages, filters, counts and user isolation |
+| verify-restore.mjs | 149 | Twelve fixture tables and five objects restored into fresh storage |
+| verify-media-picker-client.mjs | 56 | Mocked search/pick races, timeout/error and form preservation |
+| verify-player.mjs | 173 | Mocked playback/HLS lifecycle, progress queues and recovery |
+| verify-settings.mjs | 52 | Mocked repeat saves, support sends/retries and pending/error feedback |
+| verify-uploads.mjs | 37 | Mocked resume/hash checks, pause, offline recovery and retries |
+| verify-support-writes.mjs | 139 | Actual write races, retries, quotas, rollback, full controls and Help |
+| verify-request-security.mjs | 349 | Body bounds, role/origin checks, media caching and source-path denials |
+| verify-account-export.mjs | 49 | Complete own records, oversize admission and suspended-account privacy |
+| verify-backup-export.mjs | 70 | Schema/format, credential exclusion, preflight and native errors |
+| verify-media-concurrency.mjs | 1,154 | Concurrent ranges, identity/cache policy, own saves and exports |
+| **Total** | **4,876** | Latest successful inputs; repeated runs are not added |
+
+TypeScript, the Sites production build, helper ESLint and Git whitespace checks
+pass. A limited credential-pattern scan found no source matches; it is not an
+exhaustive secret audit. Schema, hosting identity and migration files have no
+diff. Targeted dependency installation/builds pass, and the Drizzle generator
+reports no schema change.
+
+Complete-tree audit reports 53 opening finding entries and one after patches.
+Production dependency selection reports zero. The remaining high braces
+build/lint advisory has no listed patch and stays recorded in SECURITY.md.
+Development dependencies can contribute to the Worker, so production-only
+audit does not replace the full-tree review or certify runtime security.
+
+### Request/export exercises
+
+Tests consume exact-limit and chunked/under-declared bodies, malformed UTF-8,
+JSON/multipart, wrong media types, excessive fields and unexpected files.
+Sixteen actual write paths retain legitimate forms and reject unauthorized
+metadata before parsing. Preview/download checks include HEAD, ranges, invalid
+ranges and ETags; ordinary published caching remains. Eleven named source/
+development paths and four emitted server-only authentication/request/support/
+backup chunks return 404 without private source values. Native hosted
+dispatch is not exercised by these fixtures.
+
+Account export covers normal/unavailable saved items, own conversations with
+staff replies, over 10,000 records in another account, a normal full thread and
+oversized legacy replies. Actual helper tracing verifies that oversized budgets
+return one metadata row and no record payloads. Native 413 errors explain support
+and return to Settings. Refusal never removes or truncates saved data.
+
+Owner backup checks the complete schema/twelve full datasets, existing scopes,
+ready-only media/copies and credential exclusion. A 2,501-title fixture fits
+ordinary export but fails the smaller stored-copy budget before a slot/audit.
+Full-byte refusal with 8,000 requests and 5,000 individually bounded 2,000-character
+replies returns twelve size rows and zero data rows. More than 10,000 private
+settings similarly refuses full export while catalog scope remains available.
+The restore exercise verifies the existing format and account/media mappings.
+
+The first backup preflight exceeded a local D1 compound-SELECT limit. The final
+VALUES/scalar formulation passes actual full exports/restoration and uses at most
+twenty JSON arguments, within D1's documented 32-argument limit. It was corrected
+before publication. A collection test initially expected the old script cache
+URL; that expectation was updated while its removal/pending assertions remained.
+
+### Bounded mixed-identity media bursts
+
+The new burst script accepts no target URL, count or existing state. It creates
+one fresh local Worker/D1/R2, published/private videos, eight viewers and separate
+owner/editor/support/suspended identities. Three waves per concurrency run exact
+4 KiB ranges alongside eight progress saves, eight profile saves and eight own
+exports per wave. Authorized bodies match exact stored bytes; denied requests
+contain no media range. Responses retain the correct cache/attachment policy,
+and each export contains its trusted viewer's confirmed own profile/progress.
+Final catalog/media metadata is unchanged.
+
+| Media concurrency per wave | Media requests across three waves | Observed p50 | Observed p95 |
+| --- | ---: | ---: | ---: |
+| 1 | 3 | 9.0 ms | 16.4 ms |
+| 4 | 12 | 44.7 ms | 58.3 ms |
+| 8 | 24 | 60.7 ms | 73.0 ms |
+| 16 | 48 | 61.6 ms | 93.4 ms |
+
+These observations came from this workspace alongside other isolated tests and
+include denials/small ranges. They vary with host load. They are not sustained
+streaming, full-video decoding, production capacity/speed, hosted authentication
+or delivery-cost measurements. The first test wrongly required Content-Length
+on a streaming GET; the final check accepts chunked transport while retaining
+exact byte equality and rejecting a misleading supplied length. A malformed SQL
+genre fixture was corrected to the application's JSON-array format before the
+successful progress exercise. No application change or timeout retry concealed
+either test error.
+
+All new fixtures are disposed/removed locally. No simulated identity, customer
+backup or fixture is sent to the live Site. Supported browser QA is unavailable;
+real mobile/tablet/desktop decoding/layout/accessibility, native sign-in,
+actual-data cross-host recovery and production load/cost remain launch work.
+
+## Historical evidence — 2–3 October
 
 The 2 October continuation checked the cinema-design application runtime from source `c8139d8fc70fbd7ab4a79d37b8fd0c8674f9027a`; its changes were limited to the local integration-test runner and documentation. The first 3 October continuation opened source `7cf64735ef7ae56f804c98d548fa5727f86ded53` and improved the player. The next continuation opened player release `e4997e6fcfd2a8bc8370384673535402ec09aeb2` and updates account-status routing and local verification as recorded below. Movies, database migrations, trusted authentication, role assignment and production network configuration are preserved.
 

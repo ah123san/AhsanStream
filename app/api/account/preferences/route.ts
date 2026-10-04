@@ -1,3 +1,4 @@
+import { readForm } from '@/lib/server/request-body';
 import { userRequest,HttpError,textValue,responseError } from '@/lib/server/authorization';
 import { database,now } from '@/lib/server/storage';
 import { getAccount } from '@/lib/server/account';
@@ -5,7 +6,7 @@ import { formSuccess,formError } from '@/lib/server/forms';
 import { speeds } from '@/lib/preferences';
 export async function GET(request:Request){try{const user=await userRequest(request);return Response.json({preferences:(await getAccount(user)).preferences},{headers:{'Cache-Control':'no-store'}})}catch(e){return responseError(e)}}
 export async function POST(request:Request){try{
- const user=await userRequest(request),form=await request.formData(),section=textValue(form,'section');let patch:Record<string,unknown>={};
+ const user=await userRequest(request),form=await readForm(request),section=textValue(form,'section');let patch:Record<string,unknown>={};
  const choice=(key:string,options:readonly string[])=>{const v=textValue(form,key);if(!options.includes(v))throw new HttpError(`Choose a valid ${key.replaceAll('_',' ')}.`);return v;};
  const flag=(key:string)=>form.get(key)==='yes';
  if(section==='display')patch={language:choice('language',['en','ur-Latn']),theme:choice('theme',['dark','light','system']),textSize:choice('textSize',['standard','large']),contrast:choice('contrast',['standard','high']),cardSize:choice('cardSize',['comfortable','compact']),reduceMotion:flag('reduceMotion')};

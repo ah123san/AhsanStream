@@ -1,3 +1,4 @@
+import { readForm } from '@/lib/server/request-body';
 import { adminRequest,HttpError,textValue } from '@/lib/server/authorization';
 import { database,now } from '@/lib/server/storage';
 import { getTitleRow,getEpisodeRows } from '@/lib/server/catalog';
@@ -6,7 +7,7 @@ import { requireEditorVersion } from '@/lib/server/editor-version';
 import { required,integerValue,mediaValues } from '@/lib/server/validation';
 import { requirePublishedVideos,requireMediaRecords,combineReviews,episodeSource,publicationAudit,type SourceReview } from '@/lib/server/publication';
 export async function POST(request:Request){try{
- const user=await adminRequest(request),form=await request.formData(),id=textValue(form,'id',80),action=textValue(form,'action');
+ const user=await adminRequest(request),form=await readForm(request),id=textValue(form,'id',80),action=textValue(form,'action');
  const existing=id?await getTitleRow(id):null;if(id&&!existing)throw new HttpError('Title not found.',404);if(existing)await requireEditorVersion(form,existing,'titles');
  if(action==='delete'){
   if(!existing||form.get('confirm')!=='yes')throw new HttpError('Confirm that you want to delete this title.');

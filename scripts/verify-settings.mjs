@@ -80,4 +80,22 @@ const h=setup();h.reply({redirect:'/profile?notice=saved'});await h.submit();che
 const i=setup();i.reply({redirect:'https://outside.example/'});await i.submit();check(i.navigation.length===0&&i.f.feedback.dataset.state==='error','Saved-form redirects cannot leave the Site');
 const remove=setup({href:'https://app.test/profile/history?filter=finished&page=2'});remove.f.dataset.formOperation='remove-history';let finishRemoval;remove.replies.push(()=>new Promise(resolve=>{finishRemoval=resolve}));const removing=remove.submit();check(remove.f.button.textContent==='Removing…'&&remove.f.feedback.textContent.includes('history entry'),'History removal gives action-specific feedback');remove.timer(4000);check(remove.f.feedback.textContent.includes('Still removing'),'Slow history removal has useful continuing feedback');finishRemoval({ok:true,headers:{get:()=> 'application/json'},json:async()=>({redirect:'/profile/history?filter=finished&page=2&notice=removed'})});await removing;check(remove.navigation[0]==='https://app.test/profile/history?filter=finished&page=2&notice=removed','Confirmed removal navigates to its filtered page');
 const removalTimeout=setup({lang:'ur-Latn'});removalTimeout.f.dataset.formOperation='remove-history';removalTimeout.replies.push(options=>new Promise((_resolve,reject)=>{options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})))}));const removingSlowly=removalTimeout.submit();check(removalTimeout.f.feedback.textContent.includes('history entry hatayi'),'Roman Urdu removal feedback describes the action');removalTimeout.timer(20000);await removingSlowly;check(removalTimeout.f.feedback.textContent.includes('Entry hatne ki confirmation')&&!removalTimeout.f.button.disabled,'Removal timeout is distinguished from a settings save and allows retry');
-console.log(`PASS: ${checks} settings/form checks (repeat saves, live display, pending/error/timeout recovery, history removal, language and redirects).`);
+
+for(const language of ['en','ur-Latn']){
+ const support=setup({href:'https://app.test/support/ticket-1',lang:language});support.f.dataset.formOperation='send-support';support.f.action='https://app.test/api/support';support.f.field.name='message';support.f.field.value='My unsent private reply';
+ const requestId=new support.f.field.constructor('request_id','abc00000-0000-4000-8000-000000000001');support.f.controls.push(requestId);
+ support.replies.push(options=>new Promise((_resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})))));
+ const pending=support.submit();
+ check(support.f.button.textContent===(language==='en'?'Sending…':'Bheja ja raha hai…'),'Support send uses action-specific pending feedback.');
+ check(support.f.feedback.textContent===(language==='en'?'Sending your message…':'Aap ka paigham bheja ja raha hai…'),'Support feedback follows the current language.');
+ support.timer(4000);check(support.f.feedback.textContent===(language==='en'?'Still sending. Please wait…':'Paigham bheja ja raha hai. Thora intezar karein…'),'Slow support sends retain continuing feedback.');
+ support.timer(20000);await pending;
+ check(support.f.feedback.textContent.includes(language==='en'?'Check the conversation before retrying':'conversation check karein'),'An unconfirmed send asks the viewer to check the conversation.');
+ check(requestId.value==='abc00000-0000-4000-8000-000000000001'&&support.f.field.value==='My unsent private reply'&&!requestId.disabled&&!support.f.field.disabled,'Timeout retains the reply, retry ID and usable controls.');
+ check(support.requests[0].options.body.values.request_id===requestId.value&&support.navigation.length===0&&support.reloads===0,'A timeout sends the stable ID and does not silently navigate/reload.');
+ support.reply({redirect:'/support/ticket-1?notice=sent'});await support.submit();
+ check(support.requests[1].options.body.values.request_id===requestId.value,'Explicit retry retains the original server retry identifier.');
+ check(support.navigation[0]==='https://app.test/support/ticket-1?notice=sent'&&support.timers.size===0,'A confirmed retry opens the saved conversation and clears timers.');
+}
+
+console.log('PASS: '+checks+' settings/form checks (repeat saves, display, privacy, conflicts, support sending/retry, language and redirects).');

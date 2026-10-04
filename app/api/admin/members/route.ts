@@ -1,9 +1,10 @@
+import { readForm } from '@/lib/server/request-body';
 import { adminRequest,HttpError,textValue } from '@/lib/server/authorization';
 import { roles,type MemberRow } from '@/lib/server/access';
 import { database,row,now } from '@/lib/server/storage';
 import { formSuccess,formError } from '@/lib/server/forms';
 export async function POST(request:Request){try{
- const actor=await adminRequest(request,'owner'),form=await request.formData(),id=textValue(form,'user_id',200),expectedEmail=textValue(form,'email',320).toLowerCase(),action=textValue(form,'action');
+ const actor=await adminRequest(request,'owner'),form=await readForm(request),id=textValue(form,'user_id',200),expectedEmail=textValue(form,'email',320).toLowerCase(),action=textValue(form,'action');
  if(form.get('confirm')!=='yes')throw new HttpError('Confirm the account and requested change.');
  const target=await row<MemberRow>('SELECT * FROM members WHERE user_id=?',id),owner=await row<{value:string}>("SELECT value FROM settings WHERE key='owner_user_id'");
  if(!target||target.email!==expectedEmail)throw new HttpError('The verified account changed or was not found. Refresh and choose it again.',409);

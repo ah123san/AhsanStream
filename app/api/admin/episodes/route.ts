@@ -1,3 +1,4 @@
+import { readForm } from '@/lib/server/request-body';
 import { adminRequest,HttpError,textValue } from '@/lib/server/authorization';
 import { database,now,row } from '@/lib/server/storage';
 import { getTitleRow,getEpisodeRows,type EpisodeRow } from '@/lib/server/catalog';
@@ -7,7 +8,7 @@ import { required,integerValue,mediaValues } from '@/lib/server/validation';
 import { requirePublishedVideos,requireMediaRecords,combineReviews,publicationAudit } from '@/lib/server/publication';
 import { episodeAdminReturnPath } from '@/lib/episode-admin';
 export async function POST(request:Request){let returnPath:string|undefined;try{
- const user=await adminRequest(request),form=await request.formData(),titleId=required(form,'title_id',80),id=textValue(form,'id',80),action=textValue(form,'action'),title=await getTitleRow(titleId);
+ const user=await adminRequest(request),form=await readForm(request),titleId=required(form,'title_id',80),id=textValue(form,'id',80),action=textValue(form,'action'),title=await getTitleRow(titleId);
  returnPath=episodeAdminReturnPath(form.get('return_to'),titleId);
  const destination=(notice:string)=>`${returnPath}${returnPath?.includes('?')?'&':'?'}notice=${notice}#episode-list`;
  if(!title||title.type!=='series')throw new HttpError('Series not found.',404);

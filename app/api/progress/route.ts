@@ -1,9 +1,10 @@
+import { readJson } from '@/lib/server/request-body';
 import { userRequest,HttpError,responseError } from '@/lib/server/authorization';
 import { database,now } from '@/lib/server/storage';
 import { getPreferences } from '@/lib/server/account';
 import { getTitleSummary,titleEpisode } from '@/lib/server/catalog';
 export async function POST(request:Request){try{
- const user=await userRequest(request),data=await request.json() as {titleId?:string;episodeId?:string;position?:number;duration?:number};
+ const user=await userRequest(request),data=await readJson(request) as {titleId?:string;episodeId?:string;position?:number;duration?:number};
  const titleId=String(data.titleId||''),episodeId=String(data.episodeId||''),film=await getTitleSummary(titleId);
  if(!film)throw new HttpError('Title not available.',404);
  if(film.type==='series'&&!await titleEpisode(film,episodeId)||film.type==='movie'&&episodeId)throw new HttpError('Episode not available.',404);

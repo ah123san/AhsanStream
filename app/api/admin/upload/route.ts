@@ -1,3 +1,4 @@
+import { readJson } from '@/lib/server/request-body';
 import { adminRequest, HttpError, responseError } from '@/lib/server/authorization';
 import { database, bucket, row, rows, now } from '@/lib/server/storage';
 import { CHUNK_SIZE, validateUpload, readLimited, checkSignature, AssetRow } from '@/lib/server/upload';
@@ -9,7 +10,7 @@ export async function GET(request:Request){try{
  const files=await rows<AssetRow>('SELECT * FROM assets WHERE owner_id=? ORDER BY created_at DESC LIMIT 100',user.userId);return Response.json({files:files.map(({id,name,kind,size,status})=>({id,name,kind,size,status,url:`/assets/${id}`}))},{headers:{'Cache-Control':'no-store'}});
 }catch(e){return responseError(e)}}
 export async function POST(request:Request){try{
- const user=await adminRequest(request);const payload=await request.json() as Record<string,unknown>;const action=payload.action;
+ const user=await adminRequest(request);const payload=await readJson(request) as Record<string,unknown>;const action=payload.action;
  if(action==='start'){
   const name=String(payload.name||'').slice(0,180),kind=String(payload.kind||''),size=Number(payload.size),type=validateUpload(name,kind,size,String(payload.contentType||''));
   const id=crypto.randomUUID(),key=`${kind}/${id}`;const multi=await bucket().createMultipartUpload(key,{httpMetadata:{contentType:type}});

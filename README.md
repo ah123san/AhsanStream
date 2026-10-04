@@ -66,11 +66,11 @@ Watch history has 24 entries per page and **All / In progress / Finished** filte
 
 Progress saves keep one request in flight and retain the latest captured Pause/End/departure position instead of dropping it. A 12-second timeout releases the lock; later watching can retry. A server history-disabled reply discards queued data. Requests use keepalive, but saving after browser termination or network loss cannot be guaranteed. This client queue does not add global ordering across separate devices or playback pages.
 
-Support provides private conversations, staff replies and open/in-progress/resolved states. New requests are limited to five per account per UTC day, including after profile deletion. Conversations have a reply limit. Privacy and service-information pages describe the implemented behavior; they are not a claim of independent legal certification.
+Support provides private conversations, staff replies and open/in-progress/resolved states. New requests are limited to five per account per UTC day, including after profile deletion. Conversations retain up to 100 replies with complete 25-reply pages and a clear new-request link at the limit. Current forms use retry IDs; identical sends do not append a second message or overwrite later status changes. Staff forms reject stale conversation state. Saved/sent confirmations and English/Roman Urdu guidance remain accessible through native/enhanced flows. Privacy and service-information pages describe implemented behavior; they are not independent legal certification.
 
 ## Operations and handover
 
-See [docs/OPERATIONS.md](docs/OPERATIONS.md) and [docs/HANDOVER.md](docs/HANDOVER.md).
+See [docs/OPERATIONS.md](docs/OPERATIONS.md), [docs/HANDOVER.md](docs/HANDOVER.md) and [docs/SECURITY.md](docs/SECURITY.md).
 
 The Owner can inspect current inventory and remaining launch/buyer work in Launch & handover, and download a private operational review without account identities or file contents. Profiles display the verified Account ID and current role/status. Permission changes reject stale forms and commit their audit and mutation together; unchanged selections do not invent another change. The owner can export catalog records or a confirmed full account backup. Exports include only ready-media metadata, not file bytes or incomplete-upload credentials. Each table is limited to 10,000 records and the export to 25 MiB; larger exports fail explicitly rather than silently truncate.
 
@@ -89,6 +89,8 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `app/`: viewer/staff pages, protected APIs and streamed assets.
 - `components/`: server-rendered product UI.
 - `lib/server/`: authorization, storage, validation, catalog, support and audit helpers.
+- `lib/server/request-body.ts`, `support-writes.ts`: streamed metadata/form limits and atomic support retry/state guards after server authorization.
+- `lib/server/account-export.ts`, `backup-export.ts`: transaction-scoped complete record exports with size/count admission. Oversized datasets fail without loading partial payloads; stored copies use their smaller budget before reserving a slot. Own exports are limited to 10,000 combined rows/5 MiB and include the viewer's support conversations.
 - `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes, Continue Watching and available settings genres.
 - `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and saved-list pages use database pagination; Unicode search and A–Z retain a compact index to preserve their existing semantics. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
 - `lib/history.ts`, `lib/server/viewer.ts`: bounded history filters/return targets, private counts/page reads and existing recent resume positions.
@@ -126,9 +128,14 @@ node scripts/verify-series.mjs
 node scripts/verify-player.mjs
 node scripts/verify-settings.mjs
 node scripts/verify-uploads.mjs
+node scripts/verify-support-writes.mjs
+node scripts/verify-request-security.mjs
+node scripts/verify-account-export.mjs
+node scripts/verify-backup-export.mjs
+node scripts/verify-media-concurrency.mjs
 ```
 
-The latest 3 October continuation passes TypeScript, the production build and **3,098 local assertions**: 762 complete built-Worker, 381 publication/media/episode, 255 stale-editor, 158 staff-list, 150 support-thread, 278 media selection/usage/resume, 202 bounded-series, 461 collection/history, 149 restore, 56 media search-controller, 173 player, 36 settings/form and 37 upload checks. New exercises cover full-record stale forms, concurrent edits/removal, same-timestamp metadata, preserved failed-save inputs and complete private staff searches/pages. Earlier exercises in this continuation cover old file choices, native selection, exact file references, real older multipart resume and a 200-episode series with bounded query results. Existing streaming/account/settings/staff/support/recovery behavior is retained. The support-thread exercise verifies complete reply history, current page boundaries, insertion order, new replies, localization and privacy. These are local Worker/controller checks, not actual browser decoding or production load measurements.
+The latest 4 October continuation passes TypeScript, the production build and **4,876 local assertions** across eighteen suites, without counting repeated runs. The new checks cover support write/retry/stale-state races, bounded malformed requests, server roles/origins, private media caching, selected source-path denials, complete account/database exports and concurrent exact media ranges alongside independent profile/progress writes. Existing publishing, editing, collection/history, episodes, media uploads, settings and isolated restore checks also pass. Helper ESLint passes. Targeted React/DOM/RSC 19.2.8, Vite 8.0.16 and transitive patches reduce full-tree audit findings from 53 to one; the remaining unpatched build/lint advisory stays recorded in docs/SECURITY.md. Production-only selection reports zero and does not replace the full-tree review. No schema or migration change is added. These are local Worker/controller checks; actual browser decoding, hosted sign-in, production load/delivery cost and actual-data cross-host recovery remain launch work.
 
 The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 12 exported record tables and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
 

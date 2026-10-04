@@ -1,4 +1,8 @@
-import { userRequest,responseError } from '@/lib/server/authorization';
+import { userRequest } from '@/lib/server/authorization';
 import { getAccount } from '@/lib/server/account';
-import { rows } from '@/lib/server/storage';
-export async function GET(request:Request){try{const user=await userRequest(request,true),profile=await getAccount(user),saved=await rows('SELECT title_id,created_at FROM library_items WHERE user_id=? ORDER BY created_at DESC',user.userId),history=await rows('SELECT title_id,episode_id,position,duration,updated_at FROM watch_progress WHERE user_id=? ORDER BY updated_at DESC',user.userId);const supportRequests=await rows('SELECT * FROM support_tickets WHERE user_id=? ORDER BY created_at',user.userId),supportReplies=await rows('SELECT ticket_id,message,staff,created_at FROM support_messages WHERE ticket_id IN (SELECT id FROM support_tickets WHERE user_id=?) ORDER BY created_at',user.userId);return new Response(JSON.stringify({exportedAt:new Date().toISOString(),profile,savedTitles:saved,watchHistory:history,supportRequests,supportReplies},null,2),{headers:{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="ahsan-stream-account.json"','Cache-Control':'no-store'}})}catch(e){return responseError(e)}}
+import { accountExportRecords,accountExportContent } from '@/lib/server/account-export';
+import { formError } from '@/lib/server/forms';
+export async function GET(request:Request){try{
+ const user=await userRequest(request,true),[profile,records]=await Promise.all([getAccount(user),accountExportRecords(user.userId)]);
+ return new Response(accountExportContent(profile,records),{headers:{'Content-Type':'application/json; charset=utf-8','Content-Disposition':'attachment; filename="ahsan-stream-account.json"','Cache-Control':'private, no-store','X-Content-Type-Options':'nosniff'}});
+}catch(error){return formError(request,error,'/settings#privacy',{heading:'Could not download your data',guidance:'Return to Settings or contact support for help downloading your account data.'})}}

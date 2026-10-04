@@ -168,7 +168,7 @@ try{
  for(const page of ['1','2','3','999','-1','1.8','abc','Infinity'])await verifyHistory({page});
  for(const filter of ['ongoing','finished','invalid'])for(const page of ['1','2','999'])await verifyHistory({filter,page});
  const allHistory=await verifyHistory({page:'3'});check(allHistory.includes('Saved episode 2'),'History renders the selected episode on an older page');check(allHistory.includes('No longer available'),'Missing/draft entries retain removable private positions');
- const firstHistory=await verifyHistory({filter:'ongoing'});check(firstHistory.includes('filter=ongoing&amp;page=2'),'History navigation preserves its filter');check(firstHistory.includes('data-form-operation="remove-history"')&&firstHistory.includes('/site.js?v=history-forms-2'),'History removal uses the specific operation feedback and current form script');
+ const firstHistory=await verifyHistory({filter:'ongoing'});check(firstHistory.includes('filter=ongoing&amp;page=2'),'History navigation preserves its filter');check(firstHistory.includes('data-form-operation="remove-history"')&&firstHistory.includes('/site.js?v=support-forms-3'),'History removal uses the specific operation feedback and current form script');
  const historyOther=[{title:titles[71].id,episode:'',position:14,finished:false,updated:2000020000}];await verifyHistory({},OTHER,historyOther);
  check((await get('/profile/history')).includes('Continue with ChatGPT'),'Anonymous history requires native sign-in');
  const duplicate=await get('/profile/history?page=2&page=3',VIEWER);same(historyIds(duplicate),ordered.slice(0,24).map(item=>item.title+'|'+item.episode),'Repeated page parameters use the safe first page');

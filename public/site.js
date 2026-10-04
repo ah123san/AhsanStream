@@ -30,12 +30,12 @@
    event.preventDefault();if(form.dataset.saving==='yes')return;
    const body=new FormData(form),feedback=form.querySelector('[data-form-feedback]'),button=event.submitter||form.querySelector('button[type="submit"]');
    const controls=[...form.querySelectorAll('input,select,textarea,button')].map(control=>[control,control.disabled]);
-   const label=button?.innerHTML,controller=new AbortController(),removingHistory=form.dataset.formOperation==='remove-history';let languageChanged=false;
+   const label=button?.innerHTML,controller=new AbortController(),removingHistory=form.dataset.formOperation==='remove-history',sendingSupport=form.dataset.formOperation==='send-support';let languageChanged=false;
    const show=(state,message)=>{if(feedback){feedback.dataset.state=state;feedback.textContent=message;feedback.hidden=false}};
    form.dataset.saving='yes';form.setAttribute('aria-busy','true');controls.forEach(([control])=>{control.disabled=true});
-   if(button)button.textContent=removingHistory?copy('Removing…','Hataya ja raha hai…'):copy('Saving…','Save ho raha hai…');
-   show('saving',removingHistory?copy('Removing this history entry…','Ye history entry hatayi ja rahi hai…'):copy('Saving your changes…','Aap ki settings save ho rahi hain…'));
-   const slowTimer=setTimeout(()=>show('saving',removingHistory?copy('Still removing. Please wait…','Entry hatayi ja rahi hai. Thora intezar karein…'):copy('Still saving. Please wait…','Save ho raha hai. Thora intezar karein…')),4000);
+   if(button)button.textContent=removingHistory?copy('Removing…','Hataya ja raha hai…'):sendingSupport?copy('Sending…','Bheja ja raha hai…'):copy('Saving…','Save ho raha hai…');
+   show('saving',removingHistory?copy('Removing this history entry…','Ye history entry hatayi ja rahi hai…'):sendingSupport?copy('Sending your message…','Aap ka paigham bheja ja raha hai…'):copy('Saving your changes…','Aap ki tabdeeliyan save ho rahi hain…'));
+   const slowTimer=setTimeout(()=>show('saving',removingHistory?copy('Still removing. Please wait…','Entry hatayi ja rahi hai. Thora intezar karein…'):sendingSupport?copy('Still sending. Please wait…','Paigham bheja ja raha hai. Thora intezar karein…'):copy('Still saving. Please wait…','Save ho raha hai. Thora intezar karein…')),4000);
    const timeout=setTimeout(()=>controller.abort(),20000);
    try{
     const response=await fetch(form.action,{method:'POST',headers:{Accept:'application/json'},body,credentials:'same-origin',cache:'no-store',signal:controller.signal});
@@ -46,7 +46,7 @@
      show('success',copy('Settings saved.','Settings save ho gayi.'));
     }else navigate(data.redirect);
    }catch(error){
-    show('error',error.name==='AbortError'?(removingHistory?copy('Removal confirmation did not arrive. Check your connection and try again.','Entry hatne ki confirmation nahi aa saki. Internet check karke dobara try karein.'):copy('Save confirmation did not arrive. Check your connection and try saving again.','Save ki confirmation nahi aa saki. Internet check karke dobara save karein.')):error.message||copy('Could not save. Please try again.','Save nahi ho saka. Dobara try karein.'));
+    show('error',error.name==='AbortError'?(removingHistory?copy('Removal confirmation did not arrive. Check your connection and try again.','Entry hatne ki confirmation nahi aa saki. Internet check karke dobara try karein.'):sendingSupport?copy('Message confirmation did not arrive. Check the conversation before retrying this message.','Paigham ki confirmation nahi aa saki. Dobara bhejne se pehle conversation check karein.'):copy('Save confirmation did not arrive. Check your connection and try saving again.','Save ki confirmation nahi aa saki. Internet check karke dobara save karein.')):error.message||copy('Could not save. Please try again.','Save nahi ho saka. Dobara try karein.'));
     feedback?.focus();
    }finally{
     clearTimeout(slowTimer);clearTimeout(timeout);

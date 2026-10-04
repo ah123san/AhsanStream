@@ -6,6 +6,8 @@ Agree which source code, brand/domain, owned media, content permissions, databas
 
 The website has catalog management, profiles/preferences, MP4 and hosted HLS playback, uploaded media, app staff permissions, support, saved-activity reporting, manual exports, stored catalog copies, owner-previewed catalog recovery and bounded storage checks. It does not create adaptive video renditions, process payments or restore full account/media backups automatically.
 
+Keep docs/SECURITY.md and docs/VERIFICATION.md with the source handover. They record current permission/request/privacy checks, targeted dependency patches and the remaining unpatched build/lint advisory. The Owner's review now includes security/release maintenance as a separate launch requirement. Local assertions and loopback bursts do not establish hosted authentication, browser decoding, production concurrency or independent security certification.
+
 ## Permissions versus ownership
 
 The owner can appoint an app Admin using a recorded, verified account. That provides management permissions within the website. It does not transfer the native hosted Site, billing, domain, source repository or platform identity.
@@ -35,3 +37,5 @@ Do not activate paid access merely because the website is being sold. A future a
 ## Review record
 
 Keep the agreed asset list, source commit, export date/counts, media manifest, destination account owners, authentication mapping, browser/load results and cutover/rollback procedure with the handover. A deployment or app Admin role alone does not establish transfer or launch readiness.
+
+Exports refuse oversized data before returning table payloads and never silently truncate rows. Database exports retain their 10,000-row-per-table/25 MiB bounds; stored catalog copies are 5 MiB. Conservative formatting reserves can reject earlier. Use provider-level backups beyond these bounds, and verify that every separately downloaded file/copy is present. Retest private-media access, complete support conversations, stale/duplicate writes and own-data isolation after authentication/storage mapping on the buyer's staging host.

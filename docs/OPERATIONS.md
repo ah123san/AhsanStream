@@ -10,6 +10,8 @@ Upload compatible files. Pause and resume on the upload page. Transient part/com
 
 Support is read inside the website, without email notifications. Check the inbox regularly, reply and choose the appropriate status. Member records require a successful platform sign-in; app staff roles do not grant access through the private hosting audience.
 
+Current support forms retain a retry ID. If Send is unconfirmed, copy the text and check the conversation; the same form can confirm an already saved message without appending it twice. Changed text with a completed ID requires a fresh form. Staff forms compare the conversation they displayed: copy edits, refresh and review if a newer message/status causes a conflict. Full conversations retain their earlier replies and offer a new-request link; staff can still change the status. A sent/saved banner confirms the normal redirect flow.
+
 When the owner suspends viewing, the watch page redirects before preparing its episode/preferences/history data. Uploaded playback and list/progress writes remain blocked. The person can still contact support, export their own data and use the confirmed data-removal flow. After access is restored, an old Account restricted bookmark opens Profile; a signed-out visitor is sent to native sign-in instead of being told their account is suspended.
 
 ## Monitoring and incidents
@@ -33,6 +35,10 @@ For settings issues, inspect the confirmed response and save feedback. A timeout
 5. Record when the backup was made and check its table/file counts. Exports refuse tables over 10,000 rows or JSON over 25 MiB; use provider-level database backups for larger datasets.
 
 JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule or full-account import. Catalog recovery is available; it is not a production disaster-recovery guarantee.
+
+Catalog/full export counts and estimated JSON sizes are checked in the same transaction as conditional record reads. An oversized dataset returns metadata without table payloads, rather than loading records before rejecting them. Admission reserves space for escaping/formatting and may refuse a download before its exact maximum. Stored copies apply their 5 MiB budget before creating a slot/object. The existing complete format and filters remain; provider-level backup is necessary for larger databases. Download errors explain the next step and link back to the relevant owner page.
+
+Settings → Download my data includes the viewer's profile/preferences, saved title IDs, history and their own support conversations, including staff replies. Its combined record limit is 10,000 rows/5 MiB. A refused export preserves the data and asks the person to contact Support. It is not a database/media backup and does not include other users, account security records or private storage details.
 
 Owner media downloads use `asset-ID-original-name.ext`, bounded to 180 ASCII characters while keeping the extension. A stored filename without an extension uses the recorded MP4/image/VTT file type to supply one. This distinguishes separate assets with the same original filename and maps copies to the exported manifest. Stored filenames and media bytes are unchanged. Copy each file once per backup folder; downloading the same asset again may create another local copy depending on the browser.
 
@@ -65,6 +71,10 @@ Preserve the Site project ID and existing audience. Use the native Sites source/
 ## Before wider launch
 
 Run actual browser/device checks and measure delivery capacity, concurrent playback and storage/bandwidth costs. Exercise recovery. Confirm the intended hosting audience and domain. Paid access, automatic encoding, scheduled backups and hosting transfer are separate changes, not implied by a successful deployment.
+
+Review docs/SECURITY.md before changing access or hosting. Complete dependency audit currently retains one unpatched build/lint advisory; the production-only selection is not a substitute for the full tree. Private preview/download responses use no-store; published media retains its ordinary private five-minute caching.
+
+After a build, verify-media-concurrency.mjs exercises bounded loopback bursts with exact media ranges and concurrent own-account saves/exports. It accepts no deployed URL or existing state. Its local timings and assertions do not determine public hosting capacity, browser decoding or delivery cost; use them as regression evidence alongside actual-device and hosted measurements.
 
 ## Reviewing staff and sale preparation
 

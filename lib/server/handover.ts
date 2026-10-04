@@ -11,6 +11,7 @@ export const handoverRequirements=[
  {title:'Playback on actual devices',detail:'Test playback, seeking, captions, sign-in and saved settings on Android, iPhone, tablet and desktop. Request checks do not verify video decoding or browser interaction.'},
  {title:'Viewer access and delivery costs',detail:'Review hosting sharing separately from website roles. Measure the expected concurrent viewers, storage and bandwidth costs before opening access.'},
  {title:'A complete recovery exercise',detail:'Keep source, database exports and media files separately. Test recovery on isolated hosting. Saved catalog copies exclude media bytes and account data.'},
+ {title:'Security and release maintenance',detail:'Review current dependency advisories and staff access. Keep private backups protected. Verify hosted sign-in and server-side permissions alongside browser and regression checks before launch or transfer.'},
  {title:'Evidence for a buyer',detail:'Keep verified audience, revenue, operating costs and content permissions. Website activity counts alone do not establish traffic, profit or a sale price.'},
  {title:'The buyer’s hosting and owner access',detail:'Agree which assets and data are included, configure the buyer’s own accounts, map authentication, verify their copy and agree on cutover and rollback. An app Admin role does not transfer hosting ownership.'}
 ];
