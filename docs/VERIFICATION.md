@@ -1,5 +1,96 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Offline recovery verification kit, release 32
+
+Continued published version 31 at 2c26144096c445c94bc5e810ae1d81bb0102ad1b.
+The accepted visual design remains. Owner recovery instructions/downloads now
+prepare the actual-data recovery milestone: a deterministic source-only ZIP
+contains the portable Python checker, current migrations and operating guide.
+No live database importer, background backup schedule, new account role or paid
+activation is added. Schema, eight migrations/journal, dependencies, native
+sign-in/audience and free viewing are preserved.
+
+The production build passes. The full command checks nonincremental TypeScript
+and all 25 suites once against the same unchanged source/build. The passing run
+was 2026-10-04T18:41:00.820Z to 2026-10-04T18:44:01.373Z UTC, with **9,179 recorded
+checks**. That is the previous 7,315 plus 14 rendered-route checks and 1,850
+new recovery-kit checks, not an addition of focused repeat runs. Counts are
+assertions, not files/features or a completion percentage.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 763 |
+| design-navigation | 1084 |
+| billing-owner | 236 |
+| payment-provider | 293 |
+| billing-ledger | 296 |
+| request-security | 411 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 1850 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 173 |
+| uploads | 37 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+The machine record is docs/verification/latest-local-checks.json. This run's
+build SHA-256 is 0fb58c3a3f81f2a8f6956d05179b70e20b1b28035cb9eb2a34cf7bef625a374a and
+source SHA-256 is ec8a027d6f6388896c5b78cb3712e630088bb66904b540548a987f01855be774.
+The base commit is the resumed release; the fingerprint covers the modified
+source, including new files, before the helper's final source commit.
+
+The new suite downloads the actual kit from the built isolated Worker, verifies
+ZIP CRCs/file hashes and exact source, exercises GET/HEAD and all nonowner/staff/
+suspended/anonymous boundaries, and exports fourteen nonempty fixture datasets
+with three media files and a ready catalog copy. The extracted kit runs from a
+different working directory with no installed Python packages or external service.
+It rehearses every row in fresh temporary SQLite, checks declared relations/
+integrity/exact values/temporary-state exclusion, and checks all required files.
+Same-second support insertion order survives; failed imports roll back every
+record. The source Worker records and media remain unchanged afterwards.
+
+Regression cases cover duplicate JSON fields, malformed UTF-8/JSON/numbers,
+25-MiB and 10,000-row limits, missing datasets/columns, wrong scalar types,
+unique/FK collisions, wrong file kinds, inconsistent owner/payment state,
+corrupt/missing/short media and saved copies, mismatched copy counts, explicit
+renaming, traversal/symlinks/FIFOs, toolkit modification and refusal to overwrite
+an existing report. Private reports exclude identities/content/paths. A 150-file
+failure records every count with at most 100 details. Whole-file hashing uses
+bounded one-MiB reads. Normal/failure temporary database cleanup is checked.
+
+The same-sized media-corruption case passes file-size checking and produces a
+different local hash; the original media hash is absent from the export. That
+limit is stated in the product, report and guide. Saved catalog copies do match
+their recorded SHA-256. Catalog-only/records-only exercises deliberately return
+partial/exit 2. These results do not establish D1/R2/native-auth/real-provider
+recovery, original-media authenticity or real-device playback.
+
+The condensed React review keeps the new page server-rendered, authorization
+before content, native links and labeled keyboard-scrollable instructions/results.
+The accepted responsive Studio/token system is retained; the sidebar script has
+a fresh versioned URL and correctly selects Website & backups for the new route.
+The design suite now covers 60 rendered routes. No new hydration SDK or runtime
+package is installed. Archive/source publication and live database/auth/audience
+preservation are checked separately after the local run.
+
+Actual hosted identity/provider journeys, rendered device/accessibility/playback,
+measured delivery/load/cost and a real-data isolated hosting exercise still need
+the evidence fixed in RELEASE-SCOPE.md. Browser UI is unavailable here; no such
+acceptance or fresh dependency audit is claimed. The offline kit advances the
+recovery workflow without closing any of the four launch milestones.
+
 ## 4 October — Whole-site cinematic redesign, release 31
 
 Continued published version 30 at 9b3d504daeb3be2d43dc7ff9f31f719efd2a794a.

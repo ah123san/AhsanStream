@@ -1,3 +1,12 @@
+# Latest continuation — offline backup/recovery check, 4 October 2026 (UTC), release 32
+
+- Resumed accepted/published version 31, source 2c26144096c445c94bc5e810ae1d81bb0102ad1b. The visual system and existing data, media, roles, native sign-in/audience, free viewing, dependency selections and all eight migrations/journal are preserved.
+- Owner **Website & backups → Check downloaded backups** adds instructions and a private deterministic ZIP containing only the portable offline checker, migrations and guide. It accepts no live/existing database destination, credentials or network service. Code remains modular in separate record, file, report and command modules.
+- Current full exports rehearse fourteen complete datasets in new temporary SQLite: exact rows, declared relations, uniqueness, basic catalog/account/payment consistency, completed-object states and temporary credential exclusions. A failed record transaction restores no partial data. The temporary database is removed; originals remain read-only.
+- Separately downloaded media/copies are checked with bounded file reads, size/local SHA-256 and saved-copy recorded hash/counts. Explicit maps support renamed files while rejecting escapes, symlinks, nonregular/duplicate selections and changed files. A new private report preserves existing files and omits identities, private text, object keys and local paths. Catalog/records-only results remain partial.
+- TypeScript/build and the full **25-suite / 9,179 recorded local checks** pass on one unchanged build/source. That is 7,315 prior checks plus 14 rendered-route and 1,850 recovery-kit checks; focused repeats are not added. The machine record and VERIFICATION.md contain times, fingerprints and exact suite counts.
+- Uploaded-media exports have no original whole-file hash, so same-sized corruption cannot be excluded by a size/new-hash check; this limit is exercised and documented. Actual D1/R2/identity/provider recovery, real devices, delivery/load/cost and merchant/audience acceptance remain open under the fixed release scope. No automatic schedule, paid activation or launch-completion percentage is added.
+
 # Latest continuation — complete frontend redesign, 4 October 2026 (UTC), release 31
 
 - Resumed published version 30, source 9b3d504daeb3be2d43dc7ff9f31f719efd2a794a. Existing data, media, native auth, audience, roles, free viewing, schema/migration history and dependencies are preserved.

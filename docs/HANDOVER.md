@@ -30,6 +30,20 @@ The Owner's Launch & handover page shows live stored-catalog/media/account/copy 
 
 ## Migration sequence
 
+Use **Check downloaded backups** before the hosted migration sequence. The
+Owner-protected portable kit can rehearse all fourteen exported datasets in
+temporary SQLite and verify separate files without changing the Site. Keep its
+dated private report, source/export hashes and counts with the handover. Missing,
+changed or incompatible records fail; catalog/records-only exercises stay partial.
+Uploaded media has no original whole-file checksum in the export, so also retain
+trusted source hashes and check actual playback. Saved catalog copies do verify
+their recorded SHA-256. See [RECOVERY-CHECK.md](RECOVERY-CHECK.md).
+
+This kit does not move hosted ownership, map identities, copy objects into R2 or
+replace the actual isolated hosting recovery below. There is still no full-account
+production importer in the website. Neither a kit download nor a passing local
+report closes launch acceptance or confirms transfer to a buyer.
+
 1. Inventory the source commit, migrations, published/draft titles, episodes, ready files and external media URLs. Resolve content/source permissions for the transfer.
 2. Export the appropriate database scope and the complete ready-media file list from Website & backups. The Owner can search/page through files and download each separately; the full JSON manifest ignores page filters and excludes incomplete uploads. It is metadata, not a video archive or proof of object availability/completed downloads. Save all included media separately. Protect full exports containing private data and omit data outside the agreed scope.
 3. Configure the buyer's hosting, database, object storage, domain and authentication. The current identity is supplied by Sites/ChatGPT dispatch; other hosting needs verified server-side identity and an explicit user-ID mapping.

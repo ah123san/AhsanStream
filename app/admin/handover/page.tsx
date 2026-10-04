@@ -15,7 +15,7 @@ export default async function Handover(){
    <h2>Review your catalog first</h2>
    <p>{Number(catalog.titles)===0?'Your own catalog is empty. Add your movies or episodes before offering this as an operating streaming business.':`${videoGaps} missing video sources or empty series · ${catalog.missingRightsNotes||0} titles without source or permissions notes.`}</p>
    <p className="admin-hint">Open-film samples are excluded from these counts. {media.externalVideos||0} catalog video links use external hosts; this review does not check their availability. A ready file record does not prove device playback or a complete media backup.</p>
-   <div className="form-actions"><a className="button primary" href="/admin">Open catalog</a><a className="button secondary" href="/admin/checks">Check catalog and files</a><a className="button secondary" href="/admin/backups">Saved catalog copies</a><a className="button secondary" href="/admin/media-backup">Media backup list</a></div>
+   <div className="form-actions"><a className="button primary" href="/admin">Open catalog</a><a className="button secondary" href="/admin/checks">Check catalog and files</a><a className="button secondary" href="/admin/backups">Saved catalog copies</a><a className="button secondary" href="/admin/media-backup">Media backup list</a><a className="button secondary" href="/admin/recovery-check">Check downloaded backups</a></div>
   </section>
   <section className="admin-panel">
    <h2>Account access</h2><p>{review.accounts.recordedAccounts||0} recorded accounts · {review.accounts.activeStaff||0} active staff besides the Owner · {review.accounts.suspended||0} suspended accounts.</p>

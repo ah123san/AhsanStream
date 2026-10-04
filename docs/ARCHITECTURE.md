@@ -25,6 +25,8 @@ from app roles and business configuration.
 | `db/schema.ts`, `drizzle/` | Schema plus append-only migration history |
 | `public/*.js` | Progressive enhancements for settings, forms, media selection, uploads and playback |
 | `scripts/verify-release.mjs`, `docs/verification/latest-local-checks.json` | Complete local suite orchestration and one recorded unchanged-build result; never a production readiness score |
+| `scripts/verify-recovery.py`, `scripts/recovery_check/` | Portable offline parser, temporary SQLite rehearsal, safe file checks and private reports; no network or live import destination |
+| `scripts/prepare-recovery-kit.mjs`, `lib/server/recovery-kit.generated.ts` | Deterministic source-only ZIP generated before builds; Owner-protected download with exact package hash/byte metadata |
 
 Provider-specific code does not determine account identity or accept a browser's
 price/status as confirmation. Ledger transactions handle retries and concurrent
@@ -55,3 +57,12 @@ Netflix-scale capacity or constitute a native mobile/desktop app. Measure the
 intended launch workload and delivery costs before scaling. Automatic encoding,
 DRM, scheduled backups, additional gateways and native clients remain separate
 releases under `RELEASE-SCOPE.md`.
+
+The offline recovery modules keep format/schema validation, file handling,
+reporting and command orchestration separate. Their temporary SQL importer uses
+fixed table/column allowlists and bound values, an all-record transaction and
+post-import exact-row/SQLite checks. This is a recovery rehearsal, not a new
+production import endpoint. The Site serves only a bounded generated kit after
+Owner authorization, with private/no-store responses; the kit has no exported
+user data or runtime secrets. Full acceptance still needs actual hosted D1/R2,
+identity mapping and media/provider journeys. No schema change is needed.

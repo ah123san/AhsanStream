@@ -15,6 +15,7 @@ const suites=[
  ['collections','scripts/verify-collections.mjs'],
  ['series','scripts/verify-series.mjs'],
  ['restore','scripts/verify-restore.mjs'],
+ ['recovery-kit','scripts/verify-recovery-kit.mjs'],
  ['support-threads','scripts/verify-support-threads.mjs'],
  ['support-writes','scripts/verify-support-writes.mjs'],
  ['settings','scripts/verify-settings.mjs'],

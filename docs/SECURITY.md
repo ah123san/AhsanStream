@@ -1,5 +1,40 @@
 # Security review — 4 October 2026 (UTC)
 
+## Release 32 offline recovery boundaries
+
+The Owner-only recovery instructions and ZIP download use the existing server
+permission checks; other members/staff and anonymous requests are refused.
+GET/HEAD responses are private/no-store. The small deterministic ZIP contains
+only the offline check source, immutable migrations and instructions. It has
+no exported records, media, Site credential or merchant configuration. Build
+preparation regenerates it from these fixed local source paths.
+
+The portable tool has no network/library dependency or existing/live database
+destination. It reads bounded UTF-8 JSON with duplicate-key/nonfinite-number
+rejection and requires the complete current table/column scope. Fixed schema
+names and bound values prevent submitted record text becoming SQL. All record
+inserts share a transaction; declared foreign keys, exact rows, SQLite integrity,
+temporary-state exclusions and basic semantic consistency are checked before
+commit. The private temporary database is removed on normal completion/failure
+or handled interruption. OS/process force termination can bypass cleanup.
+
+File maps cannot leave the selected folder or follow symbolic links, including
+intermediate directories. Directory-relative opens, regular-file checks,
+streamed one-MiB reads and before/after metadata checks protect selected reads.
+Changed/missing/wrong-size downloads fail; saved copies additionally need their
+recorded SHA-256 and matching catalog scope/counts. Reports use a newly created
+0600 file, preserve existing files and omit identities/private text/object keys
+and local paths. Counts retain all failures with at most 100 detailed issues.
+
+Uploaded media has no original complete-file hash in the current export. A
+same-size corrupted media copy can pass size checks while producing a different
+local hash; this is exercised and reported explicitly. The kit does not prove
+codec playback, content rights, original-byte authenticity, D1/R2/native identity
+recovery or payment-provider acceptance. Catalog/records-only results remain
+partial, and a local full pass does not close launch milestones. Existing native
+identity/audience, free mode, schema and dependency choices are preserved. No
+fresh dependency audit or independent security certification is claimed here.
+
 ## Release 30 payment operations and full local verification
 
 Resumed release 29 at 9f9eac145d79b9836c44bd5aca909f3189b1717f. The owner can

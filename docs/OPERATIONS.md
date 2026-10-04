@@ -77,6 +77,28 @@ Owner media downloads use `asset-ID-original-name.ext`, bounded to 180 ASCII cha
 
 ## Catalog recovery
 
+Before relying on a downloaded package, open **Website & backups → Check
+downloaded backups**. The Owner can download a small, source-only offline kit
+with the current immutable SQL migrations and full instructions. Supply the full
+database export and separately downloaded media/saved copies. It checks complete
+datasets/columns, transaction-safe temporary SQLite recovery, exact rows,
+declared relations, basic catalog/access/payment consistency, file sizes and
+saved-copy SHA-256. Files are hashed in 1 MiB reads, without uploading or copying
+large videos. No existing or live database destination is accepted.
+
+The report separates passed, partial and failed; catalog-only or deliberate
+records-only results remain partial. Output is a new private file and never
+overwrites an existing file. Row numbers refer to the exported arrays; reports
+omit identities, private text, object keys and local paths. Read
+[RECOVERY-CHECK.md](RECOVERY-CHECK.md) for commands, safe renamed-file maps,
+exit codes and cleanup. Preserve source and downloads separately as before.
+
+An uploaded file's original complete SHA-256 is not in the export, so matching
+size/new local hash does not prove original bytes. Saved copies have a recorded
+hash. The kit does not import live accounts, copy into R2, check provider/native
+auth or demonstrate real-device playback. It prepares an operator's recovery
+exercise; the actual isolated hosted dataset acceptance remains open.
+
 A ready stored copy has **Preview recovery**. For downloaded files, open **Website & backups → Recover catalog from backup**. Choose an Ahsan Stream JSON backup, review the preview and confirm. Up to 5 MiB, 100 titles and 500 episodes are accepted; normalized catalog data is bounded to 1 MiB. The preview expires after 30 minutes and the latest three are kept. Unknown account/settings fields from a full export are not persisted or applied.
 
 Existing title IDs and their current content/visibility are kept. Missing titles and their episodes recover with their original IDs as drafts, including private source notes and informational ratings. Missing episodes can also be recovered into an **existing draft series**, without overwriting its title or current episode records. An occupied season/episode number is skipped with a warning. An episode ID belonging to another series blocks the preview. A published series receives no recovered episodes: explicitly set it to Draft in the catalog, then preview the backup again, review recovered episodes and publish when ready.

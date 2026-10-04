@@ -45,3 +45,7 @@ next-env.d.ts
 /.codex/
 /outputs/
 /work/
+
+# Local Python interpreter caches; portable recovery source stays tracked.
+__pycache__/
+*.pyc

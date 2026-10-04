@@ -54,7 +54,7 @@ export const paidWebReleasePlan = {
       id: 'recovery-acceptance',
       title: 'Recovery and final acceptance',
       status: 'Real-data exercise required',
-      detail: 'Recover the agreed real dataset on isolated hosting and close the web release against a dated acceptance record.',
+      detail: 'An Owner-only offline kit can rehearse exported records in temporary SQLite and check separate downloaded files. Recover the agreed real dataset on isolated hosting, verify identity/media/provider behavior there and close the web release against a dated acceptance record.',
       acceptance: [
         'Keep source, database and media copies separately; verify catalog, files, account mapping and billing records on an isolated recovery copy.',
         'Record successful movie/episode, profile/settings, list/history, staff, support, backup and payment journeys, with no unresolved release-blocking failures.',
