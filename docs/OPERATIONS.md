@@ -2,6 +2,39 @@
 
 ## Daily use
 
+**My List** can search a title name, filter Movies/Series and sort Recently saved,
+A–Z or Release year. Select Apply to start at the first matching page. Clear
+filters keeps every saved item. Removal returns to the current search/type/sort/
+page; if its final page empties, the remaining page is shown. The screen renders
+24 available titles per page; unavailable titles remain in own-ID/account exports.
+
+**My requests** in Support now covers all own requests, including those older
+than the previous latest-50 view. Search subject, the initial message, category
+or request ID; combine Open/In progress/Resolved and use 25-summary pages.
+Later conversation replies are not searched. Back from a conversation or reply
+page retains the list filters. Confirmed new/reply sends retain safe context,
+including a validated playback report's title/episode. Search/paging does not
+save the new-request form's draft text; send it before navigating away.
+
+Both lists use literal SQLite substring matching: percent/underscore are ordinary
+characters. Saved A–Z uses NOCASE rather than the main catalog's localeCompare.
+Neither list claims fuzzy matching or complete Unicode case folding. Count and
+window selection share a D1 transaction; separately loaded catalog cards can
+change during catalog edits. History counts/positions now also share one batch.
+
+| Viewer read API | Response/bound | Compatibility |
+| --- | --- | --- |
+| GET /api/library | Complete own IDs below 10,000 rows/5 MiB | Existing items-only format; 413 above conservative admission |
+| GET /api/library?page=1 | 100 own IDs with total/page/pages/pageSize | Includes unavailable saved IDs; can read beyond the complete-response cap |
+| GET /api/support | Latest 50 full own requests | Existing recent-response format retained |
+| GET /api/support?page=1 (optional q/status) | 25 display summaries with exact matching counts | New summaries omit full messages and account IDs |
+
+Read refusals preserve data. Limits bound returned payloads, not SQLite CPU,
+production latency or total isolate memory. Pagination/filter inputs do not
+choose the account; the verified Site-scoped identity does. Support remains
+available for suspended accounts, while list writes/API retain suspension rules.
+Only validated relative viewer return paths are accepted; they grant no access.
+
 Sign in through the platform and open **Manage website**. Editors manage catalog/media, Support staff manage conversations, Admins also see activity figures, and only the owner manages access, website operations and backups.
 
 Publish only after checking a title's metadata, poster, video, captions and episode ordering. Store source/permission details in the private notes. Age ratings are descriptive; there is no parental-control enforcement. Keep viewing free until an explicit paid-access release.

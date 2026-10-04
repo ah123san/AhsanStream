@@ -229,3 +229,27 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
 .media-details,.media-references{margin-bottom:1.5rem}.media-details dl{display:grid;grid-template-columns:repeat(auto-fit,minmax(11rem,1fr));gap:1rem;margin:1rem 0 1.5rem}
 .media-details dt{color:var(--muted-foreground);font-size:.875rem}.media-details dd{margin:.35rem 0 0;overflow-wrap:anywhere}.media-details>label{max-width:32rem}
 .media-references .media-picker-results{max-height:none}.media-references span{display:block;font-size:.875rem;overflow-wrap:anywhere;margin-top:.3rem}
+
+/* Saved-list controls share the viewer theme and retain native keyboard/forms. */
+.library-intro{margin:-.4rem 0 1.5rem;font-size:1rem;line-height:1.6}
+.library-toolbar{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.25fr) auto;gap:1rem;align-items:end;margin:1rem 0}
+.library-toolbar>label{display:flex;flex-direction:column;gap:.5rem;min-width:0;font-size:.875rem}
+.library-toolbar input,.library-toolbar select{width:100%;min-height:2.75rem;min-width:0;padding:.65rem .8rem;background:var(--background);color:var(--foreground);border:1px solid var(--input);border-radius:.5rem;font:inherit;font-size:1rem}
+.library-toolbar input::placeholder{color:var(--muted-foreground);opacity:1}
+.library-toolbar>.button{min-height:2.75rem}
+.library-results-summary{display:flex;justify-content:space-between;align-items:baseline;gap:.75rem;flex-wrap:wrap;margin:.5rem 0 1.25rem;font-size:.875rem;line-height:1.6;color:var(--muted-foreground)}
+.library-results-summary p{margin:0;overflow-wrap:anywhere;min-width:0}.library-results-summary a{min-height:2.75rem;align-content:center}
+.saved-grid>div{min-width:0}.saved-grid form>.text-button{min-height:2.75rem;text-align:left}
+.saved-grid [data-form-feedback]{overflow-wrap:anywhere;font-size:.875rem;line-height:1.5}
+@media(max-width:62rem){.library-toolbar{grid-template-columns:repeat(2,minmax(0,1fr))}.library-toolbar>label:first-child{grid-column:1/-1}.library-toolbar>.button{grid-column:1/-1;justify-self:start}}
+@media(max-width:26rem){.library-toolbar{grid-template-columns:minmax(0,1fr)}.library-toolbar>.button{width:100%;justify-self:stretch}.library-results-summary{align-items:start}}
+
+/* Private support browsing keeps long subjects and controls inside each panel. */
+.support-layout>section{min-width:0}.support-toolbar{display:flex;gap:.75rem;flex-wrap:wrap;align-items:end;margin:1rem 0}
+.support-toolbar>label{display:flex;flex-direction:column;gap:.45rem;min-width:0;flex:1 1 12rem;font-size:.875rem}
+.support-toolbar input,.support-toolbar select{width:100%;min-height:2.75rem;min-width:0;font-size:1rem}
+.support-toolbar>.button,.support-toolbar>.text-button{min-height:2.75rem;align-content:center}
+.support-list-summary{font-size:.875rem;line-height:1.6;color:var(--muted-foreground)}
+.support-page .ticket-list>a>div{min-width:0}.support-page .ticket-list strong,.support-page .ticket-list span{overflow-wrap:anywhere}
+.support-page .pagination{gap:.65rem}.support-page .pagination .button{min-height:2.75rem}
+@media(max-width:26rem){.support-toolbar>label{flex-basis:100%}.support-toolbar>.button{width:100%}}

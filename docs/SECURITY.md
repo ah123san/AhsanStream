@@ -1,11 +1,26 @@
 # Security review — 4 October 2026 (UTC)
 
-This continuation opened published version 25 at source commit
+The version 26 security continuation opened published version 25 at source commit
 9a3a7403d260c3c98c8ba814e048193922d0dbf0. It reviews selected application
 boundaries, reproduces write races locally, patches reported dependencies and
 adds regression checks. It is not a penetration-test certificate or a guarantee
 of complete security. Existing data, immutable migrations, Site identity, free
 viewing and the owner-private hosting audience are preserved.
+
+The subsequent version 27 continuation opened version 26 at
+88d1a13bb8ea1b1f237b110ca44ebb47e2b6c7df. Own-ID API reads now preflight
+10,000-row/5 MiB complete responses and offer bounded 100-ID pages; refusal
+returns metadata only, without truncation or deletion. Viewer request browsing
+uses 25 display summaries with explicit own-account scope. Optional summary API
+pages omit full messages/account IDs; the original recent-50 response remains.
+Navigation context is separately validated and cannot authorize a conversation,
+appoint staff or redirect outside allowed viewer routes. History counts and
+positions share a transaction to close a reproduced split-read gap.
+
+New saved-list/viewer-support checks pass 255/206 assertions; expanded request/
+privacy coverage passes 353, including six emitted internal chunks. TypeScript
+and the production build pass. Dependencies are unchanged; this continuation
+does not claim a fresh dependency audit or resolve the remaining advisory below.
 
 ## Identity and permissions
 

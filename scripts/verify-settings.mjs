@@ -98,4 +98,19 @@ for(const language of ['en','ur-Latn']){
  check(support.navigation[0]==='https://app.test/support/ticket-1?notice=sent'&&support.timers.size===0,'A confirmed retry opens the saved conversation and clears timers.');
 }
 
-console.log('PASS: '+checks+' settings/form checks (repeat saves, display, privacy, conflicts, support sending/retry, language and redirects).');
+for(const language of ['en','ur-Latn']){
+ const list=setup({href:'https://app.test/library?q=A%25_&type=movie&sort=year&page=2',lang:language});list.f.dataset.formOperation='remove-list';list.f.action='https://app.test/api/library';list.f.field.name='title_id';list.f.field.value='saved-title-1';
+ list.replies.push(options=>new Promise((_resolve,reject)=>options.signal.addEventListener('abort',()=>reject(Object.assign(new Error('aborted'),{name:'AbortError'})))));
+ const pending=list.submit();
+ check(list.f.feedback.textContent===(language==='en'?'Removing this title from your list…':'Ye title aap ki list se hataya ja raha hai…')&&list.f.button.disabled,'Saved-list removal describes the action and prevents a second pending submit.');
+ await list.submit();check(list.requests.length===1,'Repeated pending removal cannot produce extra requests.');
+ list.timer(4000);check(list.f.feedback.textContent.includes(language==='en'?'Still removing':'Title hataya ja raha hai'),'Slow saved-list removal has continuing feedback.');
+ list.timer(20000);await pending;
+ check(list.f.feedback.textContent.includes(language==='en'?'Removal confirmation':'Title hatne ki confirmation')&&!list.f.button.disabled&&list.f.originallyDisabled.disabled,'Unconfirmed removal retains original disabled state and allows explicit retry.');
+ check(list.f.field.value==='saved-title-1'&&list.navigation.length===0&&list.reloads===0,'A timeout retains the selected ID without unconfirmed navigation.');
+ list.reply({redirect:'/library?q=A%25_&type=movie&sort=year&page=2'});await list.submit();
+ check(list.location.href==='https://app.test/library?q=A%25_&type=movie&sort=year&page=2'&&list.reloads===1&&list.navigation.length===0&&list.timers.size===0,'Confirmed removal refreshes the same filtered list instead of leaving stale server content.');
+ list.reply({redirect:'/library?q=A%25_&type=movie&sort=year&page=1'});await list.submit();
+ check(list.navigation[0]==='https://app.test/library?q=A%25_&type=movie&sort=year&page=1','A confirmed clamped-page destination retains the remaining filters.');
+}
+console.log('PASS: '+checks+' settings/form checks (repeat saves, display, privacy, conflicts, support/list operations, language and redirects).');

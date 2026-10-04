@@ -16,6 +16,12 @@ Direct native Site ownership transfer is not confirmed by the available hosting 
 
 ## Staff appointment and current review
 
+Include complete My List and own-support browsing in buyer acceptance: verify
+native search/status/type/sort pages, safe removal/reply Back links, older records,
+suspended own-support access and the absence of other users' requests. Local
+fixtures cover these boundaries; actual browser/device and hosted sign-in checks
+still belong to the staging/hosting acceptance sequence below.
+
 For a private Site, allow viewing in native hosting sharing before the person signs in. They open Profile and share the verified email and Site-scoped Account ID shown there. The Owner finds that recorded account in Users & permissions, compares both fields, chooses the needed role, confirms and saves. A suspended account also needs Active status. No password or OTP is collected. Switching the account to Member removes staff access; native hosting sharing is reviewed separately.
 
 The server verifies the target account ID, current email and the role/status displayed when the form was opened. Permission changes use a conditional audit entry and matching mutation in one D1 transaction. A stale or simultaneous conflicting form receives a conflict instead of overwriting a newer state or logging a successful change. Repeating an unchanged selection does not create another mutation audit. Owner/self protection remains in place.

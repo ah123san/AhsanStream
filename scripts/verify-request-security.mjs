@@ -180,7 +180,7 @@ try{
   const result=await request(route,{user:null});same(result.status,404,'The built Worker does not publish internal source at '+route);
   check(!result.text.includes('appgprj_6abcde70173c81918780f19e2248bbf6')&&!result.text.includes('sqliteTable')&&!result.text.includes('root:x:0:'),'Internal source/configuration values are absent from the response.');
  }
- const privateChunks=(await readdir(path.join(projectRoot,'dist/server/_next/static'))).filter(file=>/^(access|request-body|support-writes|backup-export)-.*\.js$/.test(file));
+ const privateChunks=(await readdir(path.join(projectRoot,'dist/server/_next/static'))).filter(file=>/^(access|request-body|support-writes|backup-export|library|saved-list|support-list)-.*\.js$/.test(file));
  check(privateChunks.length>0,'The current build supplies emitted private helper chunks for source-boundary verification.');
  for(const file of privateChunks){
   const result=await request('/_next/static/'+file,{user:null});same(result.status,404,'A server-only helper chunk cannot be downloaded as a client asset.');

@@ -1,5 +1,6 @@
 import { films as samples, type Film } from '@/lib/catalog';
 import type { BrowseState } from '@/lib/browse';
+import { libraryPageSize, type LibraryState } from '@/lib/library';
 import { database } from './storage';
 import { toCardFilm, type CardRow } from './catalog';
 
@@ -82,12 +83,16 @@ export async function collectionPage(state: BrowseState, favoriteGenres: string[
  return { films: resolve(selected), total, collectionTotal, page, pages, genres, featured: browsing ? resolve(featured)[0] : undefined, personal: browsing ? resolve(personal) : [], samplesVisible };
 }
 
-export async function savedCollectionPage(userId: string, requested: number) {
- const db = database(), library = `,saved AS (SELECT c.id,c.is_sample,l.created_at FROM collection c JOIN library_items l ON l.title_id=c.id WHERE l.user_id=? AND (c.is_sample=0 OR NOT EXISTS (SELECT 1 FROM titles t WHERE t.id=c.id AND t.status='published')))`;
+export async function savedCollectionPage(userId: string, state: LibraryState) {
+ const db = database(), library = `,saved AS (SELECT c.id,c.is_sample,c.title,c.type,c.year,l.created_at FROM collection c JOIN library_items l ON l.title_id=c.id WHERE l.user_id=? AND (c.is_sample=0 OR NOT EXISTS (SELECT 1 FROM titles t WHERE t.id=c.id AND t.status='published')))`, conditions: string[] = [], values: string[] = [];
+ if (state.q) { conditions.push('instr(lower(title),lower(?))>0'); values.push(state.q); }
+ if (state.type !== 'all') { conditions.push('type=?'); values.push(state.type); }
+ const matched = `,matched AS (SELECT * FROM saved WHERE ${conditions.join(' AND ') || '1'})`, prefix = collectionSQL + library + matched;
+ const order = state.sort === 'az' ? 'title COLLATE NOCASE,id' : state.sort === 'year' ? 'year DESC,created_at DESC,id' : 'created_at DESC,id';
  const results = await db.batch([
-  db.prepare(collectionSQL + library + ' SELECT COUNT(*) AS n FROM saved').bind(sampleIndex, userId),
-  db.prepare(collectionSQL + library + ` SELECT id,is_sample FROM saved ORDER BY created_at DESC,id LIMIT ${PAGE_SIZE} OFFSET (SELECT (MIN(?,MAX(1,(COUNT(*)+${PAGE_SIZE - 1})/${PAGE_SIZE}))-1)*${PAGE_SIZE} FROM saved)`).bind(sampleIndex, userId, requested)
+  db.prepare(prefix + ' SELECT COUNT(*) AS n,(SELECT COUNT(*) FROM saved) AS saved_total FROM matched').bind(sampleIndex, userId, ...values),
+  db.prepare(prefix + ` SELECT id,is_sample FROM matched ORDER BY ${order} LIMIT ${libraryPageSize} OFFSET (SELECT (MIN(?,MAX(1,(COUNT(*)+${libraryPageSize - 1})/${libraryPageSize}))-1)*${libraryPageSize} FROM matched)`).bind(sampleIndex, userId, ...values, state.page)
  ]);
- const total = Number((results[0].results[0] as { n: number }).n), { page, pages } = pageNumbers(total, requested);
- return { films: await cards(results[1].results as Selection[]), total, page, pages };
+ const counts = results[0].results[0] as { n: number; saved_total: number }, total = Number(counts.n), pages = Math.max(1, Math.ceil(total / libraryPageSize)), page = Math.min(state.page, pages);
+ return { films: await cards(results[1].results as Selection[]), total, savedTotal: Number(counts.saved_total), page, pages };
 }

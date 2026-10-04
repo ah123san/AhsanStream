@@ -1,5 +1,70 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Complete own lists, support browsing and consistent history, release 27
+
+Opened published version 26 at 88d1a13bb8ea1b1f237b110ca44ebb47e2b6c7df.
+Existing catalog/media/account records, permissions, free viewing and native
+hosting audience are retained. Dependencies, schema and all migrations have no
+diff. TypeScript, production build and whitespace checks pass.
+
+| Suite run in this continuation | Successful assertions | Scope |
+| --- | ---: | --- |
+| verify-streaming.py | 763 | Existing full streaming/account/staff/recovery flows |
+| verify-collections.mjs | 461 | Existing catalog/list/history pages, counts and removal |
+| verify-series.mjs | 202 | Bounded series, selected playback, lists/reports and privacy |
+| verify-restore.mjs | 149 | Existing twelve-dataset/five-object local recovery format |
+| verify-support-threads.mjs | 150 | Original member/staff reply windows and permissions |
+| verify-support-writes.mjs | 139 | Atomic reply/retry/quota/state guards and rollback |
+| verify-settings.mjs | 66 | Native enhancement/controller feedback, list timeout/retry |
+| verify-request-security.mjs | 353 | Request/role/origin/cache guards and six private chunks |
+| verify-saved-list.mjs | 255 | New filters, returns, bounded APIs and actual history race |
+| verify-viewer-support.mjs | 206 | Complete own history, summary APIs and conversation returns |
+| **Total run here** | **2,744** | Repeated runs are not added |
+
+The ten other suites retain their preceding successful records below. Updating
+the latest per-suite records gives 5,355 across twenty suites; this is a history
+of successful results, not a claim that all twenty ran here or a readiness score.
+
+The saved-list fixture creates 250 published titles, a draft, unavailable saved
+IDs, bundled samples and another viewer's list. It verifies literal/Unicode
+search text, all three sorts, type combinations, pages, totals, labeled native
+controls, clear/no-match states, hidden samples, display preferences and native/
+enhanced removal returns. Own API windows return 100 IDs; a 10,001-ID account
+fails the complete response before payload reads but its final ID remains
+available through paging. Legacy long-ID records exercise byte admission and
+per-page refusal. Failed reads/removals preserve catalog/media/other accounts.
+
+The opening history helper is run against real fresh D1 with a removal after its
+count: it reproduces total 25/page 2/zero rows. The new helper returns consistent
+count/page records in one batch even when a removal happens after the batch;
+the following read clamps to total 24/page 1/24 rows. Filtered card reads return
+one metadata row, 24 IDs and 24 card records, without full episode payloads.
+These are payload/read-snapshot checks, not latency or database scan benchmarks.
+
+The support fixture has 125 own requests, 75 other-account requests and a
+suspended user's request. It reaches every older own page, searches initial
+message/subject/category/ID, combines statuses and refuses identity forgery.
+List reads return one count and at most 25 five-field summaries, without full
+messages/account IDs. The legacy API's 50 full records remain compatible;
+explicit API filters/pages return summaries and exact counts. Playback reporting
+keeps its validated title/episode. Conversation/reply-page Back links and native/
+enhanced new/reply confirmation retain safe list context. Identical retries keep
+one reply/request; malformed/external/repeated targets cannot grant access or
+escape the own viewer routes. Suspension retains private support access.
+
+Initial test expectations used the old script cache URL and assumed lowercase
+HTML form-method serialization; they were corrected while preserving source
+equality, native controls and navigation assertions. A localization fixture's
+direct UPDATE affected no profile row because opening Profile alone does not
+create one. Saving through the actual preferences API corrected that fixture;
+the final Roman Urdu flow passes. No retry/timeout relaxation hid these failures.
+
+Supported browser QA remains unavailable. CSS/markup and controller simulations
+do not establish rendered layouts, screen-reader announcements, real codecs or
+phone/tablet/desktop playback. Native hosted sign-in, production delivery/load/
+cost and real owner-data recovery on isolated hosting remain separate launch
+work. No production fixture, migration, account or media mutation was performed.
+
 ## 4 October — Security, support writes and bounded exports
 
 Opened published version 25 at 9a3a7403d260c3c98c8ba814e048193922d0dbf0.

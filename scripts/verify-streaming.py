@@ -141,8 +141,8 @@ try:
  assert b'id="video-error-heading"' in watch_html and b'id="video-error-message"' in watch_html and b'aria-labelledby="video-error-heading"' in watch_html and b'aria-describedby="video-error-message"' in watch_html;checks+=1
  _,player_source=expect(request('/player.js?v=playback-history-3'),200)
  assert player_source==(ROOT/'public/player.js').read_bytes();checks+=1
- assert b'/site.js?v=support-forms-3' in watch_html;checks+=1
- _,form_source=expect(request('/site.js?v=support-forms-3'),200)
+ assert b'/site.js?v=viewer-lists-4' in watch_html;checks+=1
+ _,form_source=expect(request('/site.js?v=viewer-lists-4'),200)
  assert form_source==(ROOT/'public/site.js').read_bytes();checks+=1
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=0-31'}),206);assert b==video[:32];assert h['Content-Range']==f'bytes 0-31/{len(video)}';checks+=2
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=-25'}),206);assert b==video[-25:];checks+=1
@@ -245,8 +245,8 @@ try:
  expect(request('/admin/'+ident,user=OWNER),200,'Integration Movie')
  expect(request('/api/progress','POST',{'titleId':ident,'position':18,'duration':52},VIEWER),200)
  expect(request('/site.js'),200,'data-api-form')
- expect(request('/site.js?v=support-forms-3'),200,'Settings saved.')
- expect(request('/settings',user=VIEWER),200,'/site.js?v=support-forms-3')
+ expect(request('/site.js?v=viewer-lists-4'),200,'Settings saved.')
+ expect(request('/settings',user=VIEWER),200,'/site.js?v=viewer-lists-4')
  expect(form('/api/library',{'title_id':ident,'action':'remove','return_to':'/library'},VIEWER,True),303)
  movie['status']='draft';save_title(movie)
  expect(request('/assets/'+vid),404)
