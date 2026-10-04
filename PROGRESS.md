@@ -1,3 +1,13 @@
+# Latest continuation — reliable uploaded playback, 4 October 2026 (UTC) / 5 October (Pakistan), release 33
+
+- Continued published version 32, source `06faa0215010032af443ebbe9d1bbd49fc3e5dcb`. Accepted design, catalog/media/accounts, roles, native sign-in/private audience, free viewing, schema/migrations and dependencies are preserved.
+- Corrected confirmed metadata/body races, stored-size mismatch, conditional/seek ordering and stale download versions. Separate server modules validate bounded HTTP tags/dates/intervals and stream the checked R2 object version without buffering movies. Missing/changed/inconsistent objects fail safely; HEAD describes full metadata and gets no body.
+- Newly requested uploaded videos/captions are no-store in free and paid mode, retaining server checks for suspension, pause and entitlement. Published poster caching, sample/external paths and Owner attachment names/permissions remain. Existing buffered/downloaded bytes and earlier five-minute caches cannot be revoked.
+- Uploaded player failures now offer verified English/Roman Urdu reasons and sign-in-with-return, Membership, Profile or pause links where appropriate. One exact same-origin HEAD per failed load has a four-second deadline; Retry, success, source reset, offline/departure prevent stale replies. External sources are never probed. Fatal playback failure cancels an existing next-episode countdown.
+- Production build and TypeScript pass. The complete **26-suite / 10,021 recorded local checks** pass on one unchanged source/build. The increase from 9,179 is 842 new assertions; focused repeats/failed attempts are not counted. Exact counts/times/fingerprints are in the machine record and VERIFICATION.md. Test transport preserves early rejection without body-write/pooled-socket races or automatic retries.
+- Twenty-one hosting/schema/dependency/migration files compare unchanged with the opening source. All fifteen local fixture datasets are compared before deliberate local pause/role changes; native deployed records and permissions are checked separately.
+- This advances the fixed delivery/security milestone. It does not close real merchant/events, hosted account/audience, device/accessibility, delivery/load/cost or actual-data isolated recovery acceptance. No live charge, paid activation, extra audience access or invented completion percentage is added.
+
 # Latest continuation — offline backup/recovery check, 4 October 2026 (UTC), release 32
 
 - Resumed accepted/published version 31, source 2c26144096c445c94bc5e810ae1d81bb0102ad1b. The visual system and existing data, media, roles, native sign-in/audience, free viewing, dependency selections and all eight migrations/journal are preserved.

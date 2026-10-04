@@ -12,6 +12,7 @@ const suites=[
  ['payment-provider','scripts/verify-payment-provider.mjs'],
  ['billing-ledger','scripts/verify-billing.mjs'],
  ['request-security','scripts/verify-request-security.mjs'],
+ ['media-delivery','scripts/verify-media-delivery.mjs'],
  ['collections','scripts/verify-collections.mjs'],
  ['series','scripts/verify-series.mjs'],
  ['restore','scripts/verify-restore.mjs'],

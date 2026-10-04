@@ -55,6 +55,44 @@ In **Website & backups**, check database/storage status and use an announcement 
 
 For a playback problem, note the title, episode, file/link, device/browser and exact failure. Test MP4 compatibility, media availability and seeking. For external HLS, check manifest/segment/key availability, CORS and the supplied quality/audio tracks. Uploading an MP4 does not create adaptive HLS. A retry is bounded; persistent failures need investigation rather than repeated automatic recovery.
 
+Uploaded playback now refuses a stored file whose size differs from the ready
+asset record. Check **Catalog checks → Uploaded files** and the selected media
+before replacing it; a 503 mismatch must not be treated as proof of a playable
+file. A file changed between the metadata and stream reads returns a temporary
+503 with a one-second retry indication, instead of mixing old headers and new
+bytes. The application does not silently rewrite the saved catalog or file.
+
+Every newly requested uploaded video/caption is no-store in free and paid mode,
+so requests recheck visibility, suspension, pause and membership. Already
+buffered/downloaded bytes cannot be retracted. Previously cached free-viewing
+responses can still live for their earlier five-minute lifetime. Published
+posters retain their short private cache; public samples and external links
+retain their separate delivery paths.
+
+MP4 seeking and Owner partial downloads return exact single intervals. HEAD
+returns full metadata/no body and ignores Range. Weak/list/wildcard cache
+validators are handled before seeking; a matching validator returns 304 without
+fetching a body. Downloads using If-Match fail with 412 when stale. Malformed or
+oversized ETag lists receive 400; unsatisfiable GET byte intervals receive 416.
+Unsupported units/multipart ranges and weak/date/stale If-Range values fall back
+to the complete file. These are HTTP compatibility rules, not a new download
+manager. Owner attachment names and download permissions are preserved.
+
+When an uploaded video fails, the player shows its normal error immediately and
+can make one same-origin HEAD check per failed load, with a four-second deadline.
+Verified error headers distinguish sign-in, membership, suspension, deliberate
+pause, missing media and a file needing review. English/Roman Urdu guidance
+offers the relevant sign-in (with a return to this movie/episode), Membership,
+Profile or pause-message link, while keeping Retry and report/edit links.
+Unsupported/unconfirmed replies retain the normal browser guidance.
+
+Retry, successful loading, source reset, departure or going offline cancels a
+pending diagnosis; a late response cannot overwrite the newer player state.
+No diagnostic probes run against external hosts or public samples. Diagnosis
+does not start playback, navigate, purchase anything or change the catalog.
+A fatal playback error also stops an existing next-episode countdown. Actual
+device and native hosted sign-in acceptance remain separate checks.
+
 The Play/Pause button below the video stays synchronized with native playback controls. While the HLS player is preparing, Play or Resume keeps the requested action; Pause cancels it. HLS Retry retains the current position and waits for Play. Returning to a cached video page with the browser Back button rebuilds the released HLS player and retains its position, without automatically restarting playback. Leaving the page cancels its next-episode countdown and resets its page-local sleep timer. Browser autoplay restrictions can still require an explicit Play action.
 
 For settings issues, inspect the confirmed response and save feedback. A timeout does not prove the server write was rolled back. Retrying a section preserves unrelated preferences. Appearance saves apply without manual F5; language changes reload translated text.

@@ -274,6 +274,50 @@ dependency files preserve the reviewed outcome.
 
 ## Continuing review
 
+### Uploaded delivery corrections — 4 October 2026 (UTC), release 33
+
+The existing source could send a changed R2 body with the prior metadata's ETag,
+length and range, and would serve a file whose stored size disagreed with its
+ready asset record. Local reproductions also confirmed that a matching
+If-None-Match combined with Range bypassed the not-modified response, weak/list
+validators were not recognized, and stale If-Match was ignored.
+
+Authorization still precedes storage and validator evaluation. Delivery now
+validates recorded kind/type/size, pins GET to the checked raw R2 ETag, and
+compares the returned version/size/interval before returning its unbuffered
+stream. Inconsistent bodies are cancelled, with private/no-store errors and no
+stale ETag/range. Metadata-only HEAD reads remain bodyless. Bounded entity-tag
+lists, strong If-Match, valid modification dates and validator precedence are
+implemented separately from the permission and storage boundary. GET supports
+single intervals; HEAD ignores Range. Date/weak If-Range conservatively returns
+the full representation rather than combining versions.
+
+Uploaded videos/captions now use private/no-store even in free viewing; their
+next request must recheck access. This does not revoke already buffered or
+downloaded bytes, nor purge an earlier five-minute cache entry. Published
+posters retain their short private cache. Owner downloads retain their naming
+and permissions. No media is loaded into a movie-sized application buffer and
+no live record, object, schema, native audience or secret configuration is
+changed by the implementation. Storage ETags/version and byte sizes are not
+proof of original full-file integrity, safe decoding or production capacity.
+
+Safe media error codes are exposed only after the same route access checks.
+Missing/unready/private assets share the generic unavailable response and do
+not expose file metadata. The progressive player diagnoses only exact relative
+`/assets/<id>` sources with one no-store, same-origin, manual-redirect HEAD per
+failed load. Its four-second timeout, cancellation and response generation/source
+checks prevent an old result replacing a newer playback state. Only recognized
+codes with their expected HTTP status can select guidance; no server message is
+inserted as HTML and all recovery links are fixed native Site routes. External
+hosts/samples are not probed. There is no automatic navigation or checkout.
+
+Protocol references reviewed for these corrections:
+
+- <https://developers.cloudflare.com/r2/api/workers/workers-api-reference/>
+- <https://www.rfc-editor.org/rfc/rfc9110.html#section-13.2.2>
+- <https://www.rfc-editor.org/rfc/rfc9110.html#section-14.2>
+- <https://developers.cloudflare.com/workers/runtime-apis/response/>
+
 Keep server authorization, origin checks, scoped queries, transaction guards and
 private exports when changing features. Review privileged staff appointments
 against verified email and Site-scoped ID. Protect full database/media backups

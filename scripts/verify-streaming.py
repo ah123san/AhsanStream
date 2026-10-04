@@ -138,9 +138,9 @@ try:
  expect(request('/title/'+ident),200,'Sign in to save')
  _,watch_html=expect(request('/watch/'+ident,user=OWNER),200,'kind="subtitles"')
  assert b'id="player-play"' in watch_html and b'aria-label="Play video"' in watch_html;checks+=1
- assert b'/player.js?v=playback-history-3' in watch_html;checks+=1
+ assert b'/player.js?v=playback-history-4' in watch_html;checks+=1
  assert b'id="video-error-heading"' in watch_html and b'id="video-error-message"' in watch_html and b'aria-labelledby="video-error-heading"' in watch_html and b'aria-describedby="video-error-message"' in watch_html;checks+=1
- _,player_source=expect(request('/player.js?v=playback-history-3'),200)
+ _,player_source=expect(request('/player.js?v=playback-history-4'),200)
  assert player_source==(ROOT/'public/player.js').read_bytes();checks+=1
  assert b'/site.js?v=viewer-lists-4' in watch_html;checks+=1
  _,form_source=expect(request('/site.js?v=viewer-lists-4'),200)
@@ -148,7 +148,7 @@ try:
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=0-31'}),206);assert b==video[:32];assert h['Content-Range']==f'bytes 0-31/{len(video)}';checks+=2
  h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=-25'}),206);assert b==video[-25:];checks+=1
  expect(request('/assets/'+vid,headers={'Range':f'bytes={len(video)}-'}),416)
- expect(request('/assets/'+vid,headers={'Range':'bytes=0-1,3-4'}),416)
+ h,b=expect(request('/assets/'+vid,headers={'Range':'bytes=0-1,3-4'}),200);assert b==video and 'Content-Range' not in h;checks+=2
  h,_=expect(request('/assets/'+vid,method='HEAD'),200);assert int(h['Content-Length'])==len(video);checks+=1
  expect(request('/assets/'+vid,headers={'If-None-Match':h['ETag']}),304)
  expect(request('/assets/'+vid,headers={'Range':'bytes=0-31','If-Range':'"stale-version"'}),200)

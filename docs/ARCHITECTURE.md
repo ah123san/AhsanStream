@@ -13,6 +13,7 @@ from app roles and business configuration.
 | `lib/server/access.ts`, `authorization.ts` | Trusted Site identity, stable account roles, suspension, request origin and permission checks |
 | `lib/server/catalog-*`, `episode-*`, `publication.ts` | Bounded catalog/series reads, record-version guards and publication checks |
 | `lib/server/upload*`, `media-*` | Multipart state/hashes, media choices/usage, protected downloads and guarded removal |
+| `lib/server/media-delivery.ts`, `media-http.ts`, `ranges.ts` | Unbuffered, version-conditional R2 streams, bounded HTTP validators and single-byte intervals after authorization |
 | `lib/server/account*`, `viewer.ts`, `saved-list.ts`, `support-*` | Own-account preferences, list/history, complete support browsing and atomic writes |
 | `lib/server/backup-export.ts`, recovery helpers, `handover.ts` | Bounded complete exports, draft catalog recovery and private launch review |
 | `lib/billing.ts` | Pure amount/calendar-year formatting and validation |
@@ -45,6 +46,24 @@ Same-request caches deduplicate membership/configuration-related reads; they do
 not persist a viewer's authorization across requests. Media ranges check access
 before object reads or cached validators. Existing public samples are separate
 from the protected uploaded catalog.
+
+Uploaded delivery compares the ready asset's byte size and allowed kind/type
+with R2 metadata. GET binds its body read to that metadata's raw ETag, then
+checks the returned size, object version and exact interval before exposing the
+stream. Changed/missing objects fail without stale media headers. This prevents
+metadata/body races; it does not compare every movie to an original full-file
+hash, decode it or establish content authenticity. HEAD fetches no body and
+describes the complete representation even when Range is supplied.
+
+If-Match/If-Unmodified-Since are evaluated before If-None-Match/
+If-Modified-Since, and all precede GET Range. Quoted lists and weak cache tags
+are parsed within 4 KiB/64-tag bounds. Native seeking and resumed downloads use
+one exact byte interval; unsupported units/multipart intervals use a complete
+response. If-Range accepts a matching strong ETag. Dates/weak validators use a
+complete response because upload dates alone do not prove a strong date
+validator. Videos/captions are no-store in both free and paid viewing; published
+posters retain their short private cache. No schema or dependency change is
+needed.
 
 Migration 0007 adds indexed billing orders/events without rewriting migrations
 0000–0006 or deleting existing data. Financial records survive ordinary profile

@@ -43,11 +43,11 @@ try{
   {route:'/assets/private',user:EDITOR,status:206,cache:'private, no-store'},
   {route:'/assets/private?download=1',user:OWNER,status:206,cache:'private, no-store',attachment:true},
   {route:'/assets/private',user:viewers[0],status:404,cache:'private, no-store'},
-  {route:'/assets/public',user:null,status:206,cache:'private, max-age=300'},
-  {route:'/assets/public',user:viewers[1],status:206,cache:'private, max-age=300'},
-  {route:'/assets/public',user:SUSPENDED,status:403,cache:'no-store'},
+  {route:'/assets/public',user:null,status:206,cache:'private, no-store'},
+  {route:'/assets/public',user:viewers[1],status:206,cache:'private, no-store'},
+  {route:'/assets/public',user:SUSPENDED,status:403,cache:'private, no-store'},
   {route:'/assets/private',user:SUPPORT,status:404,cache:'private, no-store'},
-  {route:'/assets/public?download=1',user:viewers[2],status:403,cache:'no-store'}
+  {route:'/assets/public?download=1',user:viewers[2],status:403,cache:'private, no-store'}
  ];
  console.log('Checking mixed private/public range bursts alongside independent viewer saves.');
  const report=[];

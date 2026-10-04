@@ -5,6 +5,7 @@ import ts from 'typescript';
 import { mkdtemp,readFile,readdir,rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
+import http from 'node:http';
 import { projectRoot } from './sites-env.mjs';
 import { createVerificationRuntime } from './verification-runtime.mjs';
 if(process.argv.length!==2)throw new Error('Request-security verification accepts no target or existing state.');
@@ -68,11 +69,32 @@ const OWNER=identity('owner','ahsanhameed451@gmail.com'),VIEWER=identity('viewer
 const temporary=await mkdtemp(path.join(tmpdir(),'ahsan-stream-request-security-'));
 async function request(route,{method='GET',user=OWNER,body,contentType,origin:sourceOrigin,native=false,headers:extraHeaders={}}={}){
  const origin=new URL(await runtime.ready);assert.equal(origin.hostname,'127.0.0.1');assert.ok(route.startsWith('/')&&!route.startsWith('//'));
- const headers={Accept:native?'text/html':'application/json',...(user||{}),...extraHeaders};
+ // Rejected request bodies can close the loopback HTTP/1 socket. Own one
+ // connection per exchange instead of racing a stale pooled connection.
+ const headers={Accept:native?'text/html':'application/json',Connection:'close',...(user||{}),...extraHeaders};
  if(method!=='GET'){if(sourceOrigin!==null)headers.Origin=sourceOrigin||origin.origin;if(contentType)headers['Content-Type']=contentType;}
  const options={method,headers,body,redirect:'manual',signal:AbortSignal.timeout(15000)};if(body instanceof ReadableStream)options.duplex='half';
- const response=await fetch(new URL(route,origin),options),text=(await response.text()).replaceAll('<!-- -->','');
+ let response;try{response=await fetch(new URL(route,origin),options);}catch(error){throw new Error('Local fixture transport failed: '+method+' '+route,{cause:error});}
+ const text=(await response.text()).replaceAll('<!-- -->','');
  return {status:response.status,headers:response.headers,text,json:()=>JSON.parse(text)};
+}
+async function declaredRecoveryRejection(){
+ const origin=new URL(await runtime.ready);assert.equal(origin.hostname,'127.0.0.1');
+ // Read the early response before sending a rejected multi-megabyte body.
+ // Undici can otherwise report ECONNRESET while still writing that body to
+ // Miniflare's closing loopback connection. This is one request, never a retry.
+ return new Promise((resolve,reject)=>{
+  const client=http.request(new URL('/api/admin/recovery',origin),{method:'POST',headers:{...OWNER,Accept:'application/json',Origin:origin.origin,'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(6*1024*1024+1),Connection:'close'}},incoming=>{
+   const chunks=[];let length=0;
+   incoming.on('data',chunk=>{length+=chunk.length;if(length>65536)client.destroy(new Error('Oversized local refusal response.'));else chunks.push(chunk);});
+   incoming.on('error',reject);
+   incoming.on('end',()=>{
+    const headers=new Headers(Object.entries(incoming.headers).filter(([,value])=>value!==undefined).map(([name,value])=>[name,Array.isArray(value)?value.join(','):value]));
+    resolve({status:incoming.statusCode,headers,text:Buffer.concat(chunks).toString('utf8')});client.destroy();
+   });
+  });
+  client.setTimeout(15000,()=>client.destroy(new Error('Local early-refusal request timed out.')));client.on('error',reject);client.flushHeaders();
+ });
 }
 async function snapshot(){
  const tables=['titles','episodes','assets','profiles','settings','library_items','watch_progress','support_tickets','support_messages','audit_events','catalog_recoveries','catalog_backups','billing_orders','billing_events'];
@@ -106,7 +128,9 @@ try{
  const malformed=await request('/api/account/profile',{method:'POST',user:VIEWER,body:'--invalid\r\n',contentType:'multipart/form-data; boundary=expected',native:true});same(malformed.status,400,'Native malformed forms render a client error.');check(malformed.text.includes('Keep a copy')&&!malformed.text.includes('Error:'),'Native error pages have safe recovery guidance.');
  const chunked=streamRequest(bytes('padding='+ 'x'.repeat(132000)),{type:'application/x-www-form-urlencoded'});
  same((await request('/api/account/profile',{method:'POST',user:VIEWER,body:chunked.request.body,contentType:'application/x-www-form-urlencoded'})).status,413,'Chunked HTTP forms without Content-Length remain bounded.');
- same((await request('/api/admin/recovery',{method:'POST',body:new URLSearchParams({padding:'x'.repeat(6*1024*1024+1)})})).status,413,'Backup form transport has a separate bounded size.');
+ const early=await declaredRecoveryRejection();same(early.status,413,'Backup transport rejects an oversized declared length before reading its body.');check(/no-store/.test(early.headers.get('Cache-Control')||''),'An early backup refusal cannot be cached.');
+ const backupChunked=streamRequest(bytes('padding='+ 'x'.repeat(6*1024*1024)),{type:'application/x-www-form-urlencoded',chunk:16384});
+ same((await request('/api/admin/recovery',{method:'POST',body:backupChunked.request.body,contentType:'application/x-www-form-urlencoded'})).status,413,'Unknown-length backup transport remains bounded while consuming actual bytes.');
  const backup=new FormData();backup.set('action','preview');backup.set('backup',new File([JSON.stringify({format:'ahsan-stream-backup',version:1,tables:{titles:[],episodes:[],assets:[]}})],'catalog.json',{type:'application/json'}));
  const preview=await request('/api/admin/recovery',{method:'POST',body:backup});same(preview.status,200,'A legitimate small backup file still previews.');check(preview.json().redirect.startsWith('/admin/recovery/'),'The backup preview retains the existing workflow.');
  await db.prepare('DELETE FROM catalog_recoveries WHERE owner_id=?').bind(OWNER['oai-authenticated-user-id']).run();
@@ -156,8 +180,8 @@ try{
   const etag=preview.headers.get('ETag');check(etag,'Private previews retain an ETag for valid range handling.');
   const conditional=await request('/assets/private-video',{user,headers:{'If-None-Match':etag}});same(conditional.status,304,'Private conditional responses retain existing ETag behavior.');same(conditional.headers.get('Cache-Control'),'private, no-store','Private conditional responses are also no-store.');
   for(const method of ['GET','HEAD']){
-   const range=await request('/assets/private-video',{user,method,headers:{Range:'bytes=0-9'}});same(range.status,206,'Private '+method+' seeking stays available.');same(range.headers.get('Cache-Control'),'private, no-store','Private range responses cannot be cached.');same(range.headers.get('Content-Range'),'bytes 0-9/'+video.length,'Private range boundaries remain exact.');
-   if(method==='HEAD')same(range.text,'','Private HEAD range responses contain no body.');
+   const range=await request('/assets/private-video',{user,method,headers:{Range:'bytes=0-9'}});same(range.status,method==='HEAD'?200:206,'Private GET seeking and complete HEAD metadata stay available.');same(range.headers.get('Cache-Control'),'private, no-store','Private media responses cannot be cached.');same(range.headers.get('Content-Range'),method==='HEAD'?null:'bytes 0-9/'+video.length,'GET boundaries are exact; HEAD ignores Range.');
+   if(method==='HEAD'){same(range.text,'','Private HEAD responses contain no body.');same(range.headers.get('Content-Length'),String(video.length),'HEAD describes the entire representation.');}
   }
   const invalid=await request('/assets/private-video',{user,headers:{Range:'bytes='+video.length+'-'}});same(invalid.status,416,'Invalid private ranges retain the correct error.');same(invalid.headers.get('Cache-Control'),'private, no-store','Private range errors cannot be cached.');
  }

@@ -8,6 +8,14 @@
  const isHls=video.dataset.streamType==='hls',buffer=$('buffering-status'),quality=$('player-quality'),audio=$('player-audio');
  const needsHls=isHls&&!video.canPlayType?.('application/vnd.apple.mpegurl');
  let offline=window.navigator?.onLine===false,problemKind=null,manifestTimer=null;
+ let mediaProbe=null,mediaProbeGeneration=0,diagnosticAttempted=false;
+ const accessLink=$('video-access-link'),signInHref=accessLink?.getAttribute?.('href')||'/signin';
+ const accessActions={
+  'signed-out':[signInHref,'Sign in','Sign in karein'],
+  membership:['/membership','Check membership','Membership dekhein'],
+  restricted:['/profile','Open profile','Profile kholein'],
+  paused:['/playback-paused','View update','Website ka paigham dekhein']
+ };
  const problems={
   generic:['Video could not play','Retry the video. If it still fails, report the problem so the video can be checked.','Video nahi chal saki','Video dobara try karein. Masla rahe to report karein taa ke video check ki ja sake.'],
   stopped:['Video loading stopped','Press Retry, then Play to load this video again.','Video ki loading ruk gayi','Video dobara load karne ke liye Retry, phir Play dabaein.'],
@@ -19,17 +27,46 @@
   missing:['Stream is unavailable','The video host could not find this stream. Report the problem so its link or file can be checked.','Stream available nahi hai','Video host ko ye stream nahi mili. Masla report karein taa ke link ya file check ki ja sake.'],
   access:['Stream access was refused','The video host refused access to this stream. Report the problem so its link or permissions can be checked.','Stream ki access nahi mili','Video host ne is stream ki access nahi di. Masla report karein taa ke link ya permissions check ki ja sakein.'],
   library:['Streaming player could not load','The streaming player could not load. Check your connection and press Retry.','Streaming player load nahi ho saka','Internet connection check karein aur Retry dabaein.'],
-  slow:['Loading is taking longer','The video is still trying to load. You can wait, check your connection or press Retry.','Loading mein waqt lag raha hai','Video abhi load honay ki koshish kar rahi hai. Aap intezar, Internet check ya Retry kar sakte hain.']
+  slow:['Loading is taking longer','The video is still trying to load. You can wait, check your connection or press Retry.','Loading mein waqt lag raha hai','Video abhi load honay ki koshish kar rahi hai. Aap intezar, Internet check ya Retry kar sakte hain.'],
+  'signed-out':['Sign in to continue','Sign in to check your viewing access, then reopen this video.','Dekhnay ke liye sign in karein','Apni viewing access check karne ke liye sign in karein, phir ye video dobara kholein.'],
+  membership:['Check your membership','Your viewing access changed. Open Membership to check this account.','Apni membership dekhein','Aap ki viewing access badal gayi hai. Apne account ki membership check karein.'],
+  restricted:['Account access changed','Open your profile or contact support to review your account access.','Account ki access badal gayi hai','Apni profile kholein ya access check karne ke liye support se rabta karein.'],
+  paused:['Playback is temporarily paused','Please try again later. Check the website update or report the problem.','Video playback filhal band hai','Kuch dair baad try karein. Website ka paigham dekhein ya masla report karein.'],
+  unavailable:['This video is unavailable','Choose another title or report this video so its file and access can be checked.','Ye video available nahi hai','Doosri movie ya episode dekhein, ya ye video report karein taa ke file aur access check ho sake.'],
+  'storage-mismatch':['This video needs attention','The stored video needs an owner review. Report this video or choose another title.','Ye video check karni hai','Is video ko owner ke check karne ki zaroorat hai. Masla report karein ya doosri video dekhein.'],
+  'file-changed':['Video changed while loading','Press Retry, then Play. If this keeps happening, report the video.','Loading ke dauran video badal gayi','Retry, phir Play dabaein. Masla baar baar aaye to video report karein.'],
+  'storage-unavailable':['Video is temporarily unavailable','Retry in a moment. If it still fails, report this video.','Video filhal available nahi hai','Kuch dair baad dobara try karein. Masla rahe to video report karein.'],
+  'invalid-request':['Video could not load','Press Retry, then Play. Report this video if it still fails.','Video load nahi ho saki','Retry, phir Play dabaein. Masla rahe to video report karein.'],
+  'stale-version':['Video has changed','Press Retry to load the current video, then Play.','Video badal gayi hai','Nayi video load karne ke liye Retry, phir Play dabaein.']
  };
- function clearProblem(){error.hidden=true;problemKind=null}
+ function cancelMediaProbe(){mediaProbeGeneration++;const probe=mediaProbe;mediaProbe=null;if(probe){clearTimeout(probe.timer);probe.controller.abort()}}
+ function clearProblem(){cancelMediaProbe();diagnosticAttempted=false;error.hidden=true;problemKind=null;if(accessLink)accessLink.hidden=true}
  function showProblem(kind){
   if(away)return;if(offline&&['network','library','slow'].includes(kind))kind='offline';
   const copy=problems[kind]||problems.generic;problemKind=kind;
   $('video-error-heading').textContent=copy[ur?2:0];$('video-error-message').textContent=copy[ur?3:1];error.hidden=false;
+  if(accessLink){const action=accessActions[kind];accessLink.hidden=!action;if(action){accessLink.setAttribute('href',action[0]);accessLink.textContent=action[ur?2:1]}}
  }
  function failPlayback(kind){
   if(needsHls)hlsState='error';clearTimeout(manifestTimer);manifestTimer=null;
-  buffering(false);playRequested=false;automaticPlay=false;video.pause();updatePlayControl();playerStatus.hidden=true;showProblem(kind);
+  cancelNext();buffering(false);playRequested=false;automaticPlay=false;video.pause();updatePlayControl();playerStatus.hidden=true;showProblem(kind);
+ }
+ async function nativeFailure(kind){
+  if(away||needsHls)return;
+  if(diagnosticAttempted){if(mediaProbe)showProblem(kind);return;}
+  failPlayback(kind);
+  const src=video.dataset.videoSrc;
+  // Diagnose only the Site's own protected uploads, never another host/sample.
+  if(offline||!/^\/assets\/[a-zA-Z0-9_.-]+$/.test(src||''))return;
+  diagnosticAttempted=true;const generation=++mediaProbeGeneration,controller=new AbortController(),probe={controller,timer:null};mediaProbe=probe;
+  probe.timer=setTimeout(()=>{if(mediaProbe===probe)cancelMediaProbe()},4000);
+  try{
+   const response=await fetch(src,{method:'HEAD',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'manual',signal:controller.signal});
+   if(away||mediaProbe!==probe||generation!==mediaProbeGeneration||src!==video.dataset.videoSrc)return;
+   const code=response.headers?.get('X-Stream-Media-Error'),expected={'signed-out':401,membership:403,restricted:403,paused:503,unavailable:404,'storage-mismatch':503,'file-changed':503,'storage-unavailable':503,'invalid-request':400,'stale-version':412};
+   if(Object.hasOwn(expected,code)&&response.status===expected[code])showProblem(code);
+  }catch{ /* The immediate native error stays useful if diagnosis is unconfirmed. */ }
+  finally{if(mediaProbe===probe){clearTimeout(probe.timer);mediaProbe=null}}
  }
  const playButton=$('player-play');
  function updatePlayControl(){
@@ -47,7 +84,7 @@
  }
  video.addEventListener('waiting',()=>buffering(true));video.addEventListener('stalled',()=>buffering(!video.paused));
  video.addEventListener('playing',()=>{buffering(false);if(!away&&!video.error&&(!needsHls||hlsState==='ready'))clearProblem()});video.addEventListener('canplay',()=>buffering(false));video.addEventListener('pause',()=>{playRequested=false;automaticPlay=false;updatePlayControl();buffering(false)});
- window.addEventListener('offline',()=>{offline=true;buffering(false);if(hlsState==='loading'||video.readyState<3&&(playRequested||!video.paused)||problemKind==='network'||problemKind==='library')showProblem('offline');say('You are offline. Reconnect, then retry the video.','Internet band hai. Connection wapas anay par video dobara try karein.')});
+ window.addEventListener('offline',()=>{offline=true;cancelMediaProbe();buffering(false);if(hlsState==='loading'||video.readyState<3&&(playRequested||!video.paused)||problemKind==='network'||problemKind==='library'||problemKind==='source')showProblem('offline');say('You are offline. Reconnect, then retry the video.','Internet band hai. Connection wapas anay par video dobara try karein.')});
  window.addEventListener('online',()=>{offline=false;if(problemKind==='offline')showProblem('network');say('Your connection is back. Press Play or retry the video.','Internet wapas aa gaya. Play ya dobara try karein.')});
  function hlsLibrary(){
   if(window.Hls)return Promise.resolve(window.Hls);
@@ -109,8 +146,9 @@
  const tracks=()=>Array.from(video.textTracks).filter(t=>t.kind==='subtitles'||t.kind==='captions');
  function setCaptions(show){tracks().forEach((track,i)=>{track.mode=show&&i===0?'showing':'disabled'});$('toggle-subtitles')?.setAttribute('aria-pressed',String(show&&tracks().length>0))}
  const subtitleButton=$('toggle-subtitles');if(subtitleButton){setCaptions(video.dataset.subtitles==='yes');subtitleButton.addEventListener('click',()=>setCaptions(!tracks().some(t=>t.mode==='showing')));video.textTracks.addEventListener('change',()=>subtitleButton.setAttribute('aria-pressed',String(tracks().some(t=>t.mode==='showing'))));}
- video.addEventListener('error',()=>{if(!away&&!needsHls)failPlayback(({1:'stopped',2:'network',3:'decode',4:'format'})[video.error?.code]||'generic')});
- video.querySelector('source')?.addEventListener('error',()=>{if(!away&&!needsHls)failPlayback('source')});
+ video.addEventListener('error',()=>{nativeFailure(({1:'stopped',2:'network',3:'decode',4:'format'})[video.error?.code]||'generic')});
+ video.querySelector('source')?.addEventListener('error',()=>nativeFailure('source'));
+ video.addEventListener('emptied',()=>{if(!needsHls)clearProblem()});
  video.addEventListener('loadeddata',()=>{if(!away&&!video.error&&(!needsHls||hlsState==='ready')){clearProblem();buffering(false)}});
  $('retry-video').addEventListener('click',()=>{clearProblem();mediaRecovery=0;rememberPosition();playRequested=false;automaticPlay=false;if(needsHls){releaseHls();initializeHls()}else video.load();updatePlayControl();say('Video reloaded. Press Play to try again.','Video dobara load ki gayi. Play dabaein.')});
  async function play(){
@@ -157,7 +195,7 @@
   return sendProgress(body);
  }
  video.addEventListener('timeupdate',()=>save());video.addEventListener('pause',()=>save(true));video.addEventListener('ended',()=>{playRequested=false;updatePlayControl();save(true);startNext()});
- window.addEventListener('pagehide',()=>{save(true);away=true;playRequested=false;automaticPlay=false;if(needsHls){rememberPosition();video.pause();releaseHls()}updatePlayControl();cancelNext();clearTimeout(sleepTimer);sleeping=false;$('sleep-timer').value='0';buffering(false)});
+ window.addEventListener('pagehide',()=>{save(true);away=true;cancelMediaProbe();playRequested=false;automaticPlay=false;if(needsHls){rememberPosition();video.pause();releaseHls()}updatePlayControl();cancelNext();clearTimeout(sleepTimer);sleeping=false;$('sleep-timer').value='0';buffering(false)});
  window.addEventListener('pageshow',event=>{if(!event.persisted||!away)return;away=false;offline=window.navigator?.onLine===false;updatePlayControl();if(needsHls){mediaRecovery=0;clearProblem();initializeHls();say('Player restored. Press Play to continue.','Player wapas tayyar hai. Jaari rakhnay ke liye Play dabaein.')}});
  if(video.dataset.shortcuts==='yes')document.addEventListener('keydown',event=>{if(event.defaultPrevented||event.ctrlKey||event.altKey||event.metaKey||event.repeat||event.target.closest?.('input,textarea,select,button,a,summary,[contenteditable]'))return;const key=event.key.toLowerCase();if(!['k',' ','j','l','m','f','c'].includes(key))return;event.preventDefault();if(key==='k'||key===' ')video.paused?play():video.pause();if(key==='j')seek(video.currentTime-10);if(key==='l')seek(video.currentTime+10);if(key==='m')video.muted=!video.muted;if(key==='f')fullscreen();if(key==='c'&&subtitleButton)setCaptions(!tracks().some(t=>t.mode==='showing'))});
  if(needsHls)initializeHls(true);

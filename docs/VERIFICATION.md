@@ -1,4 +1,105 @@
-# Verification record — 2–4 October 2026
+# Verification record — 2–5 October 2026
+
+## 4 October (UTC) / 5 October (Pakistan) — Reliable uploaded playback and recovery guidance, release 33
+
+Continued published version 32 at `06faa0215010032af443ebbe9d1bbd49fc3e5dcb`.
+The accepted visual system, native authentication/audience, free viewing,
+dependencies, schema and all eight migrations remain. No merchant activation,
+new audience grant, catalog/media replacement or additional launch milestone is
+introduced. This continuation corrects delivery/security behavior in the fixed
+web release.
+
+The opening source reproduction confirmed weak validators returned 200, matching
+cache validators with Range returned partial bytes instead of 304, stale If-Match
+was ignored and HEAD returned a partial response. A mismatched-size object was
+served, and an intervening storage change could send 20 body bytes with the old
+16-byte metadata/validator. The new modules keep authorization, HTTP parsing and
+unbuffered storage delivery separate.
+
+Delivery now validates recorded kind/type/size, checks cache/download preconditions
+before GET Range, binds R2 GET to the checked raw ETag and checks returned
+version/size/interval. Missing/moved/inconsistent objects fail without stale file
+headers; inconsistent streams are cancelled. Single seeking/suffix/open intervals
+remain exact, decimal input is bounded before overflow-safe arithmetic, HEAD
+ignores Range, and unsupported units/multipart intervals use complete responses.
+Videos/captions are no-store even in free mode; published posters retain a short
+private cache. Storage versions/byte sizes do not establish original file integrity
+or decoding. Already buffered/downloaded bytes and earlier five-minute caches
+cannot be revoked by these response changes.
+
+A failed protected upload shows its normal native error immediately and can make
+one same-origin, no-store, manual-redirect HEAD check with a four-second deadline.
+Recognized codes/status pairs provide English/Roman Urdu guidance for sign-in,
+membership, suspension, pause, unavailable media and files needing review. Fixed
+native recovery links retain movie/episode sign-in return context. Retry, success,
+source reset, offline and departure cancel an old probe; late replies cannot
+replace newer state. External hosts/samples are never probed. There is no automatic
+navigation/purchase/playback, and a fatal failure cancels next-episode navigation.
+
+TypeScript and production build pass. All 26 suites pass once against the same
+unchanged source/build. The final run was 2026-10-04T19:57:42.398Z to 2026-10-04T20:00:20.301Z UTC, with
+**10,021 recorded checks**. The increase from 9,179 is exactly 842: 719 new
+media-delivery checks, 108 player checks, eight payment-diagnosis, four request/
+transport, one rendered-player hook and two complete multipart-fallback byte
+checks. Focused repeats and failed attempts are not added. These are assertion
+counts, not files, features or a completion percentage.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1085 |
+| billing-owner | 236 |
+| payment-provider | 301 |
+| billing-ledger | 296 |
+| request-security | 415 |
+| media-delivery | 719 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 1850 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 37 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `133ac3f942acaf5bbbfca7c8a5ac720629064749986151a247482d83dcf839c6`. Source SHA-256: `e01035838b568baf3697daa07856a0c9c6cc465d6905c3c5d81bd71f4bb7e602`.
+The machine record is `docs/verification/latest-local-checks.json`.
+
+The new delivery suite uses actual compiled helpers for deterministic storage
+races and a fresh immutable Worker/D1/R2 for media bytes, captions, HTTP validators,
+HEAD, permission precedence, pause/revocation and exact preservation of all fifteen
+fixture datasets before deliberately changing local pause/role controls. It is
+not a production corruption trace. The controller suite uses simulated media/
+DOM/fetch/timers and cannot verify browser decoding, layout, accessibility or native
+hosting login.
+
+During verification an old multipart test still expected 416; it now checks the
+complete 200 fallback with exact bytes and no partial-range header. Miniflare's
+closing HTTP/1 connection also reset a client still sending an already-rejected
+large body, or a reused socket following an early payment refusal. The security
+fixture now reads the declared-size refusal before sending the body, separately
+checks real unknown-length oversized backup bytes, and payment/security exchanges
+own their closing connections. There are no catch-and-retry shortcuts, weakened
+size limits or removed permission/data-preservation assertions.
+
+Twenty-one hosting/schema/dependency/migration files compare byte-for-byte with
+the opening source. Native database and audience/runtime before/after deployment
+are reviewed separately. Real hosted accounts, device/accessibility journeys,
+merchant/event delivery, measured launch traffic/cost and actual-data isolated
+recovery remain open under `RELEASE-SCOPE.md`. Dependencies are unchanged; this
+continuation does not claim a fresh complete-tree audit or resolve the recorded
+unpatched build/lint advisory.
 
 ## 4 October — Offline recovery verification kit, release 32
 

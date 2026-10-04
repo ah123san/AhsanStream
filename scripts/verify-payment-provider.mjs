@@ -27,12 +27,15 @@ const first=(sql,...values)=>db.prepare(sql).bind(...values).first(),query=(sql,
 async function state(){return Promise.all(['billing_orders','billing_events','audit_events','settings'].map(table=>query('SELECT * FROM '+table+' ORDER BY rowid')));}
 async function request(route,{user=OWNER,method='GET',data,raw,headers:extra={},sourceOrigin,native=false}={}){
  const origin=new URL(await runtime.ready);assert.equal(origin.hostname,'127.0.0.1');assert.ok(route.startsWith('/')&&!route.startsWith('//'));
- const headers={Accept:native?'text/html':'application/json',...(user||{}),...extra};
+ // Early body/signature refusals can close Miniflare's HTTP/1 connection.
+ // Each fixture exchange owns its connection; never reuse a closing socket.
+ const headers={Accept:native?'text/html':'application/json',Connection:'close',...(user||{}),...extra};
  if(method!=='GET'&&!route.startsWith('/api/billing/'))headers.Origin=sourceOrigin===null?'':sourceOrigin||origin.origin;
  const options={method,headers,redirect:'manual',signal:AbortSignal.timeout(15000)};
  if(data){options.body=new URLSearchParams(data);headers['Content-Type']='application/x-www-form-urlencoded';}
  if(raw!==undefined){options.body=raw;if(raw instanceof ReadableStream)options.duplex='half';}
- const response=await fetch(new URL(route,origin),options),text=(await response.text()).replaceAll('<!-- -->','');
+ let response;try{response=await fetch(new URL(route,origin),options);}catch(error){throw new Error('Local provider-fixture transport failed: '+method+' '+route,{cause:error});}
+ const text=(await response.text()).replaceAll('<!-- -->','');
  return {status:response.status,headers:response.headers,text,json:()=>JSON.parse(text)};
 }
 function fixtureTracker(reference){const item=trackers.get(reference);if(!item)throw new Error('An unseeded local provider tracker was requested.');return {token:reference,client:synthetic.SAFEPAY_PUBLIC_KEY,environment:item.environment,state:item.state,metadata:{order_id:item.id},purchase_totals:{quote_amount:{amount:item.amount,currency:'PKR'}}};}
@@ -268,7 +271,11 @@ try{
  ]);
  for(const user of [null,VIEWER,OTHER,SUPPORT]){
   same((await request('/watch/paid-title',{user})).headers.get('Location'),'/membership?notice=required','Watch pages redirect viewers without current live membership.');
-  for(const method of ['GET','HEAD'])same((await request('/assets/paid-video',{user,method,headers:{Range:'bytes=0-31','If-None-Match':'"previously-cached"'}})).status,user?403:401,'Direct GET/HEAD/range/validator requests cannot bypass membership.');
+  for(const method of ['GET','HEAD']){
+   const denied=await request('/assets/paid-video',{user,method,headers:{Range:'bytes=0-31','If-None-Match':'"previously-cached"'}});
+   same(denied.status,user?403:401,'Direct GET/HEAD/range/validator requests cannot bypass membership.');
+   same(denied.headers.get('X-Stream-Media-Error'),user?'membership':'signed-out','The player can distinguish verified own membership from signed-out access.');
+  }
  }
  same((await request('/assets/paid-poster',{user:null})).status,200,'Posters remain available for catalog browsing.');
  for(const user of [OWNER,EDITOR]){same((await request('/watch/paid-title',{user})).status,200,'Catalog staff can preview playback.');same((await request('/assets/paid-video',{user,headers:{Range:'bytes=0-31'}})).status,206,'Catalog staff preview delivery stays authorized.');}
