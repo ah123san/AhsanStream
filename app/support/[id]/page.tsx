@@ -1,3 +1,4 @@
+import AccountWorkspace from '@/components/account/workspace';
 import { notFound } from 'next/navigation';
 import { requireChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
@@ -26,7 +27,7 @@ export default async function Thread({ params, searchParams }: { params: Promise
  return <><Header active="none"/><main id="main-content" className="account-page thread-page">
   <a className="back-link" href={returnTo}>{ur ? 'Meri requests par wapas' : 'Back to my requests'}</a>
   <div className="page-heading"><h1>{ticket.subject}</h1><span className={'status-badge ' + ticket.status}>{statusLabel(ticket.status, ur)}</span></div>
-  {query.notice === 'sent' && <p className="notice" role="status">{ur ? 'Aap ka paigham bhej diya gaya hai.' : 'Your message was sent.'}</p>}
+  <AccountWorkspace active="support" language={prefs.language}>{query.notice === 'sent' && <p className="notice" role="status">{ur ? 'Aap ka paigham bhej diya gaya hai.' : 'Your message was sent.'}</p>}
   <section className="panel conversation">
    <article><strong>{ur ? 'Aap ki request' : 'Your request'}</strong><time>{new Date(ticket.created_at * 1000).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time><p>{ticket.message}</p>{ticket.title_id && <a className="text-button" href={'/title/' + encodeURIComponent(ticket.title_id)}>{ur ? 'Title kholein' : 'Open title'}</a>}</article>
    {window.messages.map(message => <article className={message.staff ? 'staff-reply' : ''} key={message.id} data-reply-id={message.id}><strong>{message.staff ? 'Support team' : ur ? 'Aap' : 'You'}</strong><time>{new Date(message.created_at * 1000).toLocaleString('en-GB', { timeZone: 'UTC' })} UTC</time><p>{message.message}</p></article>)}
@@ -43,5 +44,5 @@ export default async function Thread({ params, searchParams }: { params: Promise
     {ticket.status === 'resolved' && <p className="admin-hint">{ur ? 'Naya jawab is request ko dobara khol dega.' : 'Sending a reply reopens this request.'}</p>}
    </form>
   </section>}
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }

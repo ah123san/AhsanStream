@@ -1,7 +1,7 @@
 import Header from '@/components/stream/header';
 import { Card, Footer } from '@/components/stream/shared';
 import ContinueWatching, { availableProgress } from '@/components/stream/continue';
-import AccountNav from '@/components/account/nav';
+import AccountWorkspace from '@/components/account/workspace';
 import AuthCard from '@/components/account/auth';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
@@ -29,10 +29,10 @@ export default async function Library({ searchParams }: { searchParams: Promise<
   ? (ur ? 'Titles ' : 'Showing ') + ((saved.page - 1) * libraryPageSize + 1) + '–' + Math.min(saved.page * libraryPageSize, saved.total) + ' / ' + saved.total + (filtered ? (ur ? ' miley hain' : ' matching titles') : '')
   : ur ? 'Koi matching title nahi' : 'No matching titles';
 
- return <><Header active="library"/><main id="main-content" className="library-page">
-  <div className="section-heading"><h1>{t('myList')}</h1><a className="button secondary" href="/">{t('browse')}</a></div>
+ return <><Header active="library"/><main id="main-content" className="account-page library-page">
+  <div className="page-heading library-heading"><div><span className="eyebrow">{t('accountTitle')}</span><h1>{t('myList')}</h1></div><a className="button secondary" href="/">{t('browse')}</a></div>
   <p className="library-intro muted">{ur ? 'Aap ki saved movies aur series, ek jagah.' : 'Your saved movies and series, all in one place.'}</p>
-  <AccountNav active="library" language={preferences.language}/>
+  <AccountWorkspace active="library" language={preferences.language}>
   {preferences.historyEnabled && preferences.rememberProgress && <section className="continue-section">
    <div className="section-heading"><h2>{t('continueWatching')}</h2><a href="/profile/history">{t('viewAll')}</a></div>
    {progress.length ? <ContinueWatching catalog={catalog} progress={progress}/> : <p className="muted">{t('continueEmpty')}</p>}
@@ -66,5 +66,5 @@ export default async function Library({ searchParams }: { searchParams: Promise<
     {saved.page < saved.pages && <a className="button secondary" href={libraryUrl(current, { page: saved.page + 1 })}>{ur ? 'Agla page' : 'Next'}</a>}
    </nav>}
   </section>
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }

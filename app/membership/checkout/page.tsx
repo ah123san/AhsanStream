@@ -1,3 +1,4 @@
+import AccountWorkspace from '@/components/account/workspace';
 import { notFound } from 'next/navigation';
 import Header from '@/components/stream/header';
 import { Footer } from '@/components/stream/shared';
@@ -26,7 +27,7 @@ export default async function Checkout({searchParams}:{searchParams:Promise<Quer
  const unfinished=access.status!=='suspended'&&order.status==='pending'&&!order.provider_reference,offer=unfinished?await availableAnnualOffer():null;
  const canPrepare=!!offer&&offer.plan.amountMinor===order.amount_minor&&offer.plan.currency===order.currency;
  return <><Header active="none"/><main id="main-content" className="account-page information-page"><div className="page-heading"><h1>{ur?'Aap ka annual checkout':'Your annual checkout'}</h1><p>{ur?'Apni saved price aur payment status dekhein.':'Review your saved price and payment status.'}</p></div>
-  <section className="panel"><h2>{money(order.amount_minor,order.currency)} · {ur?'aik saal':'one year'}</h2><p>{ur?'Manual renewal · koi automatic future charge nahi. Period payment confirm hone par, ya pehle se paid periods ke baad, shuru hota hai.':'Manual renewal · no automatic future charge. The period starts on confirmation or after your existing paid periods.'}</p><p>{ur?'Saved status':'Saved status'}: <strong>{statuses[order.status]||order.status}</strong></p><p className="muted">Order: {order.id}</p>
+  <AccountWorkspace active="membership" language={preferences.language}><section className="panel"><h2>{money(order.amount_minor,order.currency)} · {ur?'aik saal':'one year'}</h2><p>{ur?'Manual renewal · koi automatic future charge nahi. Period payment confirm hone par, ya pehle se paid periods ke baad, shuru hota hai.':'Manual renewal · no automatic future charge. The period starts on confirmation or after your existing paid periods.'}</p><p>{ur?'Saved status':'Saved status'}: <strong>{statuses[order.status]||order.status}</strong></p><p className="muted">Order: {order.id}</p>
    {(query.returned==='success'||query.returned==='cancelled')&&<p className="notice" role="status">{ur?'Provider se wapas aa gaye hain. Neeche status check karein; return link payment ka saboot nahi hai.':'You returned from the provider. Check the saved status below; a return link is not payment confirmation.'}</p>}
    {query.notice==='checked'&&<p className="notice" role="status">{ur?'Provider ka status is saved order ke saath verify kiya gaya.':'The provider status was checked against this saved order.'}</p>}
    {query.notice==='prepared'&&<p className="notice" role="status">{ur?'Isi saved order ka checkout tayyar hai. Payment abhi confirm nahi hui.':'Checkout is prepared for this saved order. Payment is not confirmed yet.'}</p>}
@@ -39,5 +40,5 @@ export default async function Checkout({searchParams}:{searchParams:Promise<Quer
    {order.period_end>0&&<p>{ur?'Recorded period':'Recorded period'}: {new Date(order.period_start*1000).toLocaleDateString('en-GB',{timeZone:'UTC'})} – {new Date(order.period_end*1000).toLocaleDateString('en-GB',{timeZone:'UTC'})} (UTC).</p>}
    <div className="form-actions"><a className="button secondary" href="/membership">{ur?'Membership aur records':'Membership & records'}</a>{['paid','refunded','reversed'].includes(order.status)&&<a className="button secondary" href={'/api/membership/receipt?id='+encodeURIComponent(order.id)}>{ur?'Record download karein':'Download record'}</a>}<a className="text-button" href="/support">{ur?'Payment ki madad':'Payment help'}</a></div>
   </section>
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }

@@ -1,3 +1,11 @@
+# Latest continuation — complete frontend redesign, 4 October 2026 (UTC), release 31
+
+- Resumed published version 30, source 9b3d504daeb3be2d43dc7ff9f31f719efd2a794a. Existing data, media, native auth, audience, roles, free viewing, schema/migration history and dependencies are preserved.
+- New ink/ivory/lime visual system, geometric wordmark, cinematic featured/title composition, poster cards, cinema player, split account entry, shared account workspaces, organized settings/support/membership, help/policy indexes, loading/error/availability states and responsive permission-aware Studio sidebar. Native links, forms and player hooks remain operational.
+- The title editor groups film details separately from artwork/playback. Long uploaded names adapt their type size, while full movie descriptions remain available. The guarded-layout 404 fallback is fixed without granting extra access.
+- TypeScript/build and the full 24-suite run pass 7,315 recorded checks on one unchanged source/build. The new 1,070-check design suite covers 59 rendered routes, labels/landmarks/anchors, translation/preferences, permission sets, long names/full text, player hooks, actual sidebar behavior and color-token contrast. Counts are not a completion percentage.
+- DESIGN.md and docs/VERIFICATION.md record implementation and limits. Managed browser UI is unavailable; real rendered device/layout, screen-reader, video-codec, network/load and actual-data recovery/merchant/hosting acceptance remain under RELEASE-SCOPE.md. Continue from this version rather than rebuilding.
+
 # Latest continuation — owner payment operations and full local check, 4 October 2026 (UTC), release 30
 
 - Continued from published version 29, source 9f9eac145d79b9836c44bd5aca909f3189b1717f. Preserve the existing catalog/media/accounts, app permissions, native auth/owner-private audience and free mode. All eight migrations/snapshots, schema, journal, Site identity/bindings and dependency selections have no change; package scripts add only the complete-check command.

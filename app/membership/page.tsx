@@ -1,7 +1,7 @@
 import Header from '@/components/stream/header';
 import { Footer } from '@/components/stream/shared';
 import AuthCard from '@/components/account/auth';
-import AccountNav from '@/components/account/nav';
+import AccountWorkspace from '@/components/account/workspace';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
 import { getAccess } from '@/lib/server/access';
@@ -18,7 +18,7 @@ export default async function Membership({searchParams}:{searchParams:Promise<Qu
  const access=await getAccess(user);const query=await searchParams;let requested=1;try{requested=billingPage(query.page);}catch{requested=1;}
  const [preferences,data,offer]=await Promise.all([getPreferences(user),ownMembership(user.userId,requested),access.status==='active'?availableAnnualOffer():null]),ur=preferences.language==='ur-Latn';
  const statuses:Record<string,string>=ur?{pending:'Tasdeeq ka intezar',failed:'Payment ki koshish nakaam',paid:'Payment confirmed',refunded:'Refund ho gaya',reversed:'Payment wapas ho gayi',cancelled:'Checkout cancel ho gaya',expired:'Checkout expire ho gaya'}:{pending:'Awaiting confirmation',failed:'Payment attempt failed',paid:'Payment confirmed',refunded:'Refunded',reversed:'Reversed',cancelled:'Checkout cancelled',expired:'Checkout expired'};
- return <><Header active="none"/><main id="main-content" className="account-page information-page"><div className="page-heading"><h1>{ur?'Membership aur payments':'Membership & payments'}</h1><p>{ur?'Viewing access aur apnay payment records dekhein.':'Review viewing access and your own payment records.'}</p></div><AccountNav active="membership" language={preferences.language}/>
+ return <><Header active="none"/><main id="main-content" className="account-page information-page"><div className="page-heading"><h1>{ur?'Membership aur payments':'Membership & payments'}</h1><p>{ur?'Viewing access aur apnay payment records dekhein.':'Review viewing access and your own payment records.'}</p></div><AccountWorkspace active="membership" language={preferences.language}>
   {query.notice==='unavailable'&&<p className="notice" role="status">{ur?'Is video ka access abhi verify nahi ho saka. Dobara koshish karein ya support se rabta karein.':'Video access could not be verified. Retry or contact support.'}</p>}
   {query.notice==='required'&&<p className="notice" role="status">{ur?'Is video ke liye current membership chahiye. Support se rabta karein.':'This video requires a current membership. Contact support for help.'}</p>}
   <section className="panel"><h2>{data.viewing==='free'?(ur?'Dekhna filhaal free hai':'Watching is currently free'):data.viewing==='paid'?(ur?'Membership access':'Membership access'):(ur?'Viewing access verify nahi ho saka':'Viewing access could not be verified')}</h2>
@@ -36,5 +36,5 @@ export default async function Membership({searchParams}:{searchParams:Promise<Qu
    {data.pages>1&&<nav className="pagination" aria-label={ur?'Payment records ke pages':'Payment record pages'}>{data.page>1&&<a className="button secondary" href={`/membership?page=${data.page-1}`}>{ur?'Pichla':'Previous'}</a>}<span aria-current="page">{data.page} / {data.pages}</span>{data.page<data.pages&&<a className="button secondary" href={`/membership?page=${data.page+1}`}>{ur?'Agla':'Next'}</a>}</nav>}
    <p className="muted">{ur?'Payment records ki copy Settings ke data download mein bhi milti hai. Viewing profile clear karne se payment records remove nahi hotay.':'Payment records are also included in your Settings data download. Clearing a viewing profile keeps payment records.'}</p>
   </section>
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }

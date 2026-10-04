@@ -7,6 +7,7 @@ import { projectRoot } from './sites-env.mjs';
 if(process.argv.length!==2)throw new Error('Full release verification accepts no target, account, secrets or existing storage.');
 const suites=[
  ['streaming','scripts/verify-streaming.py'],
+ ['design-navigation','scripts/verify-design.mjs'],
  ['billing-owner','scripts/verify-billing-admin.mjs'],
  ['payment-provider','scripts/verify-payment-provider.mjs'],
  ['billing-ledger','scripts/verify-billing.mjs'],

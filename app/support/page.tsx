@@ -1,6 +1,7 @@
 import Header from '@/components/stream/header';
 import { Footer } from '@/components/stream/shared';
 import AuthCard from '@/components/account/auth';
+import AccountWorkspace from '@/components/account/workspace';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
 import { getTitleSummary, titleEpisode } from '@/lib/server/catalog';
@@ -33,7 +34,7 @@ export default async function Support({ searchParams }: { searchParams: Promise<
 
  return <><Header active="none"/><main id="main-content" className="account-page support-page">
   <div className="page-heading"><span className="eyebrow">{ur ? 'MADAD AUR FEEDBACK' : 'HELP & FEEDBACK'}</span><h1>{ur ? 'Support se rabta karein' : 'Contact support'}</h1><p>{ur ? 'Video ka masla batayein ya apne account ke liye madad maangein. Jawab yahin milega.' : 'Report a video problem or ask about your account. Replies appear here.'}</p></div>
-  <div className="support-layout">
+  <AccountWorkspace active="support" language={prefs.language}><div className="support-layout">
    <section className="panel" aria-labelledby="new-request-heading">
     <h2 id="new-request-heading">{ur ? 'Nayi request' : 'New request'}</h2>
     {title && <p className="notice">{title.title}{episode ? ' · ' + episode.title : ''}</p>}
@@ -68,5 +69,5 @@ export default async function Support({ searchParams }: { searchParams: Promise<
     <a className="text-button" href="/help">{ur ? 'Help guide dekhein' : 'Read the help guide'}</a>
    </section>
   </div>
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }

@@ -1,5 +1,50 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Whole-site cinematic redesign, release 31
+
+Continued published version 30 at 9b3d504daeb3be2d43dc7ff9f31f719efd2a794a.
+All viewer, account, support, membership, policy and Studio page families now
+share the new ink/ivory/lime design. Home/title/player composition, the wordmark,
+poster cards, footer, sign-in, account workspaces, settings controls, editor
+sections and responsive staff navigation were redesigned. Every existing form,
+filter, route, permission gate and native authentication flow is retained.
+Full movie text stays on title pages; long uploaded names adapt their type size.
+
+The production build and nonincremental TypeScript pass. The full runner then
+ran all 24 suites against one unchanged build/source from 2026-10-04T17:25:36.201Z to 2026-10-04T17:28:07.170Z UTC.
+The result is 7,315 recorded checks: the previous full run's 6,245 plus 1,070
+new design/navigation checks. Focused runs are not counted again. This is a
+check count, not files, features or a completion percentage.
+
+Design verification covers 59 rendered routes, all staff permission sets,
+suspended/nonstaff 404s, recovery states, English/Roman Urdu preferences, native
+settings saves, long Unicode titles/full descriptions, one main/primary heading,
+unique IDs, image alt attributes, field/action labels and resolved in-page links
+and ARIA references. It settles literal React server-stream payloads, rather
+than counting temporary loading and content copies twice. It checks the actual
+Studio navigation script for narrow/wide screens, resize and nested-section
+selection. Color-token text targets and input/focus boundaries pass in dark and
+light themes. No page script is executed by the HTML inspector.
+
+The route audit found that a not-found boundary on the guarded Studio layout
+could retry that layout and fall through to a plain 404. The item boundary now
+belongs to the title segment, while access rejection uses the branded root
+fallback. HTTP authorization/status and private navigation remain protected.
+
+The condensed React review keeps public layout components pure/server-rendered,
+private queries after authorization, stable mapped keys, native anchor/form
+fallbacks, linked labels and existing controller hooks. The shared Brand used
+by client error boundaries has no server dependency. Retry props were checked
+against the installed framework. No new runtime package or client account SDK
+was added; all eight migration files and journal remain unchanged.
+
+Details and color ratios are in DESIGN.md. Browser UI is unavailable in this
+managed environment; rendered screen/device geometry, screen-reader operation,
+video decoding, latency/load and actual-account launch acceptance are not
+claimed. Runtime billing configuration and current native audience remain
+unchanged. No new full dependency audit was performed. RELEASE-SCOPE.md and
+SECURITY.md still describe the practical launch/security work.
+
 ## 4 October — Owner payment review, checkout recovery and full check, release 30
 
 Resumed published version 29 at 9f9eac145d79b9836c44bd5aca909f3189b1717f.

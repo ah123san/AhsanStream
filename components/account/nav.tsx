@@ -1,4 +1,17 @@
-import { UserRound,Settings,History,Bookmark,LifeBuoy,CreditCard } from 'lucide-react';
+import { UserRound,Settings,History,Bookmark,LifeBuoy,CreditCard,MessageCircle,ArrowUpRight } from 'lucide-react';
 import { translator } from '@/lib/i18n';
 import type { Preferences } from '@/lib/preferences';
-export default function AccountNav({active,language}:{active:'profile'|'settings'|'library'|'history'|'help'|'membership';language?:Preferences['language']}){const t=translator(language);return <nav className="account-nav" aria-label={language==='ur-Latn'?'Aap ka account':'Your account'}><a href="/profile" className={active==='profile'?'active':''} aria-current={active==='profile'?'page':undefined}><UserRound size={18}/>{t('profile')}</a><a href="/settings" className={active==='settings'?'active':''} aria-current={active==='settings'?'page':undefined}><Settings size={18}/>{t('settings')}</a><a href="/library" className={active==='library'?'active':''} aria-current={active==='library'?'page':undefined}><Bookmark size={18}/>{t('myList')}</a><a href="/profile/history" className={active==='history'?'active':''} aria-current={active==='history'?'page':undefined}><History size={18}/>{t('watchHistory')}</a><a href="/membership" className={active==='membership'?'active':''} aria-current={active==='membership'?'page':undefined}><CreditCard size={18}/>{language==='ur-Latn'?'Membership aur payments':'Membership & payments'}</a><a href="/help" className={active==='help'?'active':''} aria-current={active==='help'?'page':undefined}><LifeBuoy size={18}/>{t('help')}</a></nav>}
+export type AccountSection='profile'|'settings'|'library'|'history'|'help'|'membership'|'support';
+export default function AccountNav({active,language}:{active:AccountSection;language?:Preferences['language']}) {
+ const t=translator(language),ur=language==='ur-Latn';
+ const links=[
+  {key:'profile',href:'/profile',label:t('profile'),icon:UserRound},
+  {key:'library',href:'/library',label:t('myList'),icon:Bookmark},
+  {key:'history',href:'/profile/history',label:t('watchHistory'),icon:History},
+  {key:'settings',href:'/settings',label:t('settings'),icon:Settings},
+  {key:'membership',href:'/membership',label:ur?'Membership aur payments':'Membership & payments',icon:CreditCard},
+  {key:'help',href:'/help',label:t('help'),icon:LifeBuoy},
+  {key:'support',href:'/support',label:ur?'Support se rabta':'Contact support',icon:MessageCircle}
+ ];
+ return <aside className="account-rail"><div className="rail-heading"><span className="eyebrow">{ur?'Aap ki jagah':'Your space'}</span><p>{ur?'Sab kuch, aik jagah.':'Everything, in one place.'}</p></div><nav className="account-nav" aria-label={ur?'Aap ka account':'Your account'}>{links.map(({key,href,label,icon:Icon})=><a key={key} href={href} className={active===key?'active':''} aria-current={active===key?'page':undefined}><Icon size={18} aria-hidden="true"/><span>{label}</span></a>)}</nav><a className="rail-discover" href="/">{t('backDiscover')}<ArrowUpRight size={16}/></a></aside>;
+}

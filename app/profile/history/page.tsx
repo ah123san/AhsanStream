@@ -1,7 +1,7 @@
 import Header from '@/components/stream/header';
 import { Footer } from '@/components/stream/shared';
 import AuthCard from '@/components/account/auth';
-import AccountNav from '@/components/account/nav';
+import AccountWorkspace from '@/components/account/workspace';
 import { getChatGPTUser } from '@/app/chatgpt-auth';
 import { getPreferences } from '@/lib/server/account';
 import { historyTitles } from '@/lib/server/catalog-views';
@@ -18,7 +18,7 @@ export default async function History({searchParams}:{searchParams:Promise<Query
  const filters:{value:HistoryFilter;label:string;count:number}[]=[{value:'all',label:ur?'Sab':'All',count:saved.counts.total},{value:'ongoing',label:ur?'Jaari hai':'In progress',count:saved.counts.ongoing},{value:'finished',label:ur?'Mukammal':'Finished',count:saved.counts.finished}];
  return <><Header active="none"/><main id="main-content" className="account-page history-page">
   <div className="page-heading"><span className="eyebrow">{t('accountTitle')}</span><h1>{t('watchHistory')}</h1><p>{ur?'Aap ki saved movie aur episode positions, sab se recent pehle.':'Your saved movie and episode positions, most recent first.'}</p></div>
-  <AccountNav active="history" language={p.language}/>
+  <AccountWorkspace active="history" language={p.language}>
   {q.notice==='removed'&&<p className="notice" role="status">{ur?'History item hata diya gaya.':'History item removed.'}</p>}
   {!p.historyEnabled&&<p className="info-notice">{t('progressOff')}</p>}
   <div className="history-toolbar"><nav className="history-filters" aria-label={ur?'Watch history filters':'Filter watch history'}>{filters.map(filter=><a key={filter.value} className={`button ${state.filter===filter.value?'primary':'secondary'}`} href={historyUrl(current,{filter:filter.value,page:1})} aria-current={state.filter===filter.value?'page':undefined}>{filter.label} <span className="history-count">{filter.count}</span></a>)}</nav><a className="text-button" href="/settings/manage?action=clear-history">{t('clearHistory')}</a></div>
@@ -32,5 +32,5 @@ export default async function History({searchParams}:{searchParams:Promise<Query
    </article>;
   })}</div>:<div className="empty-state"><h2>{saved.counts.total?(ur?'Is filter mein koi entry nahi':'No entries in this filter'):t('historyEmpty')}</h2><p>{saved.counts.total?(ur?'Doosra filter chunein ya nayi movie dekhein.':'Choose another filter or watch a new title.'):t('continueEmpty')}</p><a className="button primary" href={saved.counts.total?'/profile/history':'/'}>{saved.counts.total?(ur?'Poori history':'View all history'):t('browse')}</a></div>}
   {saved.pages>1&&<nav className="pagination" aria-label={ur?'Watch history ke pages':'Watch history pages'}>{saved.page>1&&<a className="button secondary" href={historyUrl(current,{page:saved.page-1})}>{ur?'Pichla page':'Previous'}</a>}<span>Page {saved.page} / {saved.pages}</span>{saved.page<saved.pages&&<a className="button secondary" href={historyUrl(current,{page:saved.page+1})}>{ur?'Agla page':'Next'}</a>}</nav>}
- </main><Footer/></>;
+ </AccountWorkspace></main><Footer/></>;
 }
