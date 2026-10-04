@@ -4,7 +4,7 @@ import { HttpError } from './authorization';
 // without Content-Length. Media part PUTs keep their separate 8 MiB reader.
 export const FORM_BODY_LIMIT=128*1024;
 export const JSON_BODY_LIMIT=16*1024;
-async function boundedBytes(request:Request,max:number){
+export async function boundedBytes(request:Pick<Request,'headers'|'body'>,max:number){
  const length=request.headers.get('content-length');
  if(length!==null&&(!/^\d+$/.test(length)||!Number.isSafeInteger(Number(length))))throw new HttpError('The request size is invalid.');
  if(length!==null&&Number(length)>max)throw new HttpError('This request is too large. Reduce its size and try again.',413);
@@ -44,4 +44,3 @@ export async function readJson(request:Request):Promise<Record<string,unknown>>{
  if(value===null||typeof value!=='object'||Array.isArray(value))throw new HttpError('Send a JSON object for this action.');
  return value as Record<string,unknown>;
 }
-

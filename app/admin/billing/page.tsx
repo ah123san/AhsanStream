@@ -1,0 +1,33 @@
+import { adminPage } from '@/lib/server/authorization';
+import { annualPlan } from '@/lib/server/billing-plan';
+import { billingCounts } from '@/lib/server/membership';
+import { priceInput,money } from '@/lib/billing';
+import { billingConfigurationSummary,viewingConfigurationSummary } from '@/lib/server/billing-config';
+import { rows } from '@/lib/server/storage';
+import { availableAnnualOffer } from '@/lib/server/billing-offer';
+import { Field,FormFeedback } from '@/components/admin/forms';
+import { Input } from '@/components/ui/input';
+import type { Query } from '@/lib/browse';
+export default async function Billing({searchParams}:{searchParams:Promise<Query>}){
+ const owner=await adminPage('/admin/billing','owner'),configuration=billingConfigurationSummary(),viewing=viewingConfigurationSummary();
+ const [{plan,token},counts,query,sandbox,offer]=await Promise.all([annualPlan(),billingCounts(),searchParams,rows<{id:string;amount_minor:number;currency:string;status:string;created_at:number}>("SELECT id,amount_minor,currency,status,created_at FROM billing_orders WHERE user_id=? AND provider='safepay' AND environment='sandbox' ORDER BY created_at DESC,id LIMIT 10",owner.userId),availableAnnualOffer()]);
+ return <>
+  <div className="admin-heading"><div><span className="section-kicker">OWNER CONTROLS</span><h1>Membership & payments</h1><p>Prepare your annual price and review recorded payment activity.</p></div></div>
+  {query.notice==='saved'&&<p className="notice" role="status">{viewing==='free'?'Annual draft saved. Viewing remains free.':'Annual draft saved. A changed price needs a new owner approval before checkout.'}</p>}
+  <div className="metrics-grid"><section className="admin-panel metric"><span>Viewing</span><strong>{viewing==='free'?'Free':viewing==='paid'?'Membership required':'Needs review'}</strong><p>{viewing==='free'?'Membership is not required to watch.':'Activation and price approval are protected runtime settings.'}</p></section><section className="admin-panel metric"><span>Payment gateway</span><strong>{configuration.configured?'Settings configured':'Not connected'}</strong><p>{configuration.environment==='sandbox'?'Sandbox only · no real charges.':'Live checkout needs release and annual-price approval; no automatic charges.'}</p></section><section className="admin-panel metric"><span>Recorded live orders</span><strong>{counts.liveOrders}</strong><p>{counts.paid} paid · {counts.refunded} refunded/reversed · {counts.pending} pending/failed</p><p>{counts.sandboxOrders} sandbox records are counted separately.</p></section></div>
+  <section className="admin-panel"><h2>Annual plan draft</h2><p>Save the intended price for one year. This does not publish a paid offer or charge anyone.</p>
+   <form action="/api/admin/billing" method="post" data-api-form><FormFeedback/><input type="hidden" name="expected_plan" value={token}/>
+    <Field label="Annual price (PKR)" hint="Enter the whole price for one year, with up to two decimal places."><Input name="annual_price" inputMode="decimal" required maxLength={10} defaultValue={plan.amountMinor?priceInput(plan.amountMinor):''} placeholder="Your annual price"/></Field>
+    <p className="admin-hint">Renewal currently requires a new payment; no automatic renewal is configured. Existing order prices are preserved when the draft changes.</p>
+    <label className="check-field"><input name="confirm_draft" type="checkbox" value="yes" required/>{viewing==='free'?'I am saving a draft price. Viewing will stay free.':'I am saving a draft price. This does not approve it for new checkout.'}</label>
+    <button type="submit" className="button primary">Save annual draft</button>
+   </form>
+  </section>
+  <section className="admin-panel"><h2>Checkout approval</h2><p><strong>{offer?'Customer checkout is open':'New customer checkout is closed'}</strong></p><p>After real provider and launch checks, protected hosting settings must approve this exact saved price. Changing the draft pauses new purchases until the new price is approved; existing invoices keep their price.</p>{plan.amountMinor>0&&<details className="staff-onboarding"><summary>Reviewed annual price token</summary><p className="admin-hint">This token identifies the saved price; it is not a payment secret. Review the amount and manual renewal terms before using it for protected approval.</p><code className="billing-plan-token">{token}</code></details>}</section>
+  <section className="admin-panel"><h2>Test checkout with Safepay</h2><p>Owner sandbox tests use the saved annual price and never grant a live membership.</p>
+   {configuration.configured&&configuration.environment==='sandbox'&&plan.amountMinor>0?<form action="/api/admin/billing/checkout" method="post" data-api-form><FormFeedback/><input type="hidden" name="action" value="start"/><input type="hidden" name="request_id" value={crypto.randomUUID()}/><input type="hidden" name="expected_plan" value={token}/><p><strong>{money(plan.amountMinor)} for one year</strong> · manual renewal · no automatic charge</p><label className="check-field"><input type="checkbox" name="confirm_sandbox" value="yes" required/>This is a sandbox test with no real payment.</label><button className="button secondary" type="submit">Start test checkout</button></form>:<p role="status">Save a draft price and configure the protected sandbox settings before a test checkout can start.</p>}
+   {sandbox.length>0&&<><h3>Latest {sandbox.length} sandbox tests</h3><div className="membership-records">{sandbox.map(order=><article key={order.id}><div><strong>{money(order.amount_minor,order.currency)}</strong><p>{order.status} · {new Date(order.created_at*1000).toLocaleDateString('en-GB',{timeZone:'UTC'})} (UTC)</p></div><a className="button secondary" href={'/admin/billing/checkout?id='+encodeURIComponent(order.id)}>Review test</a></article>)}</div></>}
+  </section>
+  <section className="admin-panel"><h2>Before live checkout can open</h2><p>Confirm an eligible provider account, final annual price and renewal terms. Configure protected runtime keys, verify that external signed events can reach this hosting, and record real sandbox success, failure, expiry, renewal and refund results.</p><p className="admin-hint">Configured settings do not establish a tested connection. Recorded orders are database activity, not a verified income or bank-settlement report. There is no manual “mark paid” control.</p><div className="form-actions"><a className="button secondary" href="/admin/handover">Open completion milestones</a><a className="button secondary" href="/membership">View membership screen</a></div></section>
+ </>;
+}

@@ -1,5 +1,58 @@
 # Security review — 4 October 2026 (UTC)
 
+## Release 29 billing boundaries
+
+This continuation resumes version 28, source
+33e34c8c588883146287817b082abcdd0fb486f7. Annual pricing, own payment records,
+conditional customer checkout, owner sandbox tests, provider verification and
+uploaded-media entitlement are implemented. Free viewing, existing records,
+roles and native identity/audience remain. No real merchant keys or live/price
+approval were configured; local protocol fixtures are not provider acceptance.
+
+- Browser write routes require trusted sign-in and same-origin requests before
+  bounded form parsing. Draft pricing and sandbox tests require Owner; live
+  orders derive the account and price on the server. Own checkout/history/record
+  downloads cannot expose another account's payment, including to staff through
+  an own-account route. Suspension blocks new purchases and playback.
+- Protected runtime approval is separate from owner draft saving. A second
+  exact annual-plan hash prevents an unapproved price change from opening new
+  checkout. Existing invoices/periods retain immutable values. Public external
+  video sources close new checkout and paid delivery until reviewed.
+- Provider requests use fixed HTTPS hosts, manual no-follow redirects, a
+  fifteen-second timeout and 64 KiB response limit. Signed events enforce the
+  same byte limit, including chunked input, exact HMAC-SHA512 verification and
+  optional previous-key rotation. Merchant/environment/reference/amount/currency
+  checks precede financial changes. Raw card payloads and merchant credentials
+  are not stored in database records or exported reviews.
+- Browser returns are informational. Verified server reconciliation and signed
+  capture rules determine payment states. Semantic event uniqueness and guarded
+  order/event/audit transactions prevent repeat grants and serialize renewals.
+  Confirmed full refunds/reversals take priority over delayed success. Partial
+  refunds, disputes and refund voids have documented operator-review limits;
+  there is no complete chargeback or automatic refund-void restoration service.
+- New live checkout admission is atomic: ten/account/rolling hour and thirty/
+  rolling day, with existing-request retries preserved. These are account bounds,
+  not a global gateway limiter. An overlapping provider-create request can leave
+  an unused tracker, but only the saved bound reference is exposed.
+- Paid asset authorization precedes R2 metadata/body reads and 304/range handling.
+  Paid responses are private/no-store. This prevents authorization reuse in the
+  tested requests; it does not implement DRM or revoke already buffered copies.
+- Migration 0007 adds financial orders/events without rewriting the seven
+  historical migrations/snapshots. Profile deletion keeps financial/security
+  records and quotas. Own exports now have five datasets; full backups fourteen,
+  with financial deduplication restored in isolated local fixtures. Runtime keys
+  are separate and absent from backups.
+
+Billing/provider suites pass 296/243 checks and request/privacy coverage 393;
+TypeScript/build and the existing 763-check free-mode integration pass. See
+VERIFICATION.md for all eight results and the initial local reset/rerun. Real
+merchant sandbox events, private native callback dispatch, hosted sign-in,
+intended audience, browser/device behavior and deployment/load/recovery remain
+practical acceptance work. No fresh dependency audit was run; the prior advisory
+below remains recorded. BILLING.md documents configuration and incident rollback.
+
+## Previous security and data continuations
+
 The version 26 security continuation opened published version 25 at source commit
 9a3a7403d260c3c98c8ba814e048193922d0dbf0. It reviews selected application
 boundaries, reproduces write races locally, patches reported dependencies and
@@ -54,7 +107,7 @@ sign-in, dispatch-header protection and audience access need hosted verification
 - **Private media:** private previews and owner downloads are no-store, including
   conditional/range responses. Missing/denied file responses are not cached.
   Ordinary published-asset caching, seeking, HEAD and ETags are retained.
-- **Account data:** the four own-record datasets share one D1 budget/read
+- **Account data:** the five current own-record datasets share one D1 budget/read
   transaction. Oversized accounts return metadata without record payloads and
   receive 413 rather than a silently truncated JSON download. Ordinary records,
   unavailable saved titles/history and staff replies in the viewer's own tickets
@@ -63,7 +116,7 @@ sign-in, dispatch-header protection and audience access need hosted verification
   JSON bytes in the same transaction as guarded record reads. Oversized exports
   return size metadata and no table payloads. Stored copies apply their smaller
   budget before reserving a slot or writing a storage object. Full scope retains
-  twelve datasets; incomplete uploads, multipart credentials, temporary recovery
+  fourteen current datasets, including billing orders/events; incomplete uploads, multipart credentials, temporary recovery
   previews and interrupted saved copies remain excluded. A schema assertion
   catches omitted future columns. The initial UNION-based implementation hit a
   local D1 compound-query limit; VALUES/scalar aggregates corrected it before
@@ -79,6 +132,9 @@ sign-in, dispatch-header protection and audience access need hosted verification
 | Operation | Current bound | When exceeded |
 | --- | --- | --- |
 | Ordinary form body | 128 KiB / 128 fields | Reject; preserve saved records |
+| Signed provider event/response | 64 KiB | Reject; retain saved order for reconciliation |
+| New live checkout | 10/account/hour; 30/account/day, rolling | Resume an existing request or wait; no new order |
+| Own payment history | 20 records/page | Use native pages; full own export remains bounded |
 | Metadata/progress JSON | 16 KiB, object only | Reject before action processing |
 | Recovery upload transport | 6 MiB | Reject; the JSON file itself remains limited to 5 MiB |
 | Uploaded media part | 8 MiB | Existing streamed part reader and hash checks |
@@ -113,8 +169,9 @@ esbuild, Babel, brace-expansion, js-yaml, browserslist, fflate,
 baseline-browser-mapping, image-size and fast-uri. package.json,
 pnpm-workspace.yaml and the lockfile agree. The seven-day release-age policy,
 strict build allowlist and existing Miniflare/sharp override remain enabled.
-Next 16.3.6 and Vinext 1.0.0-beta.5 are retained. The Drizzle generator reports no
-schema changes, and no migration was rewritten or added.
+Next 16.3.6 and Vinext 1.0.0-beta.5 are retained. At the version 26 dependency review, the Drizzle generator reported no
+schema changes and no migration was added. Release 29 adds only 0007; no
+applied migration is rewritten.
 
 The remaining high finding is **GHSA-vfj7-8cjw-p6xm**, braces 3.0.3, with no
 patched version listed on the review date. Its installed paths are:

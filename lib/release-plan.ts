@@ -6,7 +6,7 @@ export const paidWebReleasePlan = {
   currentStage: 'working_prelaunch',
   viewingRemainsFree: true,
   billing: {
-    implementation: 'not_implemented',
+    implementation: 'ledger_checkout_and_delivery_controls',
     livePaymentsActive: false,
     gatewayConfirmed: false,
     annualPriceConfirmed: false,
@@ -16,8 +16,8 @@ export const paidWebReleasePlan = {
     {
       id: 'annual-billing',
       title: 'Annual membership and payments',
-      status: 'Implementation required',
-      detail: 'Build one annual plan, hosted checkout, verified payment events, access expiry, renewal/cancellation, receipts and refund handling. Keep free viewing until deliberate activation.',
+      status: 'Implemented locally; real provider acceptance remains',
+      detail: 'Annual pricing, customer checkout, owner sandbox tests, exact signed-event verification, payment history/export, expiry/renewals/refunds and uploaded-video membership guards are implemented and locally verified. No merchant keys or live approval are configured. Keep viewing free until real provider, hosting and device acceptance is recorded.',
       acceptance: [
         'Sandbox success, failure, cancellation and uncertain payment results are verified against the saved order; a browser return alone never grants access.',
         'Duplicate or reordered events cannot grant access twice. Test wrong accounts, amounts, currencies, invalid signatures, expiry, renewals, refunds and payment reversals.',

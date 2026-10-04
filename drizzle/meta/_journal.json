@@ -50,6 +50,13 @@
       "when": 1791053468315,
       "tag": "0006_cold_carmella_unuscione",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "6",
+      "when": 1791114261340,
+      "tag": "0007_whole_magus",
+      "breakpoints": true
     }
   ]
 }

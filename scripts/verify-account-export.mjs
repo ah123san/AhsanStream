@@ -47,10 +47,10 @@ try{
  ]);
  await seedTicket('own-ticket',VIEWER,3,'اردو and <script> private text \n with a newline.');await seedTicket('other-ticket',OTHER,2,'Other secret ticket data');
  const before=await state(),empty=await request('/api/account/export',OWNER);same(empty.status,200,'An empty account downloads normally.');
- const emptyData=empty.json();for(const key of ['savedTitles','watchHistory','supportRequests','supportReplies'])same(emptyData[key],[],'An empty account has the complete empty '+key+' field.');
+ const emptyData=empty.json();for(const key of ['savedTitles','watchHistory','supportRequests','supportReplies','paymentRecords'])same(emptyData[key],[],'An empty account has the complete empty '+key+' field.');
  console.log('Checking complete own records, historical/unavailable items and privacy.');
  const own=await request('/api/account/export?user_id='+OTHER['oai-authenticated-user-id']);same(own.status,200,'A normal own-data download succeeds.');
- const data=own.json();same(Object.keys(data).sort(),['exportedAt','profile','savedTitles','watchHistory','supportRequests','supportReplies'].sort(),'The existing export format is retained.');
+ const data=own.json();same(Object.keys(data).sort(),['exportedAt','profile','savedTitles','watchHistory','supportRequests','supportReplies','paymentRecords'].sort(),'The existing export fields are retained with additive own payment records.');
  same(data.profile.userId,VIEWER['oai-authenticated-user-id'],'Export identity is the trusted signed-in viewer.');same(data.profile.preferences.theme,'light','Saved preferences are retained.');
  same(data.savedTitles,[{title_id:'missing-own-title',created_at:10}],'Saved unavailable titles remain part of the complete export.');
  same(data.watchHistory,[{title_id:'draft-own-series',episode_id:'missing-episode',position:12,duration:52,updated_at:10}],'History is retained even with disabled history and unavailable content.');
@@ -67,14 +67,14 @@ try{
  const source=await readFile(path.join(projectRoot,'lib/server/account-export.ts'),'utf8'),compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
  vm.runInContext(compiled,context);const helper=vm.runInContext('({accountExportRecords,accountExportContent,ACCOUNT_EXPORT_LIMIT,ACCOUNT_EXPORT_ROWS})',context);
  const actual=await helper.accountExportRecords(VIEWER['oai-authenticated-user-id']);same(JSON.parse(JSON.stringify(actual)).supportReplies,data.supportReplies,'The actual server helper reads the same saved records.');
- same(trace.at(-1),[1,1,1,1,3],'One transaction reads one budget row and all four complete datasets.');
+ same(trace.at(-1),[1,1,1,1,3,0],'One transaction reads one budget row and all five complete datasets.');
  console.log('Checking large other accounts do not limit or expose this account.');
  for(let start=0;start<10100;start+=500)await db.batch(Array.from({length:Math.min(500,10100-start)},(_,i)=>db.prepare('INSERT INTO library_items (user_id,title_id,created_at) VALUES (?,?,?)').bind(OTHER['oai-authenticated-user-id'],'other-'+(start+i),start+i+100)));
  const otherLarge=await request('/api/account/export',OTHER);same(otherLarge.status,413,'An account above the row limit is explicitly rejected.');
  const unaffected=await request('/api/account/export');same(unaffected.status,200,'Another account’s size cannot block the viewer’s own export.');same(unaffected.json().supportReplies,data.supportReplies,'The own conversation remains complete.');
  const oversizedBefore=await state();
  await assert.rejects(helper.accountExportRecords(OTHER['oai-authenticated-user-id']),error=>error.status===413);checks++;
- same(trace.at(-1),[1,0,0,0,0],'An oversized account returns no private record payloads into Worker memory.');
+ same(trace.at(-1),[1,0,0,0,0,0],'An oversized account returns no private record payloads into Worker memory.');
  same(await state(),oversizedBefore,'Size rejection never removes or truncates stored data.');
  const friendly=await request('/api/account/export',OTHER,true);same(friendly.status,413,'A native too-large download returns a real error status.');
  check(friendly.text.includes('Could not download your data')&&friendly.text.includes('Contact support')&&friendly.text.includes('href="/settings#privacy"'),'Native download errors explain how to get help and return to Settings.');
@@ -83,7 +83,7 @@ try{
  await seedTicket('bulk-own',VIEWER,100,'x'.repeat(2000));const medium=await request('/api/account/export');same(medium.status,200,'An ordinary 100-reply conversation downloads completely.');
  same(medium.json().supportReplies.length,103,'All ordinary and full-thread replies are exported.');
  await seedTicket('oversized-own',VIEWER,600,'x'.repeat(2000));const oversized=await request('/api/account/export');same(oversized.status,413,'The byte budget rejects a too-large account before serialization.');
- const bytesBefore=await state();await assert.rejects(helper.accountExportRecords(VIEWER['oai-authenticated-user-id']),error=>error.status===413);checks++;same(trace.at(-1),[1,0,0,0,0],'The byte-budget guard also loads no private record payloads.');same(await state(),bytesBefore,'Byte limits preserve the original data.');
+ const bytesBefore=await state();await assert.rejects(helper.accountExportRecords(VIEWER['oai-authenticated-user-id']),error=>error.status===413);checks++;same(trace.at(-1),[1,0,0,0,0,0],'The byte-budget guard also loads no private record payloads.');same(await state(),bytesBefore,'Byte limits preserve the original data.');
  await assert.rejects(Promise.resolve().then(()=>helper.accountExportContent({value:'x'.repeat(helper.ACCOUNT_EXPORT_LIMIT+1)},{})),error=>error.status===413);checks++;
  const savedState=await state();same((await request('/api/account/export',null)).status,401,'Anonymous exports still require sign-in.');same(await state(),savedState,'Unauthorized exports preserve all data.');
  await db.prepare("UPDATE members SET status='suspended' WHERE user_id=?").bind(OTHER['oai-authenticated-user-id']).run();
@@ -93,4 +93,3 @@ try{
  check(!(await db.prepare('PRAGMA foreign_key_check').all()).results.length,'No fixture references are orphaned.');
 }finally{try{if(runtime)await runtime.dispose();}finally{await rm(temporary,{recursive:true,force:true});}}
 console.log('PASS: '+checks+' isolated account-export privacy, completeness, bounded-memory, native-error and preservation checks.');
-

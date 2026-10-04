@@ -1,6 +1,7 @@
 import { database,bucket } from './storage';
 import { siteSettings } from './site-settings';
 import { paidWebReleasePlan } from '../release-plan';
+import { viewingConfigurationSummary } from './billing-config';
 type TitleCounts={titles:number;movies:number;series:number;published:number;drafts:number;missingRightsNotes:number;moviesWithoutVideo:number;seriesWithoutEpisodes:number;externalVideos:number};
 type EpisodeCounts={episodes:number;episodesWithoutVideo:number;externalVideos:number};
 type MediaCounts={readyFiles:number;videoFiles:number;posters:number;subtitles:number;readyBytes:number;incompleteUploads:number};
@@ -33,7 +34,7 @@ export async function handoverReview(ownerId:string){
  return {format:'ahsan-stream-handover-review',version:1,generatedAt:new Date().toISOString(),
   catalog:{...titles,...episodes,sampleTitlesIncluded:false},media:{...results[2].results[0] as MediaCounts,externalVideos:Number(titleExternal)+Number(episodeExternal)},accounts:results[3].results[0] as AccountCounts,
   backups:{...results[4].results[0] as BackupCounts,automatic:false,mediaIncluded:false,accountDataIncluded:false},storage:{database:'connected',media:mediaStorage},
-  viewing:{access:'free',playbackPaused:settings.playbackPaused},
+  viewing:{access:viewingConfigurationSummary(),playbackPaused:settings.playbackPaused},
   authentication:{provider:'ChatGPT / Sites',appOwnedPasswordLogin:false,websiteAdminTransfersHosting:false},
   financialHistory:'not_verified_by_this_report',hostingAudience:'requires_separate_hosting_review',
   reviewScope:'Current database counts and a bounded media-storage connection check. No account identities, credentials, file contents or private rights notes are included. This report is not a backup, valuation or launch certification.',

@@ -253,3 +253,8 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
 .support-page .ticket-list>a>div{min-width:0}.support-page .ticket-list strong,.support-page .ticket-list span{overflow-wrap:anywhere}
 .support-page .pagination{gap:.65rem}.support-page .pagination .button{min-height:2.75rem}
 @media(max-width:26rem){.support-toolbar>label{flex-basis:100%}.support-toolbar>.button{width:100%}}
+
+/* Own payment records use native pages and downloads. */
+.membership-records article{display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--border)}
+.membership-records article>div{min-width:0;flex:1 1 18rem}.membership-records p{overflow-wrap:anywhere;line-height:1.6}.membership-records .button{min-height:2.75rem}
+.billing-plan-token{display:block;overflow-wrap:anywhere;line-height:1.6;padding:.75rem;background:var(--background);border-radius:.5rem}

@@ -26,7 +26,7 @@ export default async function Handover(){
   <section className="admin-panel">
    <h2>Finish the paid web release</h2>
    <p>{review.completionPlan.scope}. Four acceptance milestones remain. The working website already has the features listed below; these milestones define the remaining paid-launch work.</p>
-   <p className="admin-hint">Viewing stays free. Payment processing is not implemented or active, and the gateway and annual price are not confirmed. This plan does not charge viewers or start background work.</p>
+   <p className="admin-hint">Annual pricing, customer checkout, owner sandbox tests, signed confirmation, private payment records and uploaded-video access checks are implemented. Real provider and hosting acceptance remain; no merchant account or final price is confirmed by this review.</p>
    <ol className="guide-steps">{review.completionPlan.milestones.map(item=><li key={item.id}>
     <strong>{item.title} — {item.status}.</strong> {item.detail}
     <details className="staff-onboarding"><summary>What closes this milestone?</summary><ul>{item.acceptance.map(check=><li key={check}>{check}</li>)}</ul><p><strong>Owner inputs:</strong> {item.ownerInputs.join('; ')}.</p></details>
@@ -39,8 +39,8 @@ export default async function Handover(){
    <p className="admin-hint">The downloadable review contains current counts and remaining review work. It excludes account identities, credentials and file contents. It is not a backup, valuation or confirmation that launch work is complete.</p>
   </section>
   <section className="admin-panel">
-   <h2>Website features available</h2><p>Catalog editing, movies and episodes, uploads, MP4 and hosted HLS playback, saved lists, profiles, preferences, staff permissions, support, recorded activity, data exports, saved catalog copies, catalog recovery and storage checks.</p>
-   <p>Viewing remains free{review.viewing.playbackPaused?' and new viewer playback is currently paused':''}. Annual memberships and payments are now part of the defined next web release. Their implementation and verification remain open in the milestones above. No billing is active.</p>
+   <h2>Website features available</h2><p>Catalog editing, movies and episodes, uploads, MP4 and hosted HLS playback, saved lists, profiles, preferences, staff permissions, support, recorded activity, membership/payment records, conditional checkout, data exports, saved catalog copies, catalog recovery and storage checks.</p>
+   <p>{review.viewing.access==='free'?'Viewing remains free':review.viewing.access==='paid'?'Viewing requires a current membership':'Viewing configuration needs review'}{review.viewing.playbackPaused?' and new viewer playback is currently paused':''}. Annual memberships and payments belong to the defined web release. Their practical launch acceptance remains open in the milestones above.</p>
    <div className="form-actions"><a className="button primary" href="/admin/operations">Backups and website settings</a><a className="button secondary" href="/admin/dashboard">Recorded activity</a></div>
   </section>
   <section className="admin-panel">

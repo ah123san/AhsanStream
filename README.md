@@ -1,6 +1,6 @@
 # Ahsan Stream
 
-A free streaming website with movies, series, uploaded media, profiles, viewing preferences, staff permissions and support. React/TypeScript follows Next.js App Router conventions on the Sites Vinext/Cloudflare Worker runtime. D1 stores records; R2 stores uploaded files.
+A streaming website, currently in free mode, with movies, series, uploaded media, profiles, viewing preferences, staff permissions and support. React/TypeScript follows Next.js App Router conventions on the Sites Vinext/Cloudflare Worker runtime. D1 stores records; R2 stores uploaded files.
 
 ## Start using the website
 
@@ -12,13 +12,20 @@ A free streaming website with movies, series, uploaded media, profiles, viewing 
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
-Annual memberships and one suitable payment gateway are now included in the
-defined next web release. Its four remaining milestones and closure evidence
-appear in the owner-only **Launch & handover** page and downloadable review.
-See [RELEASE-SCOPE.md](docs/RELEASE-SCOPE.md) for the fixed scope, owner inputs,
-billing acceptance and initial effort estimate. This planning update does not
-implement checkout or activate paid viewing. Native apps and other optional
-services have later releases instead of indefinitely extending the web finish.
+Release 29 adds annual draft pricing, private membership/payment records,
+customer checkout, owner sandbox tests, signed Safepay confirmation and uploaded
+video membership checks. Free viewing is unchanged: no merchant keys, final
+annual price or live approval are configured. The owner has **Membership &
+payments**; viewers have **Membership & payments** in their account navigation.
+New customer purchase controls appear only with protected release/price approval
+and protected catalog delivery. Records include manual renewals, expiry, refunds
+and reversals; no automatic debit is configured.
+
+See [BILLING.md](docs/BILLING.md) for real gateway configuration, acceptance,
+financial retention, recovery and rollback. The four remaining acceptance
+milestones appear in **Launch & handover** and [RELEASE-SCOPE.md](docs/RELEASE-SCOPE.md).
+Real provider/hosted-device acceptance remains; native apps and other optional
+services belong to later releases instead of extending the web finish.
 
 ## Accounts and permissions
 
@@ -36,7 +43,7 @@ The initial owner is claimed only from verified platform identity matching the c
 
 To appoint staff, first give the person Site viewing access in the platform and have them sign in. The owner then selects the recorded account in **Users & permissions**, verifies its email and stable ID, chooses a role and confirms. A role does not invite someone to a private Site or transfer hosted ownership. The owner account cannot be demoted or suspended from this interface.
 
-Suspension blocks protected playback, media and viewer mutations; the person can still contact support and export/delete their own website data. Staff changes, catalog mutations, completed uploads, website operations, support updates and backup requests are recorded in the audit log. Security/access records and daily support quotas survive deletion of a viewer's profile data.
+Suspension blocks protected playback, media and viewer mutations; the person can still contact support and export/delete their own website data. Staff changes, catalog mutations, completed uploads, website operations, support updates and backup requests are recorded in the audit log. Security/access records, financial orders/events and daily support quotas survive deletion of a viewer's profile data.
 
 ## Streaming and media
 
@@ -46,7 +53,7 @@ Suspension blocks protected playback, media and viewer mutations; the person can
 - Direct HTTPS MP4 and hosted `.m3u8` HLS links are supported. External HLS hosts must permit browser cross-origin requests for the manifest, segments and required keys.
 - HLS uses native playback where available and pinned, same-origin `hls.js` otherwise. Quality/audio choices appear when supplied by the manifest. Data saver limits the automatic bitrate when supported.
 - Uploaded MP4s are not automatically transcoded into HLS or multiple qualities. There is no encoding job service.
-- Uploaded assets support seeking, byte ranges, HEAD, ETags and conditional requests. Draft media requires catalog staff access; published media can be streamed by allowed Site viewers. Multipart mutation remains limited to the original uploader.
+- Uploaded assets support seeking, byte ranges, HEAD, ETags and conditional requests. Draft media requires catalog staff access; published media can be streamed by allowed Site viewers in free mode. Approved paid mode checks a current live period before uploaded video/subtitle delivery and uses private, no-store responses. Public external video URLs close paid delivery and new checkout until reviewed. Multipart mutation remains limited to the original uploader.
 - A viewer can report playback problems with the title/episode attached. Native/HLS failures give specific connection, source/format, decode and player-download guidance; HLS 401/403 and 404/410 responses explain refused or missing streams without exposing raw host details. After 15 seconds, slow preparation/buffering offers Retry without aborting a stream that may still arrive. Successful playback clears the notice; Retry/Back cancels old preparation timers.
 - Catalog staff can preview draft movies/episodes before publishing; draft previews do not save viewing history. Viewer accounts cannot access them.
 - Media search, file-type/status filters, pagination, in-use labels and owner download links cover the complete media library. **Details & usage** shows file metadata and every linked title/episode in 25-record pages, including legacy upload URLs, with direct editor links. Shared files remain protected from removal. Catalog checks report missing metadata/videos; bounded file checks inspect R2 presence and byte size, not decoding or external-link health.
@@ -100,7 +107,7 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `components/`: server-rendered product UI.
 - `lib/server/`: authorization, storage, validation, catalog, support and audit helpers.
 - `lib/server/request-body.ts`, `support-writes.ts`: streamed metadata/form limits and atomic support retry/state guards after server authorization.
-- `lib/server/account-export.ts`, `backup-export.ts`: transaction-scoped complete record exports with size/count admission. Oversized datasets fail without loading partial payloads; stored copies use their smaller budget before reserving a slot. Own exports are limited to 10,000 combined rows/5 MiB and include the viewer's support conversations.
+- `lib/server/account-export.ts`, `backup-export.ts`: transaction-scoped complete record exports with size/count admission. Oversized datasets fail without loading partial payloads; stored copies use their smaller budget before reserving a slot. Own exports are limited to 10,000 combined rows/5 MiB and include the viewer's support conversations and live payment records.
 - `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes, Continue Watching and available settings genres.
 - `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and all saved-list filters use database pagination; main catalog Unicode search and A–Z retain their existing compact index. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
 - `lib/library.ts`, `lib/server/saved-list.ts`: native list state/return validation and bounded own-ID APIs, with a complete-response preflight and 100-ID optional pages.
@@ -112,11 +119,12 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `lib/episode-admin.ts`, `lib/server/episode-admin.ts`, `lib/episode-view.ts`, `lib/server/episode-view.ts`: bounded staff/viewer queries, safe returns, season windows and selected/adjacent playback.
 - `lib/media-picker.ts`, `lib/server/media-picker.ts`, `media-details.ts`, `upload-library.ts`: bounded staff options/search, safe native choice returns, complete file references and older own upload selection.
 - `components/admin/media-picker.tsx`, `upload-panel.tsx`, `public/media-picker.js`: native form values, independent read-only search and reusable upload UI.
-- `db/schema.ts`, `drizzle/`: database schema and immutable migrations.
+- `lib/server/billing-*`, `safepay.ts`, `membership.ts`, `viewing-access.ts`: versioned prices, immutable orders, verified provider events, own payment records and server playback entitlement.
+- `db/schema.ts`, `drizzle/`: database schema and immutable migrations. See [ARCHITECTURE.md](docs/ARCHITECTURE.md) for module boundaries.
 - `public/site.js`, `public/admin.js`, `public/media-picker.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
 
-Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002, 0003, 0004, 0005 and 0006 in order**, using this command with each exact filename:
+Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002, 0003, 0004, 0005, 0006 and 0007 in order**, using this command with each exact filename:
 
 ```bash
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_omniscient_elektra.sql
@@ -147,11 +155,23 @@ node scripts/verify-backup-export.mjs
 node scripts/verify-media-concurrency.mjs
 node scripts/verify-saved-list.mjs
 node scripts/verify-viewer-support.mjs
+node scripts/verify-billing.mjs
+node scripts/verify-payment-provider.mjs
 ```
 
-The latest 4 October continuation passes TypeScript, the production build and **2,744 local assertions** across ten suites run here. New coverage includes saved-list filters/removals and oversize admission, complete private support summaries/return paths and an actual history count/page race reproduction. The latest recorded results across twenty suites total **5,355**, including prior successful records for ten unchanged suite scopes; this does not claim all twenty reran in this continuation. Request/privacy checks also deny six emitted internal chunks. No schema, migration or dependency change is added. The previous React/DOM/RSC 19.2.8, Vite 8.0.16 and transitive review records one remaining unpatched build/lint advisory in docs/SECURITY.md; no new audit is claimed here. Actual browser decoding, hosted sign-in, production load/delivery cost and real-data cross-host recovery remain launch work.
+Release 29 verifies annual billing, exact signed confirmation, customer/owner
+checkout, private records, protected delivery and preserved free-mode flows.
+TypeScript and production build pass; the exact eight-suite results and limits
+are recorded in [VERIFICATION.md](docs/VERIFICATION.md). Provider responses are
+local fixtures with external network blocked, not real merchant sandbox results.
+Migration 0007 appends two financial tables; all seven released migrations and
+snapshots, the existing journal prefix, Site identity/bindings and dependencies
+remain unchanged. The previous unpatched build/lint advisory remains recorded in
+[SECURITY.md](docs/SECURITY.md); this continuation claims no fresh dependency
+audit. Actual browser decoding, hosted sign-in, production delivery/cost and
+real-data cross-host recovery remain launch work.
 
-The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 12 exported record tables and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
+The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 14 exported record tables, including nonempty billing orders/events, and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
 
 The shared local factory in `scripts/verification-runtime.mjs` loads the generated Worker/chunks/assets through Wrangler's pinned Miniflare and config/binding conversion, without a development watcher or reload proxy. The streaming suite's `verify-worker.mjs` launcher uses the existing disposable local state; the restore exercise uses two new temporary state roots and applies immutable migrations only to those fresh stores. The current default streaming run passed all 763 checks without Worker-restart retries. Historical local Users/restricted-page timeouts through `wrangler dev` remain unexplained; this pass does not establish their root cause or a production incident.
 

@@ -16,7 +16,7 @@ async function modulePaths(directory){
  return paths;
 }
 
-export async function createVerificationRuntime({port=0,persistRoot=path.join(projectRoot,'.wrangler/state/v3'),name}={}){
+export async function createVerificationRuntime({port=0,persistRoot=path.join(projectRoot,'.wrangler/state/v3'),name,runtimeBindings={},outboundService}={}){
  if(!Number.isInteger(port)||port<0||port>65535)throw new Error('A valid loopback verification port is required.');
  const { unstable_getMiniflareWorkerOptions }=require('wrangler');
  const { Miniflare,Log,LogLevel }=createRequire(require.resolve('wrangler'))('miniflare');
@@ -28,12 +28,15 @@ export async function createVerificationRuntime({port=0,persistRoot=path.join(pr
  const { main,workerOptions,externalWorkers }=unstable_getMiniflareWorkerOptions(configPath);
  if(externalWorkers.length)throw new Error('Verification does not start external or remote workers.');
  const modulesRoot=path.dirname(main),paths=await modulePaths(modulesRoot);
+ const allowed=new Set(['SAFEPAY_ENVIRONMENT','SAFEPAY_PUBLIC_KEY','SAFEPAY_SECRET_KEY','SAFEPAY_WEBHOOK_SECRET','SAFEPAY_WEBHOOK_SECRET_PREVIOUS','STREAM_BILLING_ORIGIN','STREAM_VIEWING_MODE','STREAM_PAID_RELEASE_APPROVED','STREAM_ACTIVE_PLAN_HASH']);
+ for(const [key,value] of Object.entries(runtimeBindings))if(!allowed.has(key)||typeof value!=='string')throw new Error('Verification accepts only named local billing fixture settings.');
  // Vinext uses dynamic imports; provide all built ES-module chunks explicitly.
  const modules=[main,...paths.filter(file=>file!==main).sort()].map(file=>({type:'ESModule',path:file}));
  const runtime=new Miniflare({
   ...workerOptions,name:name||config.name,modules,modulesRoot,
   host:'127.0.0.1',port,defaultPersistRoot:persistRoot,
   d1Persist:true,r2Persist:true,log:new Log(LogLevel.ERROR),
+  bindings:{...(workerOptions.bindings||{}),...runtimeBindings},...(outboundService?{outboundService}:{}),
  });
  try{await runtime.ready;return runtime;}
  catch(error){await runtime.dispose();throw error;}

@@ -6,6 +6,7 @@ import { row, bucket } from '@/lib/server/storage';
 import { AssetRow } from '@/lib/server/upload';
 import { byteRange } from '@/lib/server/ranges';
 import { mediaUse } from '@/lib/server/media-use';
+import { viewingAccess } from '@/lib/server/viewing-access';
 export async function GET(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,false)}
 export async function HEAD(request:Request,{params}:{params:Promise<{id:string}>}){return serve(request,(await params).id,true)}
 async function serve(request:Request,id:string,head:boolean){try{
@@ -15,9 +16,14 @@ async function serve(request:Request,id:string,head:boolean){try{
  if(!visible&&!access?.catalog)return new Response('File not found',{status:404,headers:{'Cache-Control':'private, no-store'}});
  if(asset.kind!=='poster'&&access?.status==='suspended')return new Response('Account access is suspended',{status:403,headers:{'Cache-Control':'no-store'}});
  if(asset.kind!=='poster'&&(await siteSettings()).playbackPaused&&!access?.staff)return new Response('Playback is temporarily paused',{status:503,headers:{'Cache-Control':'no-store','Retry-After':'300'}});
+ let paidDelivery=false;
+ if(asset.kind!=='poster'){
+  const entitlement=await viewingAccess(user,access);paidDelivery=entitlement.mode==='paid';
+  if(!entitlement.allowed)return new Response('A current membership is required. Open Membership for details.',{status:user?403:401,headers:{'Cache-Control':'private, no-store'}});
+ }
  const meta=await bucket().head(asset.object_key);if(!meta)return new Response('File not found',{status:404,headers:{'Cache-Control':'private, no-store'}});
  const headers=new Headers({'Content-Type':asset.content_type,'Accept-Ranges':'bytes','ETag':meta.httpEtag,'Cache-Control':'private, max-age=300','X-Content-Type-Options':'nosniff'});
- if(!visible)headers.set('Cache-Control','private, no-store');
+ if(!visible||paidDelivery)headers.set('Cache-Control','private, no-store');
  if(new URL(request.url).searchParams.get('download')==='1'){
   headers.set('Cache-Control','private, no-store');
   if(!access?.owner)return new Response('Owner access required',{status:403,headers:{'Cache-Control':'no-store'}});

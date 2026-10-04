@@ -2,10 +2,12 @@
 
 The owner has added annual paid memberships and a payment gateway to the web
 release. Existing viewing must stay free until the owner deliberately activates
-the finished, verified paid mode. The current code has no payment processor,
-membership ledger, checkout, billing events or entitlement enforcement.
-This document and the Owner's completion plan are planning controls, not those
-features. Do not describe billing as implemented because this plan is published.
+the finished, verified paid mode. Release 29 implements annual draft pricing,
+the order/event ledger, own payment history/export, customer checkout, owner
+sandbox tests, a Safepay adapter, exact signatures, reconciliation and protected
+uploaded-video access. These are locally verified application features. No
+merchant account, real runtime keys, final annual price or live release approval
+is configured. Actual provider and hosted/device acceptance remain open.
 
 ## Scope and finish rule
 
@@ -21,7 +23,7 @@ remain open. Existing seven buyer/launch requirements remain compatible.
 
 | Milestone | Current state | Closure evidence |
 | --- | --- | --- |
-| Annual membership and payments | Not implemented; account, price and provider unconfirmed | Complete checkout/event/expiry/renewal/refund implementation, negative/concurrency tests, real sandbox results and live configuration review |
+| Annual membership and payments | Application/adapter implemented and locally verified; merchant, price and live configuration unconfirmed | Real sandbox checkout/events/refunds, reachable verified delivery, price/renewal approval and protected live configuration review |
 | Live sign-in and viewer audience | Supported Sites sign-in in source; hosted journeys unverified | Actual new-member, owner/staff/revocation/suspension and own-data checks; intended audience/domain and payment-event reachability |
 | Devices, delivery and security | Local checks recorded; practical launch evidence outstanding | Real device and accessibility journeys, measured launch traffic/cost target, dependency and permission review |
 | Recovery and final acceptance | Local fixture recovery recorded; real dataset exercise outstanding | Isolated real-data recovery, matching files/accounts/billing, dated journey results, operating and rollback instructions |
@@ -50,14 +52,14 @@ approval and owner decisions can add elapsed time; they do not mean continuous
 development is running in the background. Re-estimate from actual results and
 name any concrete blocker instead of reporting an invented completion percent.
 
-## Next implementation: annual billing
+## Annual billing implementation and remaining acceptance
 
-Prioritize this before more optional list/UI polish. Implement payment-ready
-data/model and free/paid access separation with free mode as the default, then
-the selected provider's hosted checkout and verified event adapter. Keep
-provider-specific transport separate from orders and membership rules. Do not
-collect or store raw card details. Every paid state must originate from trusted
-server identity, saved order values and confirmed provider records.
+This release prioritizes billing rather than more optional list/UI polish.
+Provider-specific transport is separate from orders and membership rules; free
+mode remains the default. Customer checkout is closed without approved live
+configuration, the exact annual-plan approval token and protected catalog
+delivery. Raw card details are not collected. See `BILLING.md` for configuration,
+implemented behavior, review cases, limits, recovery and rollback.
 
 Acceptance includes:
 
@@ -101,7 +103,11 @@ and requires onboarding/KYC approval before real payments. Stripe's current
 merchant availability page does not list Pakistan as a supported payments
 country; do not assume that a Pakistan-based owner can use a standard local
 Stripe merchant account. Confirm the actual merchant eligibility and supported
-annual renewal flow before implementing a provider-specific adapter.
+annual renewal flow before activating the implemented adapter. The code supports
+one-time calendar-year purchases with manual renewal; recurring debits are not
+implemented or offered. Protocol verification uses primary documentation and
+the official SDK URL contract, with synthetic local responses rather than a
+real merchant account.
 
 Primary references checked on 4 October 2026:
 

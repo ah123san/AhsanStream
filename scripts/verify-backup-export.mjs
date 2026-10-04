@@ -56,7 +56,7 @@ try{
  console.log('Checking catalog/full format, exact records and excluded credentials.');
  const before=await state(),catalog=await helper.exportBackup(),full=await helper.exportBackup(true);
  same(Object.keys(catalog.payload.tables),['titles','episodes','assets','settings'],'Catalog scope retains its four datasets.');
- same(Object.keys(full.payload.tables).length,12,'Full scope retains all twelve supported datasets.');
+ same(Object.keys(full.payload.tables).length,14,'Full scope retains the twelve earlier datasets plus billing orders/events.');
  same(catalog.payload.tables.settings.map(row=>row.key).sort(),['playback_paused','show_samples','site_notice'],'Catalog scope exports only its existing public operations settings.');
  check(full.payload.tables.settings.some(row=>row.key==='private-setting'),'Full scope retains private recovery settings.');
  same(full.payload.tables.profiles.length,1,'Full scope includes private account records.');same(full.payload.tables.assets.map(row=>row.id),['ready'],'Incomplete uploads are excluded.');
@@ -95,7 +95,7 @@ try{
  for(let start=0;start<5000;start+=500)await db.batch(Array.from({length:Math.min(500,5000-start)},(_,i)=>{const n=start+i;return db.prepare('INSERT INTO support_messages (id,ticket_id,user_id,message,staff,created_at) VALUES (?,?,?,?,0,1)').bind('byte-reply-'+n,'byte-ticket-'+Math.floor(n/100),VIEWER['oai-authenticated-user-id'],message);}));
  const summary=()=>db.prepare('SELECT (SELECT COUNT(*) FROM support_tickets) AS tickets,(SELECT COUNT(*) FROM support_messages) AS replies,(SELECT SUM(length(message)) FROM support_tickets) AS ticket_chars,(SELECT SUM(length(message)) FROM support_messages) AS reply_chars,(SELECT COUNT(*) FROM audit_events) AS audits').first();
  const byteBefore=await summary();await assert.rejects(helper.exportBackup(true),error=>error.status===413);checks++;
- same(traces.at(-1),[12,...Array(12).fill(0)],'A full byte-budget rejection loads no record payloads from any dataset.');
+ same(traces.at(-1),[14,...Array(14).fill(0)],'A full byte-budget rejection loads no record payloads from any dataset.');
  same((await request('/api/admin/backup?scope=full&confirm=yes')).status,413,'The actual endpoint rejects a full byte budget without exhausting the record transport.');
  same(await summary(),byteBefore,'Large full-export rejection preserves every support record and creates no success audit.');
  const nativeLarge=await request('/api/admin/backup?scope=full&confirm=yes',{native:true});same(nativeLarge.status,413,'Native large-backup errors retain the real status.');
@@ -104,7 +104,7 @@ try{
  console.log('Checking row-limit rejection before any record payloads are returned.');
  for(let start=0;start<10001;start+=500)await db.batch(Array.from({length:Math.min(500,10001-start)},(_,i)=>db.prepare('INSERT INTO settings (key,value) VALUES (?,?)').bind('large-private-'+(start+i),'Private setting '+(start+i))));
  const rowBefore=await state();await assert.rejects(helper.exportBackup(true),error=>error.status===413);checks++;
- same(traces.at(-1),[12,...Array(12).fill(0)],'An oversized full dataset returns bounded size metadata and no records from any table.');
+ same(traces.at(-1),[14,...Array(14).fill(0)],'An oversized full dataset returns bounded size metadata and no records from any table.');
  same((await request('/api/admin/backup?scope=full&confirm=yes')).status,413,'The actual full-download endpoint rejects oversized datasets.');
  same(await state(),rowBefore,'Oversized full exports never truncate records or create a success audit.');
  const small=await helper.exportBackup();same(small.payload.tables.settings.length,3,'Large private-only settings do not block catalog scope.');

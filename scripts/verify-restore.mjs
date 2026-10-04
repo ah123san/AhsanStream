@@ -10,7 +10,7 @@ import { createVerificationRuntime } from './verification-runtime.mjs';
 
 if(process.argv.length!==2)throw new Error('This exercise accepts no live URL, backup or storage path.');
 for(const key of ['HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'])delete process.env[key];
-const TABLES=['assets','settings','members','profiles','titles','episodes','library_items','watch_progress','support_tickets','support_messages','audit_events','catalog_backups'];
+const TABLES=['assets','settings','members','profiles','titles','episodes','library_items','watch_progress','support_tickets','support_messages','audit_events','catalog_backups','billing_orders','billing_events'];
 const identity=(id,email)=>({'oai-authenticated-user-id':`restore-fixture-${id}`,'oai-authenticated-user-email':email});
 const OWNER=identity('owner','ahsanhameed451@gmail.com');
 const VIEWER=identity('viewer','restore-viewer@example.test');
@@ -129,6 +129,10 @@ try{
  source=await createVerificationRuntime({persistRoot:path.join(temporary,'source/v3'),name:'restore-fixture-source'});
  target=await createVerificationRuntime({persistRoot:path.join(temporary,'destination/v3'),name:'restore-fixture-destination'});
  const sourceDB=await migrate(source),targetDB=await migrate(target);
+ await sourceDB.batch([
+  sourceDB.prepare("INSERT INTO billing_orders (id,user_id,request_id,provider,environment,provider_reference,amount_minor,currency,status,created_at,updated_at,paid_at,period_start,period_end) VALUES ('restore-payment',?,'restore-request','fixture','live','restore-reference',100000,'PKR','paid',1,1,1,1,2)").bind(VIEWER['oai-authenticated-user-id']),
+  sourceDB.prepare("INSERT INTO billing_events (id,provider,environment,event_id,order_id,kind,fingerprint,applied,received_at) VALUES ('restore-event','fixture','live','restore-provider-event','restore-payment','paid','fixture-fingerprint',1,1)")
+ ]);
  await expect(source,'/admin',200);
  for(const user of [VIEWER,EDITOR,SUPPORT,SUSPENDED,OTHER])await expect(source,'/profile',200,{user});
  await access(EDITOR,'role','editor');await access(SUPPORT,'role','support');

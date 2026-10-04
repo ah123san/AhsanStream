@@ -8,7 +8,8 @@ const datasets=[
  {key:'savedTitles',table:'library_items',fields:'title_id,created_at',where:'user_id=?1',order:'created_at DESC,title_id',text:['title_id']},
  {key:'watchHistory',table:'watch_progress',fields:'title_id,episode_id,position,duration,updated_at',where:'user_id=?1',order:'updated_at DESC,title_id,episode_id',text:['title_id','episode_id']},
  {key:'supportRequests',table:'support_tickets',fields:'id,user_id,category,subject,message,title_id,episode_id,status,created_at,updated_at',where:'user_id=?1',order:'created_at,rowid',text:['id','user_id','category','subject','message','title_id','episode_id','status']},
- {key:'supportReplies',table:'support_messages',fields:'ticket_id,message,staff,created_at',where:'ticket_id IN (SELECT id FROM support_tickets WHERE user_id=?1)',order:'created_at,rowid',text:['ticket_id','message']}
+ {key:'supportReplies',table:'support_messages',fields:'ticket_id,message,staff,created_at',where:'ticket_id IN (SELECT id FROM support_tickets WHERE user_id=?1)',order:'created_at,rowid',text:['ticket_id','message']},
+ {key:'paymentRecords',table:'billing_orders',fields:'id,provider,amount_minor,currency,status,created_at,paid_at,period_start,period_end',where:"user_id=?1 AND environment='live'",order:'created_at,id',text:['id','provider','currency','status']}
 ] as const;
 // UTF-8 source bytes times six cover JSON's worst string escaping. Per-row and
 // profile reserves cover keys, numbers, punctuation and pretty-print spacing.
@@ -23,7 +24,7 @@ export async function accountExportRecords(userId:string){
  const size=result[0].results[0] as {total_rows:number;estimated_bytes:number};
  if(size.total_rows>ACCOUNT_EXPORT_ROWS||size.estimated_bytes>ACCOUNT_EXPORT_LIMIT)throw new HttpError(unavailable,413);
  const record=Object.fromEntries(datasets.map((set,index)=>[set.key,result[index+1].results]));
- // The size check and all four datasets share one D1 transaction. An oversized
+ // The size check and all five datasets share one D1 transaction. An oversized
  // account returns one budget row and no private record payloads.
  if(result.slice(1).reduce((n,item)=>n+item.results.length,0)!==size.total_rows)throw new Error('Account export snapshot was incomplete.');
  return record;

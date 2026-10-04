@@ -1,5 +1,60 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Annual billing, checkout and protected delivery, release 29
+
+Resumed published version 28 at 33e34c8c588883146287817b082abcdd0fb486f7.
+Existing catalog/media/accounts, roles and native owner-private audience/auth are
+retained. Append-only migration 0007 creates financial orders/events; seven
+released SQL/snapshot pairs and the existing journal prefix are byte-identical.
+Site identity/bindings, package/lock/workspace dependency inputs are unchanged.
+
+Nonincremental TypeScript, the production build and whitespace checks pass.
+Eight suite results from this continuation are recorded once:
+
+| Suite | Successful assertions | Verified scope |
+| --- | ---: | --- |
+| verify-billing.mjs | 296 | Exact prices/year boundaries, stale drafts, immutable orders, overlapping retries/grants/renewals, refund gaps, atomic rollback, own records/export/delete privacy |
+| verify-payment-provider.mjs | 243 | Fixed provider contracts, exact raw HMAC/rotation/bounds, sandbox/customer forms, consent, price approval, own checkout/records, returns, quotas, expiry/refunds/void/dispute review and paid ranges/validators |
+| verify-request-security.mjs | 393 | Body/type bounds, roles/origins before parsing, no-store, private chunks including billing, internal paths and data preservation |
+| verify-streaming.py | 763 | Existing free-mode streaming, account/settings, staff, support, upload/catalog/recovery and owner review flows |
+| verify-account-export.mjs | 50 | Complete own records including live payments, other-account privacy and row/byte admission |
+| verify-backup-export.mjs | 74 | Complete catalog/full format, all financial columns, excluded credentials and byte/row preflight |
+| verify-restore.mjs | 151 | Fourteen datasets with nonempty orders/events and five separately copied R2 objects, integrity/relations/rollback and restored journeys |
+| verify-settings.mjs | 66 | Existing native enhancement/controller feedback, settings saves, language, timeout/retry and safe redirects |
+| **Total run here** | **2,036** | Repeated runs are excluded; unchanged historical suites were not all rerun |
+
+The billing and provider fixtures use new isolated D1/R2 stores, apply all eight
+journal migrations, simulate trusted identities only on loopback and clean up.
+The provider fixture blocks outbound external network; all keys and responses
+are synthetic. Its live-environment cases test application behavior without a
+merchant or charge. The default streaming fixture received the new additive
+migration before running; it does not replay historical migrations or touch
+hosted data. Export/restore/controller scopes remained unchanged after their
+passing run; the final build reran billing, provider, security and streaming.
+
+An initial security fixture run during eight concurrent local test processes
+ended with a connection reset. A separate rerun and the final four-suite batch
+passed 393 checks. Its cause was not established; this is not evidence of a
+production failure or a repaired runtime resource limit.
+
+The React/TypeScript review retains server permission checks before private
+reads, parallel independent reads, bounded record pages, stable keys, native
+labels/consent/forms and ordinary download/checkout anchors. Membership styles
+wrap long IDs/prices, and actions retain existing minimum-target/focus styles.
+Merchant values remain server-only; generic form enhancements are reused with
+no new client SDK or application hydration requirement. This source review is
+not rendered visual, screen-reader or device verification.
+
+Native runtime configuration had no entries. Free viewing and the existing
+owner-private audience remain; no merchant keys, final price or paid approval
+were set. The supported browser QA capability was unavailable, so no preview
+server/browser path was substituted. Real sandbox checkout/events, native
+hosted sign-in/audience and callback reachability, device playback/accessibility,
+production delivery/cost/load and actual-data cross-host recovery remain open.
+The unchanged dependency advisory from the prior review remains; no fresh audit
+or security certificate is claimed. Read BILLING.md and RELEASE-SCOPE.md before
+activating live payments. Deployment success does not close these milestones.
+
 ## 4 October — Fixed paid web scope and owner completion plan, release 28
 
 Opened published version 27 at 53ab0bb2841a3d0630372db4074d6937ecc0ada8.
