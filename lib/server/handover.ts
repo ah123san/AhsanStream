@@ -1,5 +1,6 @@
 import { database,bucket } from './storage';
 import { siteSettings } from './site-settings';
+import { paidWebReleasePlan } from '../release-plan';
 type TitleCounts={titles:number;movies:number;series:number;published:number;drafts:number;missingRightsNotes:number;moviesWithoutVideo:number;seriesWithoutEpisodes:number;externalVideos:number};
 type EpisodeCounts={episodes:number;episodesWithoutVideo:number;externalVideos:number};
 type MediaCounts={readyFiles:number;videoFiles:number;posters:number;subtitles:number;readyBytes:number;incompleteUploads:number};
@@ -36,5 +37,5 @@ export async function handoverReview(ownerId:string){
   authentication:{provider:'ChatGPT / Sites',appOwnedPasswordLogin:false,websiteAdminTransfersHosting:false},
   financialHistory:'not_verified_by_this_report',hostingAudience:'requires_separate_hosting_review',
   reviewScope:'Current database counts and a bounded media-storage connection check. No account identities, credentials, file contents or private rights notes are included. This report is not a backup, valuation or launch certification.',
-  requirements:handoverRequirements};
+  requirements:handoverRequirements,completionPlan:paidWebReleasePlan};
 }

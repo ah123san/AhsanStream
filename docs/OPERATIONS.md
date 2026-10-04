@@ -103,7 +103,7 @@ Preserve the Site project ID and existing audience. Use the native Sites source/
 
 ## Before wider launch
 
-Run actual browser/device checks and measure delivery capacity, concurrent playback and storage/bandwidth costs. Exercise recovery. Confirm the intended hosting audience and domain. Paid access, automatic encoding, scheduled backups and hosting transfer are separate changes, not implied by a successful deployment.
+Run actual browser/device checks and measure delivery capacity, concurrent playback and storage/bandwidth costs. Exercise recovery. Confirm the intended hosting audience and domain. Annual billing is now part of the defined next web release: see `docs/RELEASE-SCOPE.md` and the Owner's four open completion milestones in Launch & handover. No payment processing is implemented or active. Automatic encoding, scheduled backups, native apps and a specific hosting transfer have later releases. A successful deployment alone does not complete any launch milestone.
 
 Review docs/SECURITY.md before changing access or hosting. Complete dependency audit currently retains one unpatched build/lint advisory; the production-only selection is not a substitute for the full tree. Private preview/download responses use no-store; published media retains its ordinary private five-minute caching.
 

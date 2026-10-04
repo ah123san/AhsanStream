@@ -12,6 +12,14 @@ A free streaming website with movies, series, uploaded media, profiles, viewing 
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
+Annual memberships and one suitable payment gateway are now included in the
+defined next web release. Its four remaining milestones and closure evidence
+appear in the owner-only **Launch & handover** page and downloadable review.
+See [RELEASE-SCOPE.md](docs/RELEASE-SCOPE.md) for the fixed scope, owner inputs,
+billing acceptance and initial effort estimate. This planning update does not
+implement checkout or activate paid viewing. Native apps and other optional
+services have later releases instead of indefinitely extending the web finish.
+
 ## Accounts and permissions
 
 **Continue with ChatGPT** is the supported sign-in/signup flow. Google-account users choose Google on the provider's screen. Direct app-owned Google OAuth and email/password authentication are not configured.

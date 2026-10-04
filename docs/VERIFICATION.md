@@ -1,5 +1,31 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Fixed paid web scope and owner completion plan, release 28
+
+Opened published version 27 at 53ab0bb2841a3d0630372db4074d6937ecc0ada8.
+The owner-only handover screen and its existing private download gain the four
+open paid-web acceptance milestones from `lib/release-plan.ts`. Version-1 review
+format, the seven original requirements, stored counts and privacy exclusions
+remain compatible. This is scope metadata, not a payment implementation.
+
+Nonincremental TypeScript, production build and whitespace checks pass. The
+unchanged full built-Worker integration suite passes **763 assertions**, including
+owner/member/anonymous review access, no-store download headers, absence of
+private identifiers/rights notes, count comparisons, free viewing and existing
+settings/staff/support/media/recovery journeys. No additional tests that merely
+mirror the static plan were introduced. Earlier suite records below retain their
+original scope; they were not all rerun for this owner-review change.
+
+There is no dependency, schema, migration, native audience or real catalog/data
+change. The page uses server-rendered native details/summary controls and
+existing focus/minimum-target styles without client JavaScript. The React review
+keeps permission checks before data reads, one shared plan, stable keys and
+existing independent database/settings reads. Supported browser QA remains
+unavailable; rendered layout/accessibility, hosted sign-in, real provider sandbox
+events, live charges, delivery capacity and actual-data recovery are unverified.
+The researched provider links and effort estimate are recorded in
+`docs/RELEASE-SCOPE.md`, not claimed as completed gateway setup or a deadline.
+
 ## 4 October — Complete own lists, support browsing and consistent history, release 27
 
 Opened published version 26 at 88d1a13bb8ea1b1f237b110ca44ebb47e2b6c7df.

@@ -40,6 +40,14 @@ The Owner's Launch & handover page shows live stored-catalog/media/account/copy 
 
 Do not activate paid access merely because the website is being sold. A future annual plan requires a real payment provider, verified events, entitlement expiry/renewals and refund handling.
 
+Annual billing is now included in the defined paid web release in
+`docs/RELEASE-SCOPE.md`. The owner-only review includes its four open acceptance
+milestones as additive `completionPlan` metadata; the original version-1 format,
+seven requirements, catalog counts and privacy exclusions remain. Planning does
+not implement payments, certify readiness or block the current free viewing.
+Close each milestone with recorded acceptance evidence before describing the
+defined release as complete. A buyer-specific move remains a separate exercise.
+
 ## Review record
 
 Keep the agreed asset list, source commit, export date/counts, media manifest, destination account owners, authentication mapping, browser/load results and cutover/rollback procedure with the handover. A deployment or app Admin role alone does not establish transfer or launch readiness.
