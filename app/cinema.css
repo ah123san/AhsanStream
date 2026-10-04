@@ -258,3 +258,12 @@ html[data-reduce-motion="yes"] .film-card:focus-visible .card-art > img { transf
 .membership-records article{display:flex;justify-content:space-between;align-items:start;gap:1rem;flex-wrap:wrap;padding:1rem 0;border-bottom:1px solid var(--border)}
 .membership-records article>div{min-width:0;flex:1 1 18rem}.membership-records p{overflow-wrap:anywhere;line-height:1.6}.membership-records .button{min-height:2.75rem}
 .billing-plan-token{display:block;overflow-wrap:anywhere;line-height:1.6;padding:.75rem;background:var(--background);border-radius:.5rem}
+
+/* Owner payment review and interrupted checkout retain native, accessible forms. */
+.billing-order-summary dl{display:grid;grid-template-columns:minmax(8rem,1fr) minmax(0,3fr);gap:.75rem 1.25rem;line-height:1.6}
+.billing-order-summary dt{color:var(--muted-foreground)}.billing-order-summary dd{margin:0;overflow-wrap:anywhere}
+.billing-event-list article{padding:1.25rem 0;border-bottom:1px solid var(--border);min-width:0}.billing-event-list p,.billing-event-list h3{overflow-wrap:anywhere;line-height:1.6}
+.billing-review-note{padding:1rem;border-radius:.5rem;background:var(--background)}.billing-review-note p:first-of-type{white-space:pre-wrap}
+.billing-event-list form,.checkout-recovery{display:grid;gap:.85rem;margin:1rem 0}.checkout-recovery{padding:1.25rem 0;border-block:1px solid var(--border)}
+.billing-event-list form>.button,.checkout-recovery>.button{justify-self:start;min-height:2.75rem}.checkout-recovery .check-field{line-height:1.6}
+@media(max-width:36rem){.billing-order-summary dl{grid-template-columns:minmax(0,1fr);gap:.35rem}.billing-order-summary dd{margin-bottom:.75rem}.checkout-recovery>.button{width:100%;justify-self:stretch}}

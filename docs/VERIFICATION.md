@@ -1,5 +1,96 @@
 # Verification record — 2–4 October 2026
 
+## 4 October — Owner payment review, checkout recovery and full check, release 30
+
+Resumed published version 29 at 9f9eac145d79b9836c44bd5aca909f3189b1717f.
+Owner controls now browse all accounts' orders and deduplicated event pages,
+search literal contact/order/reference values, separate live and sandbox records,
+and acknowledge review events without changing payment or access. Interrupted
+customer checkout can prepare its original unbound order with fresh consent and
+an approved offer matching the saved price. Existing data/auth/audience, free
+viewing, dependency selections, schema and all eight migrations are preserved.
+
+The production build passes. The full runner then checks nonincremental
+TypeScript and runs every suite once against the same unchanged build/source:
+
+| Suite | Recorded checks |
+| --- | ---: |
+| verify-streaming.py | 763 |
+| verify-billing-admin.mjs | 236 |
+| verify-payment-provider.mjs | 293 |
+| verify-billing.mjs | 296 |
+| verify-request-security.mjs | 411 |
+| verify-collections.mjs | 461 |
+| verify-series.mjs | 202 |
+| verify-restore.mjs | 151 |
+| verify-support-threads.mjs | 150 |
+| verify-support-writes.mjs | 139 |
+| verify-settings.mjs | 66 |
+| verify-saved-list.mjs | 255 |
+| verify-viewer-support.mjs | 206 |
+| verify-publication.mjs | 381 |
+| verify-editors.mjs | 255 |
+| verify-staff-lists.mjs | 158 |
+| verify-media-picker.mjs | 278 |
+| verify-media-picker-client.mjs | 56 |
+| verify-player.mjs | 173 |
+| verify-uploads.mjs | 37 |
+| verify-account-export.mjs | 50 |
+| verify-backup-export.mjs | 74 |
+| verify-media-concurrency.mjs | 1,154 |
+| **All 23 suites run here** | **6,245** |
+
+The machine result is `docs/verification/latest-local-checks.json`, from
+2026-10-04 16:04:22.485 to 16:07:17.835 UTC. It records each script, count,
+duration, terminal success, source/base commit and source/build SHA-256.
+The focused owner/provider runs are not added again. Failed/incomplete runs have
+no success total; the runner bounds output and each process to five minutes,
+rejects concurrent full runs and terminates its owned groups on timeout/interrupt.
+Streaming runs exclusively; other independent fixtures run at most two at once.
+All database fixtures now initialize only fresh disposable stores, including
+streaming's eight-migration startup. Development state and hosted data are not
+fixture targets.
+
+The new owner suite tests all staff/viewer/anonymous/suspended gates before
+body parsing; bounded literal/Unicode/wildcard search; all status/environment
+pages with tied timestamps; 56-event paging; validated native returns; consent,
+stale fingerprints, non-review/foreign events, identical/conflicting concurrent
+notes and an event changed after reading. A deliberate audit-insert failure
+returns a generic 503 without an acknowledgement. Successful, rejected and
+replayed notes preserve all financial amounts/states/periods and settings.
+HTML escapes note content; complete backup/profile clearing preserve notes.
+The injected local audit failure produces the expected server diagnostic; it
+is a fixture, not a production incident.
+
+Provider fixtures add setup-unavailable recovery, same-account ownership,
+suspension/origin/consent/price guards, unchanged order/request/price/periods,
+native and translated retry controls, old-price refusal, quota-preserving
+concurrent recovery and verified owner confirmation of another customer's
+order. Existing signature, grant, refund, paid-media and renewal cases remain.
+These are synthetic protocol responses with external network blocked.
+
+The condensed React review keeps permission checks before private reads,
+parallel independent order/event reads, 25-row windows, stable keys, label-linked
+controls, native form/anchor fallbacks, explicit consent, escaped notes and
+long-ID wrapping/narrow-layout styles. The existing form enhancement is reused;
+no gateway client SDK or additional hydration requirement is introduced.
+This is a source review, not rendered browser or screen-reader acceptance.
+
+**Count reconciliation:** version 27's latest twenty-suite history was 5,355.
+Version 29's eight newly run suites were 2,036; fourteen retained prior records
+were 3,905, so the reconciled latest twenty-two-suite history was 5,941. This
+full current run is 6,245: 5,941 + 236 new owner checks + 50 provider additions +
+18 request/privacy additions. The lower partial total was not a drop in the
+earlier results. Counters measure neither files nor features nor a completion
+percentage. Do not sum overlapping partial runs.
+
+Native runtime configuration remains empty; no real merchant/price or paid
+approval is added. Practical gateway/events, hosted sign-in/audience, real
+devices/accessibility, launch delivery/cost/load and actual-data isolated
+recovery are still open under RELEASE-SCOPE.md. The prior dependency audit was
+not rerun; a fresh primary-advisory spot check still lists no braces patch,
+recorded in SECURITY.md. Deployment success does not close these milestones.
+
 ## 4 October — Annual billing, checkout and protected delivery, release 29
 
 Resumed published version 28 at 33e34c8c588883146287817b082abcdd0fb486f7.

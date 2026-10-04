@@ -1,9 +1,11 @@
 """Exercise the built Worker locally, including D1/R2. Never use this against a live Site.
 Starts and stops its own local Worker in the same network namespace.
 """
-import json, os, pathlib, socket, subprocess, tempfile, time, urllib.request, urllib.error, urllib.parse
+import json, os, pathlib, socket, subprocess, sys, tempfile, time, urllib.request, urllib.error, urllib.parse
 from html.parser import HTMLParser
 ROOT=pathlib.Path(__file__).resolve().parents[1]
+if len(sys.argv)!=1:raise ValueError('Streaming verification accepts no live URL or existing storage.')
+FIXTURE=tempfile.TemporaryDirectory(prefix='ahsan-stream-integration-')
 # Ask the OS for a free loopback port instead of sharing a fixed dev-server port.
 with socket.socket() as port_reservation:
  port_reservation.bind(('127.0.0.1',0));PORT=port_reservation.getsockname()[1]
@@ -11,6 +13,7 @@ BASE=f'http://127.0.0.1:{PORT}'
 # Only these verification subprocesses use loopback and local D1/R2. Keep their
 # transport independent of ambient external-fetch proxies; the Site is unchanged.
 LOCAL_ENV=os.environ.copy()
+LOCAL_ENV['AHSAN_STREAM_VERIFY_PERSIST_ROOT']=FIXTURE.name
 for name in ('HTTP_PROXY','HTTPS_PROXY','ALL_PROXY','http_proxy','https_proxy','all_proxy'):
  LOCAL_ENV.pop(name,None)
 class NoRedirect(urllib.request.HTTPRedirectHandler):
@@ -19,14 +22,10 @@ HTTP=urllib.request.build_opener(urllib.request.ProxyHandler({}),NoRedirect())
 OWNER={'oai-authenticated-user-id':'stream-test-owner','oai-authenticated-user-email':'ahsanhameed451@gmail.com'}
 VIEWER={'oai-authenticated-user-id':'stream-test-viewer','oai-authenticated-user-email':'viewer@example.test'}
 OTHER={'oai-authenticated-user-id':'stream-test-other','oai-authenticated-user-email':'other@example.test'}
-checks=0;titles=[];assets=[];backup_ids=[];cleanup_deadline=None
+checks=0;titles=[];assets=[];backup_ids=[]
 def local_sql(sql):
- subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,env=LOCAL_ENV,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
+ subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to',FIXTURE.name,'--command',sql],cwd=ROOT,env=LOCAL_ENV,check=True,stdout=subprocess.DEVNULL,stderr=subprocess.PIPE)
 def request(path,method='GET',body=None,user=None,headers=None,timeout=15,retry_transport=True):
- if cleanup_deadline is not None:
-  remaining=cleanup_deadline-time.monotonic()
-  if remaining<=0:raise TimeoutError('Local fixture cleanup budget exhausted')
-  timeout=min(timeout,2,remaining);retry_transport=False
  h={'Accept':'application/json',**(user or {}),**(headers or {})}
  if method not in ('GET','HEAD'):h.setdefault('Origin',BASE)
  if isinstance(body,dict):body=json.dumps(body).encode();h.setdefault('Content-Type','application/json')
@@ -43,7 +42,7 @@ def request(path,method='GET',body=None,user=None,headers=None,timeout=15,retry_
    result=read_response()
   return result
  except OSError as error:
-  if checks and cleanup_deadline is None:
+  if checks:
    print(f'Local request failed: {method} {path}, after {checks} checks, {time.monotonic()-started:.2f}s ({type(error).__name__}).',flush=True)
   raise
 def expect(result,status,contains=None):
@@ -100,6 +99,8 @@ try:
  ready_deadline=time.monotonic()+30
  while time.monotonic()<ready_deadline:
   if worker.poll() is not None:raise RuntimeError(f'Local Worker exited before startup (exit {worker.returncode})')
+  if b'Immutable local verification Worker ready.' not in os.pread(log.fileno(),32768,0):
+   time.sleep(.2);continue
   try:
    if request('/',timeout=min(1,ready_deadline-time.monotonic()),retry_transport=False)[0]==200:
     worker_ready=True;break
@@ -783,35 +784,9 @@ except BaseException:
  log.seek(0);print('Local Worker diagnostics:',log.read().decode(errors='replace')[-5000:],flush=True)
  raise
 finally:
- # A failed startup must not send fixture mutations to another running server.
- cleanup_deadline=time.monotonic()+30
- if worker_ready and worker.poll() is None:
-  for ident in backup_ids:
-   try:form('/api/admin/backups',{'action':'remove','id':ident,'confirm':'yes'})
-   except Exception:pass
-  for user in [VIEWER,OTHER]:
-   try:
-    form('/api/admin/members',{'action':'status','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'status':'active','confirm':'yes'})
-    form('/api/admin/members',{'action':'role','user_id':user['oai-authenticated-user-id'],'email':user['oai-authenticated-user-email'],'role':'member','confirm':'yes'})
-   except Exception:pass
-  for user in [VIEWER,OTHER,OWNER]:
-   try:form('/api/account/manage',{'action':'delete-data','confirm':'yes'},user)
-   except Exception:pass
-  for ident in titles:
-   try:form('/api/admin/catalog',{'id':ident,'action':'delete','confirm':'yes'})
-   except Exception:pass
-  for ident in assets:
-   try:form('/api/admin/assets',{'id':ident,'confirm':'yes'})
-   except Exception:pass
-  try:form('/api/admin/settings',{'show_samples':'yes'})
-  except Exception:pass
-  try:form('/api/admin/operations',{})
-  except Exception:pass
+ # The complete fixture is disposable; cleanup never targets existing storage.
  worker.terminate()
  try:worker.wait(timeout=10)
  except subprocess.TimeoutExpired:worker.kill();worker.wait()
- # These statements are explicitly local and remove only the fixture identities.
- if worker_ready:
-  for sql in ["DELETE FROM assets WHERE id LIKE 'stream-test-media-list-%'","DELETE FROM catalog_backups WHERE owner_id LIKE 'stream-test-%'","DELETE FROM catalog_recoveries WHERE owner_id LIKE 'stream-test-%'","DELETE FROM support_tickets WHERE user_id LIKE 'stream-test-%'","DELETE FROM audit_events WHERE actor_id LIKE 'stream-test-%'","DELETE FROM members WHERE user_id LIKE 'stream-test-%'","DELETE FROM settings WHERE key LIKE 'support_quota:stream-test-%' OR (key='owner_user_id' AND value LIKE 'stream-test-%')"]:
-   subprocess.run(['node','--import','./scripts/sites-env.mjs','./node_modules/wrangler/bin/wrangler.js','d1','execute','DB','--local','--config','dist/server/wrangler.json','--persist-to','.wrangler/state','--command',sql],cwd=ROOT,env=LOCAL_ENV,stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
  log.close()
+ FIXTURE.cleanup()

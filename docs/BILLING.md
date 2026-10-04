@@ -1,4 +1,4 @@
-# Annual membership operations — release 29
+# Annual membership operations — release 30
 
 The published website continues in free mode. No merchant account, final price,
 real gateway keys or live approval has been configured. This release implements
@@ -12,10 +12,18 @@ adapter candidate, subject to the owner's actual merchant eligibility.
   integer PKR minor units. The saved draft supports manual renewal only.
 - Owner-only sandbox checkout and status review, separate from customer live
   orders. A sandbox payment cannot provide live viewing access.
+- Owner **Review all payment orders** with account/email/order/reference search,
+  live/sandbox and saved-status/review filters, 25 orders per page and complete
+  confirmation-event pages. Only the Owner can read these financial controls;
+  other staff roles retain their existing catalog/support permissions.
 - A customer membership page, explicit annual-price/renewal consent, own checkout
   review, server status confirmation, private paginated payment history and JSON
   record downloads. English and Roman Urdu are supported. Native forms also work
   without JavaScript; an uncertain response should resume the saved order.
+- Explicit **Retry this checkout** for an interrupted, unbound pending customer
+  order. The customer reviews its saved annual price/manual terms again.
+  Preparation requires the current approved offer to match the original price;
+  it never creates another invoice, changes ownership or grants access.
 - Provider-hosted payment entry. Raw card details are never collected or saved
   by Ahsan Stream. Short-lived checkout authentication belongs only in the
   authenticated account's top-level checkout link, with no referring URL.
@@ -105,6 +113,14 @@ only the one immutable reference saved for that order. It does not claim
 provider-side create-call idempotency. If confirmation times out, preserve the
 order and check it rather than starting another purchase.
 
+If setup failed before a provider reference was saved, open the pending order
+from your membership records and use **Retry this checkout**. There is no status
+button until that order has a reference. Retry requires the same approved price
+and consent; a changed/unapproved price or suspended account cannot prepare it.
+An already bound invoice can still reopen its hosted checkout even after a
+draft price changes. Do not create another order to investigate an uncertain
+charge; contact Support with the saved order ID.
+
 ## Reviews, refunds and uncertain outcomes
 
 Only a confirmed completed capture grants a period. Signed capture timestamps
@@ -119,6 +135,20 @@ disputed states and unsupported provider states require operator review; a new
 disputed/voided capture is not automatically granted. There is no complete
 chargeback-resolution workflow or automatic revival after a voided refund.
 Operators must reconcile these cases through the merchant portal and Support.
+
+The Owner's order detail shows every deduplicated event, at most 25 per page,
+and can **Check with payment provider** when the matching protected environment
+is configured. This invokes the same merchant/reference/price validation as
+customer confirmation. It never accepts a browser-selected amount or status.
+
+For a review event, inspect the merchant portal and record an operator note
+with explicit consent. The note is an immutable audit acknowledgement bound to
+that exact event and fingerprint. Identical retries keep one note; stale,
+conflicting or concurrently changed events require reloading. **Needs operator
+review** finds events without an acknowledgement. An acknowledged note records
+that the event was reviewed, not that a dispute/refund was resolved. Further
+case follow-up belongs in Support/the provider portal. There is no payment,
+refund or entitlement override. Do not enter card data or merchant credentials.
 
 In paid mode, published public/external video links are rejected as unprotected
 delivery. The same check closes new checkout before contacting the provider.
@@ -138,6 +168,8 @@ Own data exports add live payment records to the existing profile/list/history/
 support data within the same 10,000-combined-row/5 MiB admission. Full owner
 backups include all fourteen datasets, including billing orders/events and
 annual settings. Catalog-only copies exclude billing/private plan settings.
+Complete backups preserve operator notes in `audit_events`; clearing an ordinary
+viewing profile does not erase them.
 Media and saved-copy JSON bytes remain separate downloads. Runtime merchant
 keys are absent from every database export.
 

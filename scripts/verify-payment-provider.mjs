@@ -21,7 +21,7 @@ const approvedPlan=JSON.stringify({amountMinor:12500,currency:'PKR',renewal:'man
 const approvedHash=createHash('sha256').update(approvedPlan).digest('hex');
 const approvedLive={...synthetic,SAFEPAY_ENVIRONMENT:'live',STREAM_VIEWING_MODE:'paid',STREAM_PAID_RELEASE_APPROVED:'yes',STREAM_ACTIVE_PLAN_HASH:approvedHash};
 const temporary=await mkdtemp(path.join(tmpdir(),'ahsan-stream-provider-'));
-let runtime,db,checks=0,trackers=new Map(),calls=[],setupOverride=null,reportOverride=null,passportOverride=null;
+let runtime,db,checks=0,trackers=new Map(),calls=[],setupOverride=null,reportOverride=null,passportOverride=null,setupUnavailable=false;
 const same=(actual,expected,label)=>{assert.deepEqual(actual,expected,label);checks++;},check=(value,label)=>{assert.ok(value,label);checks++;};
 const first=(sql,...values)=>db.prepare(sql).bind(...values).first(),query=(sql,...values)=>db.prepare(sql).bind(...values).all().then(result=>result.results);
 async function state(){return Promise.all(['billing_orders','billing_events','audit_events','settings'].map(table=>query('SELECT * FROM '+table+' ORDER BY rowid')));}
@@ -42,6 +42,7 @@ function providerMock(){
   if(!['https://sandbox.api.getsafepay.com','https://api.getsafepay.com'].includes(url.origin))throw new Error('External networking is blocked by the local provider fixture.');
   if(route==='/order/payments/v3/'&&method==='POST'){
    const data=await request.json();calls.push({path:route,method,amount:data.amount,orderId:data.metadata.order_id});
+   if(setupUnavailable){setupUnavailable=false;return Response.json({error:'fixture setup unavailable'},{status:503});}
    const reference='track_'+randomUUID();trackers.set(reference,{id:data.metadata.order_id,amount:data.amount,environment:url.hostname.startsWith('sandbox.')?'sandbox':'production',state:'TRACKER_STARTED'});
    const tracker=fixtureTracker(reference);if(setupOverride){Object.assign(tracker,setupOverride);setupOverride=null;}
    return Response.json({data:{tracker},status:{errors:[],message:'success'}});
@@ -59,7 +60,7 @@ function providerMock(){
  };
 }
 async function open(bindings){
- trackers=new Map();calls=[];setupOverride=null;reportOverride=null;passportOverride=null;
+ trackers=new Map();calls=[];setupOverride=null;reportOverride=null;passportOverride=null;setupUnavailable=false;
  runtime=await createVerificationRuntime({persistRoot:path.join(temporary,randomUUID()),name:'ahsan-stream-provider-fixture',runtimeBindings:bindings,outboundService:providerMock()});db=await runtime.getD1Database('DB');
  const journal=JSON.parse(await readFile(path.join(projectRoot,'drizzle/meta/_journal.json'),'utf8'));
  for(const entry of journal.entries){const sql=await readFile(path.join(projectRoot,'drizzle',entry.tag+'.sql'),'utf8');await db.batch(sql.split('--> statement-breakpoint').map(x=>x.trim()).filter(Boolean).map(sql=>db.prepare(sql)));}
@@ -216,6 +217,7 @@ try{
  const fakeReturn=await request('/membership/checkout?id='+live.id+'&returned=success&status=paid',{user:VIEWER});check(fakeReturn.text.includes('not payment confirmation')&&fakeReturn.text.includes('Awaiting confirmation'),'A fabricated customer return cannot claim payment.');
  same((await first('SELECT status FROM billing_orders WHERE id=?',live.id)).status,'pending','A fabricated customer return cannot write membership.');
  same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:{action:'check',order_id:live.id}})).json().confirmed,false,'Pending customer payment does not grant access.');
+ same((await request('/api/admin/billing/orders',{method:'POST',data:{action:'check',order_id:live.id,return_to:'/admin/billing/orders/'+live.id+'?q=provider'}})).json().confirmed,false,'The owner can check a customer order through the same verified provider contract.');
  const currentHistory=(await request('/api/membership',{user:VIEWER})).json();check(currentHistory.records.some(record=>record.id===live.id),'Customer order appears in its own private payment history.');
  same((await request('/api/membership/receipt?id='+live.id,{user:VIEWER})).status,404,'An unfinished checkout cannot produce a completed-payment record.');
  const display=language=>({section:'display',language,theme:'dark',textSize:'standard',contrast:'standard',cardSize:'comfortable'});
@@ -224,6 +226,38 @@ try{
  check(urMembership.text.includes('annual price aur manual renewal')&&urMembership.text.includes('Aap ke payment records'),'Roman Urdu explains purchase terms and own payment records.');
  check(urCheckout.text.includes('Safepay checkout kholein')&&urCheckout.text.includes('Payment status check karein'),'Roman Urdu checkout retains actionable provider and status controls.');
  same((await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('en')})).status,200,'Customer display preferences can return to English.');
+ console.log('Checking interrupted live checkout recovery without a new order or price rewrite.');
+ const interruptedRequest=randomUUID();setupUnavailable=true;
+ same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase(interruptedRequest)})).status,503,'A provider setup failure reports temporary unavailability.');
+ const interrupted=await first('SELECT * FROM billing_orders WHERE user_id=? AND request_id=?',userId(VIEWER),interruptedRequest);
+ check(interrupted&&!interrupted.provider_reference&&interrupted.status==='pending','A failed setup retains its original unbound invoice for recovery.');
+ const interruptedPage=await request('/membership/checkout?id='+interrupted.id,{user:VIEWER});
+ check(interruptedPage.text.includes('Retry this checkout')&&interruptedPage.text.includes('name="confirm_purchase"'),'The own checkout page offers an explicitly reviewed retry of the saved order.');
+ check(!interruptedPage.text.includes('Check payment status'),'An unbound order has no unusable provider-status button.');
+ same((await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('ur-Latn')})).status,200,'Recovery honors existing language settings.');
+ check((await request('/membership/checkout?id='+interrupted.id,{user:VIEWER})).text.includes('Isi checkout ko dobara tayyar karein'),'Roman Urdu explains interrupted checkout recovery.');
+ await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('en')});
+ const resume={action:'resume',order_id:interrupted.id,expected_plan:approvedHash,confirm_purchase:'yes'},resumeState=await state(),resumeCalls=calls.length;
+ for(const user of [OTHER,EDITOR,SUPPORT,OWNER])same((await request('/api/membership/checkout',{user,method:'POST',data:resume})).status,404,'A saved-order retry remains confined to its signed-in customer.');
+ for(const user of [null,SUSPENDED])same((await request('/api/membership/checkout',{user,method:'POST',data:resume})).status,user?403:401,'Suspended and anonymous customers cannot retry checkout.');
+ for(const sourceOrigin of [null,'https://outside.example'])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',sourceOrigin,data:resume})).status,403,'Checkout recovery requires a same-origin form.');
+ for(const data of [{...resume,confirm_purchase:'no'},{...resume,amount_minor:'1'},{...resume,user_id:userId(OTHER)},new URLSearchParams([...Object.entries(resume),['order_id',interrupted.id]])])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data})).status,400,'Recovery rejects missing consent, browser prices, foreign ownership and repeated fields.');
+ same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:{...resume,expected_plan:'0'.repeat(64)}})).status,409,'A stale reviewed recovery offer cannot contact the provider.');
+ same(await state(),resumeState,'Rejected recovery requests preserve financial and configuration records.');same(calls.length,resumeCalls,'Rejected recovery requests do not make outbound provider calls.');
+ const resumed=await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:resume,native:true});same(resumed.status,303,'Interrupted checkout resumes with a native HTML form.');
+ same(resumed.headers.get('Location'),'/membership/checkout?id='+interrupted.id+'&notice=prepared','The retry returns to the same saved order.');
+ const recovered=await first('SELECT * FROM billing_orders WHERE id=?',interrupted.id);
+ for(const key of ['id','user_id','request_id','amount_minor','currency','created_at','status','paid_at','period_start','period_end'])same(recovered[key],interrupted[key],'Preparing a retry preserves saved ownership, price and financial state.');
+ check(!!recovered.provider_reference,'The recovered order stores a verified provider reference.');
+ same((await first('SELECT COUNT(*) AS n FROM billing_orders WHERE user_id=? AND request_id=?',userId(VIEWER),interruptedRequest)).n,1,'Recovery cannot add a second order for the interrupted request.');
+ const preparedCalls=calls.filter(item=>item.path==='/order/payments/v3/').length;
+ same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:resume})).status,200,'A replayed recovery form safely returns its already prepared order.');
+ same(calls.filter(item=>item.path==='/order/payments/v3/').length,preparedCalls,'A bound retry does not create another provider tracker.');
+ await db.prepare("INSERT INTO billing_orders (id,user_id,request_id,provider,environment,amount_minor,currency,status,created_at,updated_at) VALUES ('old-price-unbound',?,'old-price-request','safepay','live',12400,'PKR','pending',1,1)").bind(userId(VIEWER)).run();
+ const oldPriceState=await state(),oldPriceCalls=calls.length;
+ same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:{...resume,order_id:'old-price-unbound'}})).status,409,'A different approved price cannot rewrite or prepare an older unbound invoice.');
+ const oldPricePage=await request('/membership/checkout?id=old-price-unbound',{user:VIEWER});check(!oldPricePage.text.includes('Retry this checkout')&&oldPricePage.text.includes('Contact support'),'An unmatched saved price leads to support without a misleading retry button.');
+ same(await state(),oldPriceState,'A price mismatch preserves the older saved invoice.');same(calls.length,oldPriceCalls,'A saved price mismatch makes no merchant request.');
  console.log('Checking live entitlement guards on watch pages, files, ranges and cache validators.');
  const r2=await runtime.getR2Bucket('BUCKET'),video=await readFile(path.join(projectRoot,'public/media/sintel-trailer.mp4'));
  await r2.put('paid-video-object',video);await r2.put('paid-poster-object','fixture poster bytes');
@@ -243,6 +277,10 @@ try{
  same((await request('/watch/sintel',{user:null})).status,200,'Public sample previews remain free.');
  trackers.get(live.provider_reference).state='TRACKER_ENDED';
  same((await event(payload(live))).status,200,'A matching authenticated live fixture grants a recorded annual period.');
+ const confirmedState=await first('SELECT period_start,period_end,amount_minor,user_id FROM billing_orders WHERE id=?',live.id);
+ const ownerCheck=await request('/api/admin/billing/orders',{method:'POST',native:true,data:{action:'check',order_id:live.id,return_to:'/admin/billing/orders/'+live.id+'?status=paid'}});
+ same(ownerCheck.status,303,'The owner can verify a customer outcome with a native form.');same(ownerCheck.headers.get('Location'),'/admin/billing/orders/'+live.id+'?status=paid&notice=checked','Owner confirmation preserves the validated filter context.');
+ same(await first('SELECT period_start,period_end,amount_minor,user_id FROM billing_orders WHERE id=?',live.id),confirmedState,'Owner rechecking an already confirmed charge cannot extend its period or change its price/account.');
  same((await request('/watch/paid-title',{user:VIEWER})).status,200,'A current live member can open the player.');
  const bytes=await request('/assets/paid-video',{user:VIEWER,headers:{Range:'bytes=0-31'}});
  same(bytes.status,206,'A member can seek through an uploaded video.');same(bytes.headers.get('Cache-Control'),'private, no-store','Paid delivery cannot reuse cached authorization.');
@@ -277,12 +315,21 @@ try{
  const hourlyOrders=await query("SELECT * FROM billing_orders WHERE user_id=? AND environment='live' AND created_at>=?",userId(OTHER),Math.floor(Date.now()/1000)-3600);same(hourlyOrders.length,10,'The quota is enforced inside the database insert.');
  const retryAt=starts.findIndex(item=>item.status===200),beforeRetry=calls.filter(item=>item.path==='/order/payments/v3/').length;
  const retry=await newLive(OTHER,{requestId:attempts[retryAt]});check(hourlyOrders.some(order=>order.id===retry.id),'A saved request remains resumable when the new-order quota is exhausted.');same(calls.filter(item=>item.path==='/order/payments/v3/').length,beforeRetry,'A bound checkout retry does not create a new provider tracker.');
+ const interruptedAtQuota=hourlyOrders.find(order=>order.id!==retry.id);
+ await db.prepare('UPDATE billing_orders SET provider_reference=NULL WHERE id=?').bind(interruptedAtQuota.id).run();
+ const quotaResume={action:'resume',order_id:interruptedAtQuota.id,expected_plan:approvedHash,confirm_purchase:'yes'};
+ const overlapping=await Promise.all([request('/api/membership/checkout',{user:OTHER,method:'POST',data:quotaResume}),request('/api/membership/checkout',{user:OTHER,method:'POST',data:quotaResume})]);
+ check(overlapping.every(item=>item.status===200),'Concurrent recovery can reuse an existing unbound order even when the new-order quota is exhausted.');
+ const quotaRecovered=await first('SELECT * FROM billing_orders WHERE id=?',interruptedAtQuota.id);check(!!quotaRecovered.provider_reference,'Concurrent recovery exposes only the winning stored tracker.');
+ same((await first("SELECT COUNT(*) AS n FROM billing_orders WHERE user_id=? AND environment='live' AND created_at>=?",userId(OTHER),Math.floor(Date.now()/1000)-3600)).n,10,'Resuming an order does not consume or evade the new-order quota.');
+ same(quotaRecovered.request_id,interruptedAtQuota.request_id,'Concurrent retries preserve the original saved request identity.');
  for(let i=0;i<20;i++)await seedOrder('older-daily-'+i,OTHER,{paidAt:Math.floor(Date.now()/1000)-7200});
  await db.prepare("UPDATE billing_orders SET created_at=created_at-3601 WHERE user_id=? AND environment='live' AND created_at>=?").bind(userId(OTHER),Math.floor(Date.now()/1000)-3600).run();
  same((await request('/api/membership/checkout',{user:OTHER,method:'POST',data:purchase()})).status,429,'Thirty recent orders also enforce the rolling-day quota after the hourly window clears.');
  await newLive(EDITOR);check((await query("SELECT id FROM billing_orders WHERE user_id=? AND environment='live'",userId(EDITOR))).length===1,'A different active account retains its own quota.');
  await savePrice('126.00');const priceState=await state(),priceCalls=calls.length;
  same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase()})).status,503,'Changing the draft price pauses new checkout until a new protected approval is supplied.');
+ same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:{...resume,order_id:'old-price-unbound'}})).status,503,'Unbound recovery also pauses when the current draft lacks protected approval.');
  check(!(await request('/membership',{user:VIEWER})).text.includes('name="confirm_purchase"'),'An unapproved new price is not offered for purchase.');same(await state(),priceState,'A missing new price approval preserves existing invoices and grants.');same(calls.length,priceCalls,'An unapproved price cannot contact the provider.');
  same((await first('SELECT amount_minor FROM billing_orders WHERE id=?',live.id)).amount_minor,12500,'Changing the draft does not rewrite an existing paid invoice.');
  check((await request('/membership/checkout?id='+retry.id,{user:OTHER})).text.includes('Open Safepay checkout'),'An already bound old-price invoice remains resumable.');

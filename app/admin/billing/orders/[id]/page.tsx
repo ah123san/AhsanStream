@@ -1,0 +1,29 @@
+import { notFound } from 'next/navigation';
+import { adminPage } from '@/lib/server/authorization';
+import { ownerBillingOrder,ownerBillingEvents } from '@/lib/server/billing-orders';
+import { billingConfigurationSummary } from '@/lib/server/billing-config';
+import { billingAdminPage,billingStatusLabel,billingReviewNote,readBillingAdmin,billingOrdersUrl,billingOrderUrl } from '@/lib/billing-admin';
+import { money } from '@/lib/billing';
+import { Field,FormFeedback } from '@/components/admin/forms';
+import { Textarea } from '@/components/ui/textarea';
+import type { Query } from '@/lib/browse';
+export const dynamic='force-dynamic';
+const date=(time:number)=>new Date(time*1000).toLocaleString('en-GB',{timeZone:'UTC'})+' UTC';
+export default async function PaymentOrder({params,searchParams}:{params:Promise<{id:string}>;searchParams:Promise<Query>}){
+ const id=(await params).id;await adminPage('/admin/billing/orders/'+encodeURIComponent(id),'owner');
+ const query=await searchParams,state=readBillingAdmin(query),[order,events]=await Promise.all([ownerBillingOrder(id),ownerBillingEvents(id,billingAdminPage(query.event_page))]);
+ if(!order)notFound();
+ const returnTo=billingOrderUrl(id,state,events.page),configuration=billingConfigurationSummary(),canCheck=configuration.configured&&configuration.environment===order.environment&&order.provider==='safepay'&&!!order.provider_reference;
+ return <><div className="admin-heading"><div><span className="section-kicker">OWNER PAYMENT REVIEW</span><h1>Saved payment order</h1><p>Check provider outcomes and record operator reviews without manually changing payment or viewing access.</p></div><a className="button secondary" href={billingOrdersUrl(state)}>Back to orders</a></div>
+  {query.notice==='checked'&&<p className="notice" role="status">The provider status was checked against this saved order. Review its status below.</p>}
+  {query.notice==='reviewed'&&<p className="notice" role="status">Operator review recorded. Payment status and viewing access were not changed by the note.</p>}
+  <section className="admin-panel billing-order-summary"><h2>{money(order.amount_minor,order.currency)} · {billingStatusLabel[order.status]||order.status}</h2><dl><dt>Order</dt><dd>{order.id}</dd><dt>Account ID</dt><dd>{order.user_id}</dd><dt>Verified account email</dt><dd>{order.email||'Unavailable'}</dd><dt>Provider / environment</dt><dd>{order.provider} / {order.environment}</dd><dt>Provider reference</dt><dd>{order.provider_reference||'Checkout preparation not completed'}</dd><dt>Created</dt><dd>{date(order.created_at)}</dd>{order.paid_at>0&&<><dt>Confirmed payment</dt><dd>{date(order.paid_at)}</dd></>}{order.period_end>0&&<><dt>Recorded period</dt><dd>{date(order.period_start)} – {date(order.period_end)}</dd></>}</dl>
+   <p>{order.unreviewed} events need an operator review. Partial refunds, disputes and refund voids may require merchant-portal investigation; a note does not resolve the provider transaction.</p>
+   {canCheck?<form action="/api/admin/billing/orders" method="post" data-api-form><FormFeedback/><input type="hidden" name="action" value="check"/><input type="hidden" name="order_id" value={id}/><input type="hidden" name="return_to" value={returnTo}/><button className="button secondary" type="submit">Check with payment provider</button></form>:<p className="admin-hint">Provider confirmation requires a saved reference and the protected configuration for this order’s environment. Do not replace its account, environment or price to force confirmation.</p>}
+  </section>
+  <section className="admin-panel"><h2>Recorded confirmation events</h2><p>{events.total} events · Page {events.page} / {events.pages}</p><p className="admin-hint">These are deduplicated saved events, not raw provider/card payloads. An event with no access change can be a replay or review; the order status remains authoritative.</p><div className="billing-event-list">{events.items.map(event=><article key={event.id} data-billing-event={event.id}><h3>{event.kind} · {date(event.received_at)}</h3><p>{event.applied?'Changed the saved payment state':'No payment state change'} · Event: {event.event_id}</p>
+   {event.kind==='review'&&(event.review_id?<div className="billing-review-note"><strong>Operator review recorded</strong><p>{billingReviewNote(event.review_details)||'Review note unavailable.'}</p><p className="muted">{event.review_email} · {event.review_created_at?date(event.review_created_at):''}</p></div>:<form action="/api/admin/billing/orders" method="post" data-api-form><FormFeedback/><input type="hidden" name="action" value="review"/><input type="hidden" name="order_id" value={id}/><input type="hidden" name="event_id" value={event.id}/><input type="hidden" name="expected_event" value={event.fingerprint}/><input type="hidden" name="return_to" value={returnTo}/><Field label="Operator review note" hint="Record what you checked and any follow-up. Do not enter card details or merchant credentials."><Textarea name="note" rows={3} required maxLength={1000}/></Field><label className="check-field"><input type="checkbox" name="confirm_review" value="yes" required/>I reviewed this event. This note does not mark a payment paid, refund it or change access.</label><button className="button secondary" type="submit">Record review</button></form>)}
+  </article>)}</div>{!events.items.length&&<p>No confirmation events recorded yet. An unfinished checkout is not proof of payment.</p>}
+  <nav className="pagination" aria-label="Payment event pages">{events.page>1&&<a className="button secondary" href={billingOrderUrl(id,state,events.page-1)}>Previous events</a>}<span aria-current="page">{events.page} / {events.pages}</span>{events.page<events.pages&&<a className="button secondary" href={billingOrderUrl(id,state,events.page+1)}>Next events</a>}</nav></section>
+ </>;
+}

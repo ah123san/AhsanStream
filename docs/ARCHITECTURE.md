@@ -18,16 +18,25 @@ from app roles and business configuration.
 | `lib/billing.ts` | Pure amount/calendar-year formatting and validation |
 | `lib/server/billing-plan.ts` | Owner price versions, concurrent draft saves and audit |
 | `lib/server/billing-ledger.ts` | Immutable order binding, retry/quota rules and transactional event/period updates |
+| `lib/billing-admin.ts`, `lib/server/billing-orders.ts` | Literal owner filters/return context, bounded all-account orders/events and exact-event audit acknowledgements |
 | `lib/server/billing-config.ts`, `billing-offer.ts` | Protected runtime configuration and approval of the exact annual offer |
 | `lib/server/safepay.ts` | Provider transport, exact signatures, tracker validation and reconciliation |
 | `lib/server/membership.ts`, `viewing-access.ts` | Own payment windows/records and protected playback entitlement |
 | `db/schema.ts`, `drizzle/` | Schema plus append-only migration history |
 | `public/*.js` | Progressive enhancements for settings, forms, media selection, uploads and playback |
+| `scripts/verify-release.mjs`, `docs/verification/latest-local-checks.json` | Complete local suite orchestration and one recorded unchanged-build result; never a production readiness score |
 
 Provider-specific code does not determine account identity or accept a browser's
 price/status as confirmation. Ledger transactions handle retries and concurrent
 changes; presentation never substitutes for server authorization. Runtime keys
 stay outside source, client bundles and database exports.
+
+Owner review notes are ordinary audit records bound to the original event and
+fingerprint. They acknowledge inspection without updating a financial row.
+Conditional insert guards and deterministic audit IDs prevent stale or
+overwritten reviews. No new table or migration is needed. An unbound customer
+checkout can be prepared again only through its trusted account binding and
+an approved offer matching its immutable quote.
 
 Reads use bounded payload windows and transaction-scoped counts where required.
 Same-request caches deduplicate membership/configuration-related reads; they do

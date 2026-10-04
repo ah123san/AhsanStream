@@ -94,7 +94,7 @@ try{
   const large=await request(route,{method:'POST',body:JSON.stringify({padding:'x'.repeat(17000)}),contentType:'application/json',user:route.includes('/admin/')?OWNER:VIEWER});same(large.status,413,'The actual endpoint rejects oversized metadata JSON.');
   same((await request(route,{method:'POST',body:'{}',contentType:'text/plain',user:route.includes('/admin/')?OWNER:VIEWER})).status,415,'The actual endpoint rejects unsupported JSON types.');
  }
- const formRoutes=['/api/account/profile','/api/account/preferences','/api/account/manage','/api/library','/api/support','/api/admin/catalog','/api/admin/episodes','/api/admin/assets','/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/support','/api/admin/billing','/api/admin/billing/checkout','/api/membership/checkout'];
+ const formRoutes=['/api/account/profile','/api/account/preferences','/api/account/manage','/api/library','/api/support','/api/admin/catalog','/api/admin/episodes','/api/admin/assets','/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/support','/api/admin/billing','/api/admin/billing/checkout','/api/admin/billing/orders','/api/membership/checkout'];
  for(const route of formRoutes){
   const user=route.startsWith('/api/admin/')?OWNER:VIEWER;
   const large=await request(route,{method:'POST',user,body:new URLSearchParams({padding:'x'.repeat(132000)})});same(large.status,413,'The actual form endpoint applies byte limits at '+route);
@@ -112,13 +112,13 @@ try{
  await db.prepare('DELETE FROM catalog_recoveries WHERE owner_id=?').bind(OWNER['oai-authenticated-user-id']).run();
  same(await snapshot(),baseline,'Rejected body requests and the discarded test preview preserve catalog, files, settings and private data.');
  console.log('Checking server-side role enforcement before request parsing.');
- const gated=['/api/admin/catalog','/api/admin/episodes','/api/admin/assets','/api/admin/upload','/api/admin/support','/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/recovery','/api/admin/billing','/api/admin/billing/checkout'];
+ const gated=['/api/admin/catalog','/api/admin/episodes','/api/admin/assets','/api/admin/upload','/api/admin/support','/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/recovery','/api/admin/billing','/api/admin/billing/checkout','/api/admin/billing/orders'];
  for(const route of gated){
   for(const user of [VIEWER,SUSPENDED,null]){
    const result=await request(route,{method:'POST',user,body:'malformed',contentType:'text/plain'});same(result.status,user?403:401,'Unauthorized metadata/body is rejected before parsing at '+route);check(!result.text.includes('private transport'),'Denials disclose no parser internals.');
   }
  }
- for(const route of ['/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/recovery','/api/admin/billing','/api/admin/billing/checkout']){
+ for(const route of ['/api/admin/settings','/api/admin/operations','/api/admin/members','/api/admin/backups','/api/admin/recovery','/api/admin/billing','/api/admin/billing/checkout','/api/admin/billing/orders']){
   for(const user of [EDITOR,SUPPORT])same((await request(route,{method:'POST',user,body:'malformed',contentType:'text/plain'})).status,403,'Owner operations stay separate from catalog/support permissions.');
  }
  for(const route of ['/api/admin/catalog','/api/admin/episodes','/api/admin/assets','/api/admin/upload'])same((await request(route,{method:'POST',user:SUPPORT,body:'malformed',contentType:'text/plain'})).status,403,'Support staff cannot manage the catalog.');
@@ -133,7 +133,7 @@ try{
  const updated=await snapshot();check(updated.profiles.some(record=>record.user_id===VIEWER['oai-authenticated-user-id']&&record.display_name==='Updated safe profile'),'The profile changes the trusted signed-in user.');
  same(updated.profiles.find(record=>record.user_id===OTHER['oai-authenticated-user-id']),baseline.profiles.find(record=>record.user_id===OTHER['oai-authenticated-user-id']),'A supplied foreign user ID cannot modify another profile.');
  const multipartProfile=new FormData();multipartProfile.set('display_name','Multipart safe profile');multipartProfile.set('avatar_color','emerald');multipartProfile.set('avatar_style','initials');same((await request('/api/account/profile',{method:'POST',user:VIEWER,body:multipartProfile})).status,200,'Enhanced multipart profile forms still save.');
- for(const route of ['/profile','/settings','/admin/support','/api/account/export','/api/admin/backup']){
+ for(const route of ['/profile','/settings','/admin/support','/admin/billing/orders','/api/account/export','/api/admin/backup']){
   const result=await request(route);same(result.status,200,'Protected fixture read succeeds at '+route);
   check(/\bno-store\b/.test(result.headers.get('Cache-Control')||''),'Private HTML/API responses cannot be shared-cache entries.');
   same(result.headers.get('X-Content-Type-Options'),'nosniff','Built Worker applies the existing nosniff response header.');
@@ -180,7 +180,7 @@ try{
   const result=await request(route,{user:null});same(result.status,404,'The built Worker does not publish internal source at '+route);
   check(!result.text.includes('appgprj_6abcde70173c81918780f19e2248bbf6')&&!result.text.includes('sqliteTable')&&!result.text.includes('root:x:0:'),'Internal source/configuration values are absent from the response.');
  }
- const privateChunks=(await readdir(path.join(projectRoot,'dist/server/_next/static'))).filter(file=>/^(access|request-body|support-writes|backup-export|library|saved-list|support-list|billing-plan|billing-ledger|billing-config|billing-offer|safepay|viewing-access|membership)-.*\.js$/.test(file));
+ const privateChunks=(await readdir(path.join(projectRoot,'dist/server/_next/static'))).filter(file=>/^(access|request-body|support-writes|backup-export|library|saved-list|support-list|billing-admin|billing-plan|billing-ledger|billing-config|billing-offer|billing-orders|safepay|viewing-access|membership)-.*\.js$/.test(file));
  check(privateChunks.length>0,'The current build supplies emitted private helper chunks for source-boundary verification.');
  for(const file of privateChunks){
   const result=await request('/_next/static/'+file,{user:null});same(result.status,404,'A server-only helper chunk cannot be downloaded as a client asset.');

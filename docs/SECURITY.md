@@ -1,5 +1,43 @@
 # Security review — 4 October 2026 (UTC)
 
+## Release 30 payment operations and full local verification
+
+Resumed release 29 at 9f9eac145d79b9836c44bd5aca909f3189b1717f. The owner can
+read all-account payment orders/events and record review acknowledgements;
+viewers, other staff roles, suspended accounts and anonymous requests cannot
+open these controls. Owner/origin checks precede bounded form parsing. Searches
+are literal parameterized queries; 25-row order/event pages retain private
+no-store headers. Safe return paths cannot switch order or external origin.
+
+Review notes require consent and the saved event fingerprint. Conditional
+insert guards prevent acknowledgements of changed events; deterministic audit
+IDs prevent duplicate or overwritten notes. An acknowledgement never updates
+order amounts/status/periods, refunds money or grants access. Literal notes are
+escaped in rendered HTML, retained in full audit backups and survive ordinary
+profile-data clearing. No raw provider/card payload is added to the database.
+
+Interrupted customer checkout can retry its own saved pending invoice without
+a new-order slot. Trusted account, same-origin, current protected approval,
+explicit consent and exact saved-price equality are checked before preparing
+an unbound order. Bound retries expose only the saved tracker. Other accounts,
+suspension, stale approval and browser-supplied amount/user fields are denied.
+Provider-side creation still has the documented unused-tracker limitation.
+
+Nonincremental TypeScript, production build and all **23 local suites / 6,245
+recorded checks** pass. The machine report records individual counts and an
+unchanged build/source fingerprint; partial historical results are separate.
+Streaming now initializes eight migrations only in its own fresh temporary
+store, with migration-ready startup and disposable-directory cleanup.
+This is not real provider, hosted-auth, device/browser, penetration or capacity
+acceptance. No dependency selection or migration changed; the prior advisory
+below remains and no fresh dependency audit is claimed.
+
+Primary advisory spot check on 4 October: the GitHub Reviewed record
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm),
+updated 2 October, still lists braces <=3.0.3 affected and no patched version.
+The installed build/lint paths and exposure assessment below are retained.
+This spot check is not a new full-tree audit or a fix.
+
 ## Release 29 billing boundaries
 
 This continuation resumes version 28, source

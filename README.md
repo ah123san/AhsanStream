@@ -12,7 +12,15 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
-Release 29 adds annual draft pricing, private membership/payment records,
+Release 30 adds owner payment-order browsing, recorded operator review notes
+and explicit recovery for interrupted customer checkout. **Membership &
+payments → Review all payment orders** searches every account's saved orders,
+keeps sandbox/live records separate and shows paginated confirmation events.
+An owner review note records what was checked; it does not mark a payment paid,
+issue a refund or change viewing access. A customer can retry preparing an
+unfinished checkout at its original approved price without creating a new order.
+
+Release 29 introduced annual draft pricing, private membership/payment records,
 customer checkout, owner sandbox tests, signed Safepay confirmation and uploaded
 video membership checks. Free viewing is unchanged: no merchant keys, final
 annual price or live approval are configured. The owner has **Membership &
@@ -124,7 +132,7 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `public/site.js`, `public/admin.js`, `public/media-picker.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
 
-Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. After a build, initialize a fresh local database by applying migrations **0000, 0001, 0002, 0003, 0004, 0005, 0006 and 0007 in order**, using this command with each exact filename:
+Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. To initialize a separate local development database, apply migrations **0000, 0001, 0002, 0003, 0004, 0005, 0006 and 0007 in order**, using this command with each exact filename:
 
 ```bash
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_omniscient_elektra.sql
@@ -132,7 +140,19 @@ node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1
 
 For an existing local database, apply only migrations not yet applied. Never replay or rewrite an applied migration; generate an additional migration for schema changes. Native publishing applies the project's migrations to production.
 
-Run the following after building:
+After a successful current-source build, run every local suite once with:
+
+~~~bash
+npm run verify:release
+~~~
+
+The runner checks TypeScript, runs all 23 suites, fingerprints the build and
+source before/after, and writes [latest-local-checks.json](docs/verification/latest-local-checks.json).
+It accepts no live URL, credentials or existing storage path. A failed,
+interrupted, changed-build or incomplete run records failure and no success
+total. Checks are suite counters, not file counts or a completion percentage.
+Independent fixture suites use at most two parallel processes; streaming has
+an exclusive slot. Individual focused commands remain available:
 
 ```bash
 python scripts/verify-streaming.py
@@ -157,25 +177,28 @@ node scripts/verify-saved-list.mjs
 node scripts/verify-viewer-support.mjs
 node scripts/verify-billing.mjs
 node scripts/verify-payment-provider.mjs
+node scripts/verify-billing-admin.mjs
 ```
 
-Release 29 verifies annual billing, exact signed confirmation, customer/owner
-checkout, private records, protected delivery and preserved free-mode flows.
-TypeScript and production build pass; the exact eight-suite results and limits
-are recorded in [VERIFICATION.md](docs/VERIFICATION.md). Provider responses are
+The release 30 full-run evidence is recorded in [VERIFICATION.md](docs/VERIFICATION.md)
+and the JSON report above, separate from older partial/historical records.
+Coverage includes annual billing, signed confirmation, customer/owner checkout,
+review notes, private records, protected delivery and preserved free-mode flows.
+Provider responses are
 local fixtures with external network blocked, not real merchant sandbox results.
-Migration 0007 appends two financial tables; all seven released migrations and
-snapshots, the existing journal prefix, Site identity/bindings and dependencies
-remain unchanged. The previous unpatched build/lint advisory remains recorded in
+All eight released migrations/snapshots, schema, journal, Site identity/bindings
+and dependency selections remain unchanged in release 30. The package scripts
+add the full-check command without a dependency or lockfile change.
+The previous unpatched build/lint advisory remains recorded in
 [SECURITY.md](docs/SECURITY.md); this continuation claims no fresh dependency
 audit. Actual browser decoding, hosted sign-in, production delivery/cost and
 real-data cross-host recovery remain launch work.
 
 The collection exercise creates 72 published titles, one draft and nine episodes in a fresh store, then adds 70 nonzero history positions and 35 newer zero positions. It checks page/filter boundaries, counts, stable ordering, per-viewer privacy, multiple selected episodes, unavailable/hidden samples, native/enhanced removal returns and final-page clamping. The restore exercise copies 14 exported record tables, including nonempty billing orders/events, and five separate objects into two fresh stores and checks restored account/permission/support/history flows. Both accept no live URL, existing backup or existing-state path. Browser-controller checks use mocks; these results are not real browser decoding, layout, production speed or load-capacity measurements. See [docs/VERIFICATION.md](docs/VERIFICATION.md) for evidence and limits.
 
-The shared local factory in `scripts/verification-runtime.mjs` loads the generated Worker/chunks/assets through Wrangler's pinned Miniflare and config/binding conversion, without a development watcher or reload proxy. The streaming suite's `verify-worker.mjs` launcher uses the existing disposable local state; the restore exercise uses two new temporary state roots and applies immutable migrations only to those fresh stores. The current default streaming run passed all 763 checks without Worker-restart retries. Historical local Users/restricted-page timeouts through `wrangler dev` remain unexplained; this pass does not establish their root cause or a production incident.
+The shared local factory in `scripts/verification-runtime.mjs` loads the generated Worker/chunks/assets through Wrangler's pinned Miniflare and config/binding conversion, without a development watcher or reload proxy. The streaming suite now creates its own temporary state root and its Worker initializes all eight migrations only after confirming fresh storage. It never reuses or migrates the development `.wrangler/state`. The restore exercise uses two other fresh stores. Historical local Users/restricted-page timeouts through `wrangler dev` remain unexplained; passing local checks do not establish their root cause or a production incident.
 
-External-fetch proxy variables are excluded only from local verification subprocesses. Startup checks detect an exited Worker and stop waiting after about 30 seconds; failed requests report the route, elapsed time and completed check count. HTTP fixture cleanup has a 30-second budget, followed by stopping the owned Worker and local fixture-record cleanup. The normal request timeout remains 15 seconds, with only the existing single retry for the explicit Worker-restarted response. Run the harness sequentially: it still reuses `.wrangler/state`, which must be dedicated to disposable local test data. Never send simulated identity headers or fixtures to a live Site.
+External-fetch proxy variables are excluded only from local verification subprocesses. Streaming startup waits for its own Worker's migration-ready marker and stops waiting after about 30 seconds; failed requests report the route, elapsed time and completed check count. Cleanup stops the owned Worker and removes its entire disposable directory. The normal request timeout remains 15 seconds, with only the existing single retry for the explicit Worker-restarted response. The full runner applies a five-minute per-command bound, terminates its process groups on timeout/interruption and rejects concurrent full runs. Never send simulated identity headers or fixtures to a live Site.
 
 Supported browser QA was unavailable in this environment. These checks do not establish real codec decoding, visual layout, actual browser clicks or sustained concurrent streaming. Android, iPhone, tablet and desktop checks, delivery/load measurements and a full database/media restoration on isolated hosting remain launch work.
 

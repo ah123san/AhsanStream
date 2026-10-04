@@ -97,6 +97,22 @@ This script accepts no production URL, user backup or existing storage path. Its
 
 ## Schema and release handling
 
+After a successful current-source build, run `npm run verify:release` for the
+complete local check. It runs TypeScript and all 23 fixed suites once, with a
+five-minute bound per command and at most two independent fixture processes.
+Streaming uses an exclusive slot and a fresh temporary D1/R2 store; no manual
+development-state migration is required for this suite. All eight immutable
+migrations initialize only new fixture stores.
+
+Read `docs/verification/latest-local-checks.json` and `docs/VERIFICATION.md`.
+A success record includes each suite's counter, timestamps, source/build
+SHA-256 and the base source commit. The runner rejects changed build/source,
+missing terminal success, timeout, interruption and incomplete/failed suites.
+A failed run records no success total. The report captures the starting/base
+commit; it does not pretend to know a later publication commit. Rebuild before
+rerunning after source changes. Do not count partial-run totals as regressions
+in the broader historical test record or infer release readiness from them.
+
 Migrations 0000 and 0001 are existing releases. Migration 0002 adds membership, support and audit storage; 0003 adds age ratings/private notes; 0004 adds temporary owner-scoped catalog recovery previews; 0005 adds saved catalog-copy metadata/indexes; 0006 adds a status/type/creation-time asset index for ordered media choices. Migration 0006 contains one CREATE INDEX statement and changes no table columns or records. Migration 0007 adds billing_orders/billing_events with indexes and uniqueness rules, without rewriting existing records; financial rows have no profile-deletion cascade. Generate a new migration for each additional schema change. Do not rewrite or replay applied migrations.
 
 Preserve the Site project ID and existing audience. Use the native Sites source/build/publish workflow and verify native deployment success. Local tests use loopback identity fixtures and local D1/R2 only. Never use those fixtures against the deployed Site.
