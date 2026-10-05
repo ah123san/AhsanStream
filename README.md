@@ -12,6 +12,13 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
+Release 36 protects delayed staff writes after role removal or suspension.
+Catalog, uploaded-media and staff-response saves verify current access after
+receiving input and in their final mutation/reservation. Original upload state
+remains recoverable after denied storage completion. Already-issued provider
+I/O cannot be recalled. Existing design, free viewing, records and native
+identity/audience remain; practical launch checks are still separate.
+
 Release 35 repairs interrupted/oversized upload-part handling and bounds stalled
 body reads. Valid parts can retry in the original session; saved files, original
 fingerprints, catalog and roles remain. Small write bodies have a one-minute

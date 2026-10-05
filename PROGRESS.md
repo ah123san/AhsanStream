@@ -1,4 +1,13 @@
-# Latest continuation — reliable bounded writes, 5 October 2026, release 35
+# Latest continuation — current staff-write permission, 5 October 2026, release 36
+
+- Continued published version 35 at `a2c2d08974e1055b8a005714b8661575a0c64495`. Accepted design, catalog/media/accounts, fingerprints, native identity/private audience, free mode and all dependency/schema/migration choices are preserved.
+- Reproduced a real delayed local upload whose entry-time Editor access was removed through the Owner endpoint before its body finished: the opening Worker still accepted the part. The corrected Worker refuses it with 403 and no accepted part/hash mutation.
+- New read-only uncached stable-ID permission checks and SQL predicates protect catalog/title/episode audit transactions, upload start/part/snapshot/ready state, Support response/status transactions and deletion reservation. Suspension and completed staff retries retain current-access requirements; independent record conflicts and valid retries remain operational.
+- Already-issued R2 work cannot be undone. Late denied part/ready state remains unaccepted/unpublished; original bytes and completion snapshots can resume after reauthorization. Authorized reserved removal may finish its issued cleanup, while an unauthorized reservation starts no provider delete.
+- Production build, nonincremental TypeScript and all **28 suites / 10,860 recorded local checks** pass once on one unchanged source/build. The increase is the new 307-check write-access suite; the expected old-build reproduction failure and focused repeats are not added. VERIFICATION.md and the machine report record exact times, counts, fingerprints and practical limits.
+- All four practical release milestones remain open: actual merchant/events, hosted accounts/audience, devices/accessibility and measured load/cost, and isolated actual-data recovery. No paid activation, new audience access, dependency audit, security certificate or completion percentage is introduced.
+
+# Previous continuation — reliable bounded writes, 5 October 2026, release 35
 
 - Continued published version 34 at `90b668a5cdf5e943d6c39d7b2599a311e67e00f7`. Accepted design, files/catalog/accounts, original fingerprints, roles, native identity/private audience and free mode are preserved. No dependency/schema/migration or paid configuration changes.
 - Reproduced malformed upload lengths being accepted, raw transport failure becoming a storage 503 and oversized refusal waiting indefinitely for underlying cancellation. Multipart parts now share strict consumed-byte bounds and safe errors, without awaiting cancellation cleanup.

@@ -11,6 +11,7 @@ from app roles and business configuration.
 | `app/` | Server-rendered viewer/admin pages, protected APIs, asset delivery |
 | `components/` | Shared viewer/account/staff presentation and native forms |
 | `lib/server/access.ts`, `authorization.ts` | Trusted Site identity, stable account roles, suspension, request origin and permission checks |
+| `lib/server/write-access.ts` | Uncached current staff access and bound SQL permission predicates at catalog/upload/support commit or destructive reservation; no email-based grants |
 | `lib/server/request-body.ts`, `upload.ts` | Shared consumed-byte bounds, safe stream errors, request-abort cleanup and one whole-read deadline, with separate small-body/file allowances |
 | `lib/server/catalog-*`, `episode-*`, `publication.ts` | Bounded catalog/series reads, record-version guards and publication checks |
 | `lib/server/upload*`, `media-*` | Multipart state/hashes, media choices/usage, protected downloads and guarded removal |

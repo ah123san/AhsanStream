@@ -43,6 +43,13 @@ flows. Successful valid retries preserve original fingerprints and permissions.
 It adds no milestone or optional product; actual hosted/device/provider/recovery
 acceptance remains open.
 
+Release 36 corrects a reproduced delayed staff-write revocation gap within the
+existing security milestone: current permission is checked after body reads and
+at catalog/upload/support commit or destructive reservation. It introduces no
+new milestone or optional product. Already-issued storage I/O is not rolled
+back; denied upload metadata stays unpublished and recoverable. Actual native
+sign-in/audience and practical acceptance remain open.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional

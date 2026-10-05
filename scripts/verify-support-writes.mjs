@@ -136,6 +136,8 @@ try{
  const source=await readFile(path.join(projectRoot,'lib/server/support-writes.ts'),'utf8');
   const supportSource=await readFile(path.join(projectRoot,'lib/server/support.ts'),'utf8');
   vm.runInContext(ts.transpileModule(supportSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^export\s+/gm,''),context);
+  const accessSource=await readFile(path.join(projectRoot,'lib/server/write-access.ts'),'utf8');
+  vm.runInContext(ts.transpileModule(accessSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,''),context);
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
   vm.runInContext(code,context);return vm.runInContext('({sendSupportReply,saveSupportResponse,supportState,supportVersion})',context);
  }

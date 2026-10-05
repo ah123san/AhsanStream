@@ -21,7 +21,7 @@ export async function publicationGuardChecks({db,storage,user,videoBytes}) {
    row:async(sql,...values)=>db.prepare(sql).bind(...values).first(),
    rows:async(sql,...values)=>(await db.prepare(sql).bind(...values).all()).results,
    bucket:()=>io.storage,now:()=>Math.floor(Date.now()/1000)});
-  for(const file of ['lib/server/authorization.ts',...files]){
+  for(const file of ['lib/server/authorization.ts','lib/server/write-access.ts',...files]){
    const source=await readFile(path.join(projectRoot,file),'utf8');
    const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText
     .replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s*\{[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');

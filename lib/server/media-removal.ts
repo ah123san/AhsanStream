@@ -3,15 +3,17 @@ import { HttpError } from './authorization';
 import { row,database,bucket,now } from './storage';
 import type { AssetRow } from './upload';
 import { mediaUse } from './media-use';
+import { requireWriteAccess,writePermission } from './write-access';
 export async function removeUnusedMedia(user:ChatGPTUser,id:string,expectedStatus?:string,action='media.delete') {
+ await requireWriteAccess(user);const access=writePermission(user);
  const asset=await row<AssetRow>('SELECT * FROM assets WHERE id=?',id);if(!asset)throw new HttpError('File not found.',404);
  if(expectedStatus&&asset.status!==expectedStatus)throw new HttpError('This upload changed. Refresh the media library before removing it.',409);
  const used=await row<{id:string}>(`SELECT id FROM assets WHERE id=? AND ${mediaUse('assets.id')}`,id);
  if(used)throw new HttpError('This file is used by a title or episode. Remove it from that title first.');
  // Reserve deletion before touching storage. Catalog/recovery/upload writers
  // cannot attach or complete an upload while its removal is pending.
- const reserved=await database().prepare(`UPDATE assets SET status='deleting' WHERE id=? AND object_key=? AND status=? AND NOT (${mediaUse('assets.id')})`).bind(id,asset.object_key,asset.status).run();
- if(reserved.meta.changes!==1)throw new HttpError('This file changed or is now in use. Refresh the media library.',409);
+ const reserved=await database().prepare(`UPDATE assets SET status='deleting' WHERE id=? AND object_key=? AND status=? AND NOT (${mediaUse('assets.id')}) AND ${access.clause}`).bind(id,asset.object_key,asset.status,...access.values).run();
+ if(reserved.meta.changes!==1){await requireWriteAccess(user);throw new HttpError('This file changed or is now in use. Refresh the media library.',409);}
  try{
   if(asset.upload_id){
    try{await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id).abort();}

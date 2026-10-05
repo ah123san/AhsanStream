@@ -1,5 +1,50 @@
 # Security review — 5 October 2026 (UTC)
 
+## Release 36 current staff access during delayed writes
+
+Continued published version 35, source
+`a2c2d08974e1055b8a005714b8661575a0c64495`. A real loopback request entered
+with Editor permission, then received its remaining bytes after the Owner's
+actual permission endpoint changed that account to Member. The opening built
+Worker returned 200 and recorded the part using its request-entry access
+snapshot. The corrected Worker returns 403 and preserves accepted upload state.
+This is a controlled local reproduction, not an attack against the live Site.
+
+`write-access.ts` supplies an uncached, read-only permission check and a bound
+SQL predicate. The current stable Site-scoped Owner ID and active member role
+determine permission; submitted/current email, name or role fields cannot grant
+it. Unknown accounts/statuses/roles fail closed. The existing Owner exception
+remains. No account/bootstrap/last-seen writes occur during this late check.
+
+Catalog/movie/episode writes recheck after receiving the form and guard their
+audit-plus-mutation transaction with current catalog permission. Upload starts,
+completion snapshots and part metadata have their own current-access predicates;
+ready publication uses the same guarded audit transaction. Staff replies/status
+changes recheck current support permission, including completed retries, and
+guard their entire reply/audit/status transaction. Revocation and suspension
+return safe 403 guidance; independent stale-record conflicts remain 409.
+
+Unused-file removal rechecks before an atomic, permission-guarded deletion
+reservation. A refused reservation never starts provider deletion. Once an
+authorized reservation/provider call has already started, revocation cannot undo
+issued storage I/O; its reserved cleanup can finish consistently. Similarly,
+received multipart bytes may already exist before a late metadata denial.
+They receive no accepted part/fingerprint state. If R2 assembly already finished,
+denied ready publication keeps the frozen upload unpublished; reauthorized
+original uploaders can retry its same snapshot, or authorized staff can remove it.
+These controls are not immediate cancellation/rollback of remote storage calls.
+
+New checks exercise delayed real HTTP forms/parts and actual Owner role changes,
+fresh stable-ID role/status predicates, SQL revocation after preflight, and
+controlled revocation during real local multipart creation/part/assembly I/O.
+They verify no false success audit, unchanged denied records/files, cleanup of an
+uncommitted new session and exact-byte, single-audit retries after reauthorization.
+Existing permission-first request checks, viewer own-data behavior, identity,
+audience, fingerprints, free mode, schema and dependencies remain unchanged.
+See VERIFICATION.md for the complete result. Native dispatch/audience changes,
+real sign-in/devices/load/provider/actual-data recovery remain practical checks.
+No fresh dependency audit or independent security certification is claimed.
+
 ## Release 35 bounded and interruptible write bodies
 
 Continued published version 34, source

@@ -171,7 +171,7 @@ This script accepts no production URL, user backup or existing storage path. Its
 ## Schema and release handling
 
 After a successful current-source build, run `npm run verify:release` for the
-complete local check. It runs TypeScript and all 27 fixed suites once, with a
+complete local check. It runs TypeScript and all 28 fixed suites once, with a
 five-minute bound per command and at most two independent fixture processes.
 Streaming uses an exclusive slot and a fresh temporary D1/R2 store; no manual
 development-state migration is required for this suite. All nine immutable
@@ -201,6 +201,23 @@ After a build, verify-media-concurrency.mjs exercises bounded loopback bursts wi
 ## Reviewing staff and sale preparation
 
 Use Users & permissions to compare the person's verified email and their Profile Account ID before a confirmed role/access change. Only the Owner can appoint staff. Keep the Owner role separate from native hosted ownership. If the page is stale, refresh before saving; current role/status and email are checked in the transaction. Unchanged selections do not log another permission change.
+
+Catalog and staff-response saves also verify the person's current access after
+receiving a slow form and inside the final write transaction. Removing a staff
+role or suspending that account can refuse an already-open upload/save with a
+clear access-changed message; refresh before continuing. Granting access again
+allows the original uploader to retry its saved parts/frozen completion. A
+completed support-response retry still requires current Support/Admin access.
+Viewer ownership and the separate hosting audience continue to apply.
+
+Already-issued storage calls cannot be recalled. A denied late part has no new
+accepted metadata; resume/reselect the original file after reauthorization. An
+assembled file whose final access check failed remains uploading/unpublished
+with its accepted snapshot preserved. Its original uploader can finish after
+reauthorization, or authorized catalog staff can clean it up. Removal authorized
+and reserved before revocation may finish its already-started cleanup; refused
+reservations do not start deleting files. These rules do not roll back completed
+actions or change the native hosted audience.
 
 Launch & handover reports actual stored catalog, media, recorded accounts and saved catalog copies. Download review exports those counts and the remaining launch/buyer review steps, without private account identities or media bytes. Store source, database backups and downloaded media separately for an actual handover. A registered-account count is not a traffic measurement, and this review does not verify revenue or sale value.
 

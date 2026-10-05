@@ -4,6 +4,7 @@ import type { AssetRow } from './upload';
 import type { EpisodeRow,TitleRow } from './catalog';
 import { editorSnapshot } from './editor-version';
 import type { ChatGPTUser } from '@/app/chatgpt-auth';
+import { writePermission } from './write-access';
 
 export type MediaSource = { label: string; kind: 'video'|'poster'|'subtitle'; asset: string|null; url: string|null };
 export type MediaState = 'ready'|'hosted'|'missing-source'|'invalid-link'|'missing-upload'|'incomplete-upload'|'wrong-type'|'invalid-size'|'missing-file'|'size-mismatch'|'storage-unavailable';
@@ -92,7 +93,7 @@ export function episodeSource(episode: EpisodeRow): MediaSource {
 // Object presence is a point-in-time check; external links are never fetched.
 type PublicationGuard = { review?:SourceReview; episodes?:EpisodeRow[]; parent?:{id:string;type:string;status:string}; episode?:{id:string;titleId:string}; keepOne?:string; titleState?:TitleRow; episodeState?:EpisodeRow; uploadState?:AssetRow };
 export function publicationAudit(user: ChatGPTUser, action: string, target: string, details: Record<string,unknown>, {review,episodes,parent,episode,keepOne,titleState,episodeState,uploadState}:PublicationGuard = {}) {
- const db = database(), eventId = crypto.randomUUID(), clauses: string[] = [], values: (string|number|null)[] = [];
+ const access=writePermission(user),db = database(), eventId = crypto.randomUUID(), clauses: string[] = [access.clause], values: (string|number|null)[] = [...access.values];
  if(uploadState){
   clauses.push("EXISTS (SELECT 1 FROM assets WHERE id=? AND owner_id=? AND status='uploading' AND upload_id=? AND parts=? AND integrity=?)");
   values.push(uploadState.id,uploadState.owner_id,uploadState.upload_id,uploadState.parts,uploadState.integrity||'{}');

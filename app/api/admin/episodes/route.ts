@@ -1,4 +1,5 @@
 import { readForm } from '@/lib/server/request-body';
+import { requireWriteAccess } from '@/lib/server/write-access';
 import { adminRequest,HttpError,textValue } from '@/lib/server/authorization';
 import { database,now,row } from '@/lib/server/storage';
 import { getTitleRow,getEpisodeRows,type EpisodeRow } from '@/lib/server/catalog';
@@ -8,7 +9,9 @@ import { required,integerValue,mediaValues } from '@/lib/server/validation';
 import { requirePublishedVideos,requireMediaRecords,combineReviews,publicationAudit } from '@/lib/server/publication';
 import { episodeAdminReturnPath } from '@/lib/episode-admin';
 export async function POST(request:Request){let returnPath:string|undefined;try{
- const user=await adminRequest(request),form=await readForm(request),titleId=required(form,'title_id',80),id=textValue(form,'id',80),action=textValue(form,'action'),title=await getTitleRow(titleId);
+ const user=await adminRequest(request),form=await readForm(request);
+ await requireWriteAccess(user);
+ const titleId=required(form,'title_id',80),id=textValue(form,'id',80),action=textValue(form,'action'),title=await getTitleRow(titleId);
  returnPath=episodeAdminReturnPath(form.get('return_to'),titleId);
  const destination=(notice:string)=>`${returnPath}${returnPath?.includes('?')?'&':'?'}notice=${notice}#episode-list`;
  if(!title||title.type!=='series')throw new HttpError('Series not found.',404);
@@ -19,7 +22,7 @@ export async function POST(request:Request){let returnPath:string|undefined;try{
   if(title.status==='published'&&episodes.length===1)throw new HttpError('Save the series as a draft before removing its last episode.');
   const event=publicationAudit(user,'episode.delete',id,{titleId},{parent:title,episode:{id,titleId},keepOne:title.status==='published'?titleId:undefined,episodeState:existing||undefined});
   const results=await database().batch([event.statement,database().prepare(`DELETE FROM watch_progress WHERE title_id=? AND episode_id=? AND ${event.guard}`).bind(titleId,id,event.eventId),database().prepare(`DELETE FROM episodes WHERE id=? AND title_id=? AND ${event.guard}`).bind(id,titleId,event.eventId),database().prepare(`UPDATE titles SET updated_at=? WHERE id=? AND ${event.guard}`).bind(now(),titleId,event.eventId)]);
-  if(results[2].meta.changes!==1)throw new HttpError('The series changed. Refresh before removing this episode; a published series must keep at least one episode.',409);
+  if(results[2].meta.changes!==1){await requireWriteAccess(user);throw new HttpError('The series changed. Refresh before removing this episode; a published series must keep at least one episode.',409);}
   return formSuccess(request,destination('episode-deleted'));
  }
  const season=integerValue(form,'season',1,999),number=integerValue(form,'number',1,9999),name=required(form,'title'),duration=textValue(form,'duration',80)||'Not specified',description=textValue(form,'description',3000),m=await mediaValues(form,user.userId);
@@ -31,6 +34,6 @@ export async function POST(request:Request){let returnPath:string|undefined;try{
  const target=id||crypto.randomUUID(),event=publicationAudit(user,existing?'episode.update':'episode.create',target,{title:name,season,number},{review:combineReviews(records,review),parent:title,episode:existing?{id,titleId}:undefined,episodeState:existing||undefined});
  const statement=existing?database().prepare(`UPDATE episodes SET season=?,number=?,title=?,duration=?,description=?,video_asset=?,video_url=?,subtitle_asset=?,subtitle_language=? WHERE id=? AND title_id=? AND ${event.guard}`).bind(...values,target,titleId,event.eventId):database().prepare(`INSERT INTO episodes (season,number,title,duration,description,video_asset,video_url,subtitle_asset,subtitle_language,id,title_id) SELECT ?,?,?,?,?,?,?,?,?,?,? WHERE ${event.guard}`).bind(...values,target,titleId,event.eventId);
  const results=await database().batch([event.statement,statement,database().prepare(`UPDATE titles SET updated_at=? WHERE id=? AND ${event.guard}`).bind(now(),titleId,event.eventId)]);
- if(results[1].meta.changes!==1)throw new HttpError('The series or upload changed during this save. Refresh and review it again.',409);
+ if(results[1].meta.changes!==1){await requireWriteAccess(user);throw new HttpError('The series or upload changed during this save. Refresh and review it again.',409);}
  return formSuccess(request,destination('episode-saved'));
 }catch(e){return formError(request,e,returnPath)}}

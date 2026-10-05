@@ -2,6 +2,7 @@ import type { ChatGPTUser } from '@/app/chatgpt-auth';
 import { HttpError } from './authorization';
 import { database,row,now } from './storage';
 import { SUPPORT_REPLY_LIMIT,type Ticket,type SupportMessage } from './support';
+import { requireWriteAccess,writePermission } from './write-access';
 export type SupportState=Ticket&{reply_count:number;reply_last:number};
 const ticketColumns=['id','user_id','category','subject','message','title_id','episode_id','status','created_at','updated_at'] as const;
 const changed='This conversation changed since you opened it. Your changes were not saved. Keep a copy of your reply, then refresh and review the latest messages.';
@@ -58,6 +59,7 @@ async function isStaffRetry(user:ChatGPTUser,id:string,requestId:string,hash:str
  return true;
 }
 export async function saveSupportResponse(user:ChatGPTUser,id:string,status:string,message:string,requestId:string,version:FormDataEntryValue|null){
+ await requireWriteAccess(user,'support');const access=writePermission(user,'support');
  const current=await supportState(id);if(!current)throw new HttpError('Support request not found.',404);
  const hash=await digest([status,message]);
  // A completed retry succeeds even after newer messages/statuses, without
@@ -70,11 +72,12 @@ export async function saveSupportResponse(user:ChatGPTUser,id:string,status:stri
  if(message&&current.reply_count>=SUPPORT_REPLY_LIMIT)throw new HttpError('This conversation has reached its reply limit.',429);
  const db=database(),time=now(),snapshot=ticketColumns.map(column=>'t.'+column+' IS ?').join(' AND '),values=ticketColumns.map(column=>current[column]);
  const statements=[
-  db.prepare('INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,?,?,?,? FROM support_tickets t WHERE '+snapshot+' AND (SELECT COUNT(*) FROM support_messages WHERE ticket_id=t.id)=? AND COALESCE((SELECT MAX(rowid) FROM support_messages WHERE ticket_id=t.id),0)=? AND NOT EXISTS (SELECT 1 FROM support_messages WHERE id=?) ON CONFLICT(id) DO NOTHING').bind(requestId,user.userId,user.email,'support.update',id,JSON.stringify({from:current.status,to:status,replied:!!message,request_hash:hash}),time,...values,current.reply_count,current.reply_last,requestId)
+  db.prepare('INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,?,?,?,? FROM support_tickets t WHERE '+snapshot+' AND (SELECT COUNT(*) FROM support_messages WHERE ticket_id=t.id)=? AND COALESCE((SELECT MAX(rowid) FROM support_messages WHERE ticket_id=t.id),0)=? AND NOT EXISTS (SELECT 1 FROM support_messages WHERE id=?) AND '+access.clause+' ON CONFLICT(id) DO NOTHING').bind(requestId,user.userId,user.email,'support.update',id,JSON.stringify({from:current.status,to:status,replied:!!message,request_hash:hash}),time,...values,current.reply_count,current.reply_last,requestId,...access.values)
  ];
  if(message)statements.push(db.prepare('INSERT INTO support_messages (id,ticket_id,user_id,message,staff,created_at) SELECT ?,?,?,?,1,? WHERE changes()>0').bind(requestId,id,user.userId,message,time));
  statements.push(db.prepare('UPDATE support_tickets SET status=?,updated_at=max(updated_at,?) WHERE id=? AND changes()>0').bind(status,time,id));
  const result=await db.batch(statements);if(result[0].meta.changes===1)return;
+ await requireWriteAccess(user,'support');
  if(await isStaffRetry(user,id,requestId,hash))return;
  if(await row<SupportMessage>('SELECT * FROM support_messages WHERE id=?',requestId))throw new HttpError(reload,409);
  if(!await supportState(id))throw new HttpError('Support request not found.',404);

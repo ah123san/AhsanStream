@@ -1,5 +1,83 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Current staff permission at write time, release 36
+
+Continued published version 35, source `a2c2d08974e1055b8a005714b8661575a0c64495`. Accepted appearance,
+catalog/media/accounts, original fingerprints, native identity/private audience,
+free mode, dependencies, schema and all nine migration files are preserved.
+
+An actual delayed loopback multipart request entered as Editor; the Owner's
+real member endpoint revoked that role before the remaining body arrived.
+The opening built Worker returned 200 and accepted the part. The corrected
+Worker returns 403 without saving a part/fingerprint. Fresh read-only stable-ID
+checks run after receiving relevant forms/bodies, while bound SQL predicates
+check current access in the same transaction as the audit and mutation.
+
+The new suite covers delayed title/episode create/edit/delete, upload
+start/part/completion/removal, staff response/status and completed retries.
+Owner/member/editor/support/admin, active/suspended/unknown statuses and unknown
+identity/role checks use the actual current-permission SQL; forged Owner email
+cannot grant access. Revocation immediately before publication/support batches
+and deletion reservation leaves records/audits intact and starts no deletion.
+
+Controlled wrappers also revoke through the actual Owner endpoint during real
+local multipart creation, part upload and assembly. Uncommitted sessions abort;
+late parts receive no accepted metadata; assembled but refused ready transitions
+remain frozen and unpublished. Reauthorization lets the original uploader retry
+the same bytes/snapshot, with one completion audit and exact original bytes.
+Already-issued provider I/O cannot be undone; an authorized deletion reservation
+may finish its cleanup after a later revocation. Independent stale-record
+conflicts and ordinary valid Owner/staff/viewer flows remain operational.
+
+Production build, nonincremental TypeScript and the complete
+**28-suite / 10,860 recorded-check** run pass on one unchanged source/build.
+The run was 2026-10-05T10:56:33.686Z to 2026-10-05T10:59:30.939Z UTC.
+The increase from release 35's 10,553 is the new 307-check write-access suite.
+The initial old-build reproduction failed as expected; focused repetitions and
+earlier 262-check development runs are not added. Counters are assertions, not
+files, features or a readiness percentage.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1085 |
+| billing-owner | 236 |
+| payment-provider | 301 |
+| billing-ledger | 296 |
+| request-security | 506 |
+| write-access | 307 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2074 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `3baabbf37c483bca710a0ad6748774e512c9dd9316511fc829a594c8a7d90707`.
+Source SHA-256: `bf8bcf88b9862a34320d9f93fdcd7ebcacbe44089ea83bb3584dabf7d78945ea`.
+`docs/verification/latest-local-checks.json` is the complete machine record.
+
+Live records/schema, native sign-in/audience and merchant runtime are compared
+separately after publication. No new dependency audit, real hosted sign-in or
+merchant dispatch, device/accessibility acceptance, measured launch capacity/cost
+or isolated actual-data recovery is claimed. The four fixed practical release
+milestones remain open; no paid activation or completion percentage is inferred.
+
 ## 5 October — Reliable bounded writes, release 35
 
 Continued published version 34, source `90b668a5cdf5e943d6c39d7b2599a311e67e00f7`. Accepted viewer
