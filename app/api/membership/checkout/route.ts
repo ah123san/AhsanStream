@@ -6,8 +6,10 @@ import { billingPlanId } from '@/lib/billing';
 import { createBillingOrder,type BillingOrder } from '@/lib/server/billing-ledger';
 import { prepareSafepayOrder,reconcileSafepayOrder } from '@/lib/server/safepay';
 import { row } from '@/lib/server/storage';
+import { requireWriteAccess } from '@/lib/server/write-access';
 export async function POST(request:Request){try{
  const user=await userRequest(request),form=await readForm(request),action=form.get('action');
+ await requireWriteAccess(user,'viewer');
  const allowed=action==='start'?['action','plan_id','request_id','expected_plan','confirm_purchase']:action==='resume'?['action','order_id','expected_plan','confirm_purchase']:action==='check'?['action','order_id']:[];
  for(const key of form.keys())if(!allowed.includes(key)||form.getAll(key).length!==1)throw new HttpError('Reload the membership form before continuing.');
  if(action==='start'){
@@ -17,7 +19,9 @@ export async function POST(request:Request){try{
   if(!offer.plans.some(plan=>plan.id===selected))throw new HttpError('This membership plan is not available.',409);
   const requestId=form.get('request_id'),token=form.get('expected_plan');
   if(typeof requestId!=='string'||!/^[0-9a-f-]{36}$/.test(requestId)||typeof token!=='string'||token!==offer.token)throw new HttpError('The membership prices changed. Review the offer.',409);
-  const order=await prepareSafepayOrder(await createBillingOrder(user.userId,requestId,'safepay','live',token,selected),offer.config);
+  const savedOrder=await createBillingOrder(user.userId,requestId,'safepay','live',token,selected,'viewer');
+  await requireWriteAccess(user,'viewer');
+  const order=await prepareSafepayOrder(savedOrder,offer.config);
   return formSuccess(request,'/membership/checkout?id='+encodeURIComponent(order.id));
  }
  if(action==='check'||action==='resume'){
@@ -29,10 +33,10 @@ export async function POST(request:Request){try{
    if(order.status!=='pending')throw new HttpError('This order cannot be prepared again. Review its saved status.',409);
    const offer=await activeMembershipOffer(),plan=offer.plans.find(item=>item.periodMonths===order.period_months);
    if(form.get('expected_plan')!==offer.token||!plan||plan.amountMinor!==order.amount_minor||plan.currency!==order.currency)throw new HttpError('The approved membership offer changed. Contact support about this saved order.',409);
-   await prepareSafepayOrder(order,offer.config);
+   await requireWriteAccess(user,'viewer');await prepareSafepayOrder(order,offer.config);
    return formSuccess(request,'/membership/checkout?id='+encodeURIComponent(order.id)+'&notice=prepared');
   }
-  const result=await reconcileSafepayOrder(order);
+  await requireWriteAccess(user,'viewer');const result=await reconcileSafepayOrder(order);
   return formSuccess(request,'/membership/checkout?id='+encodeURIComponent(order.id)+'&notice=checked',{confirmed:result.confirmed});
  }
  throw new HttpError('Choose a membership action.');

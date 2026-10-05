@@ -11,7 +11,8 @@ from app roles and business configuration.
 | `app/` | Server-rendered viewer/admin pages, protected APIs, asset delivery |
 | `components/` | Shared viewer/account/staff presentation and native forms |
 | `lib/server/access.ts`, `authorization.ts` | Trusted Site identity, stable account roles, suspension, request origin and permission checks |
-| `lib/server/write-access.ts` | Uncached current staff access and bound SQL permission predicates at catalog/upload/support commit or destructive reservation; no email-based grants |
+| `lib/server/write-access.ts` | Uncached current viewer/staff/Owner access and bound SQL permission predicates at account/catalog/upload/support/operations commit or destructive reservation; no email-based grants |
+| `lib/server/account-writes.ts` | Atomic own-profile/list writes, exact raw preference snapshots, bounded section-merge retries and current history privacy at progress commit |
 | `lib/server/request-body.ts`, `upload.ts` | Shared consumed-byte bounds, safe stream errors, request-abort cleanup and one whole-read deadline, with separate small-body/file allowances |
 | `lib/server/catalog-*`, `episode-*`, `publication.ts` | Bounded catalog/series reads, record-version guards and publication checks |
 | `lib/server/upload*`, `media-*` | Multipart state/hashes, media choices/usage, protected downloads and guarded removal |
@@ -20,11 +21,11 @@ from app roles and business configuration.
 | `lib/server/account*`, `viewer.ts`, `saved-list.ts`, `support-*` | Own-account preferences, list/history, complete support browsing and atomic writes |
 | `lib/server/backup-export.ts`, recovery helpers, `handover.ts` | Bounded complete exports, draft catalog recovery and private launch review |
 | `lib/owner-guide.ts`, Owner guide page/API, `scripts/prepare-owner-guide.mjs` | One static handbook source for permission-protected native reading, Markdown download and build-generated handover document; no user records or live writes |
-| `lib/billing.ts` | Pure amount/calendar-year formatting and validation |
+| `lib/billing.ts` | Pure amount/currency and calendar-month/year formatting and validation |
 | `lib/server/billing-plan.ts` | Owner price versions, concurrent draft saves and audit |
-| `lib/server/billing-ledger.ts` | Immutable order binding, retry/quota rules and transactional event/period updates |
+| `lib/server/billing-ledger.ts` | Immutable account/amount/currency/duration binding, scoped invoice reservation, retry/quota rules and transactional event/period updates |
 | `lib/billing-admin.ts`, `lib/server/billing-orders.ts` | Literal owner filters/return context, bounded all-account orders/events and exact-event audit acknowledgements |
-| `lib/server/billing-config.ts`, `billing-offer.ts` | Protected runtime configuration and approval of the exact annual offer |
+| `lib/server/billing-config.ts`, `billing-offer.ts` | Protected runtime configuration and approval of the exact monthly/yearly offers |
 | `lib/server/safepay.ts` | Provider transport, exact signatures, tracker validation and reconciliation |
 | `lib/server/membership.ts`, `viewing-access.ts` | Own payment windows/records and protected playback entitlement |
 | `db/schema.ts`, `drizzle/` | Schema plus append-only migration history |
@@ -44,6 +45,18 @@ Conditional insert guards and deterministic audit IDs prevent stale or
 overwritten reviews. No new table or migration is needed. An unbound customer
 checkout can be prepared again only through its trusted account binding and
 an approved offer matching its immutable quote.
+
+Account mutations do not rely on entry-time React-cached authorization. Their
+actual D1 statements carry current role/status predicates. Preferences compare
+the presence and exact raw document before merging only the validated selected
+section, with at most three retries. Progress uses the same strict privacy
+parser as the UI and compares that exact document in its INSERT. Explicit
+valid saves can repair malformed legacy preferences without resetting profile
+metadata; unreadable other preferences use defaults. Customer invoice creation
+selects viewer scope, the Owner sandbox selects Owner scope, and actual provider
+preparation/reconciliation rechecks current access. Already committed records or
+issued I/O cannot be recalled; trusted financial facts remain independent of a
+later account suspension.
 
 Reads use bounded payload windows and transaction-scoped counts where required.
 Same-request caches deduplicate membership/configuration-related reads; they do
@@ -110,3 +123,10 @@ The complete media manifest preflights count and conservative escaped-byte
 budgets in the same D1 batch as conditional reads. Large hash payloads return
 no record rows on refusal. The release runner now fingerprints `db/` as well as
 its previously covered executable/migration paths.
+
+Migration 0009 appends only the constant twelve-month legacy default for invoice
+duration, preserving migrations 0000–0008 and existing records. Version-3 exports
+retain every order's one- or twelve-month snapshot. Exact version-1/2 recovery
+uses the known annual default; other missing or invalid duration fields refuse.
+The scoped account/invoice corrections in release 40 require no schema,
+dependency or runtime configuration change.

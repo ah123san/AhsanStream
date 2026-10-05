@@ -5,7 +5,7 @@
 Open **Studio → A–Z operating guide** or **Launch & handover → Open A–Z
 operating guide**. Twenty-three Roman Urdu topics use the current button names,
 ordered actions and explicit result checks. They cover sign-in, uploads/resume,
-movies/series, profiles/settings, staff/support, manual annual billing,
+movies/series, profiles/settings, staff/support, manual monthly/yearly billing,
 announcements, complete backup sets, offline/catalog/hosted recovery, rollback,
 errors, costs and buyer cutover. Viewer help remains separate.
 
@@ -24,6 +24,23 @@ cross-table transaction. `docs/verification/current-native-record-rehearsal.json
 keeps only redacted scope/counts/results; raw private local inputs are removed.
 
 ## Daily use
+
+**Settings** confirms each section separately. Appearance applies after confirmed
+save without F5. Different sections merge against the exact current document;
+valid unknown fields and independent profile name/avatar changes survive. If
+the document keeps changing, three guarded attempts return a clear conflict;
+review the retained choices and explicitly retry that section. Malformed or
+non-object legacy documents are repaired on explicit valid save; unreadable
+other preferences use their defaults, while profile metadata stays.
+
+Turning **Save watch history** off also denies progress that was pending before
+the final write. Existing history is retained until explicitly cleared. Clearing
+history alone leaves future recording enabled; turn history off separately when
+that is intended. Progress compares its exact current preference snapshot and
+never overwrites settings. Suspension denies pending profile/settings/list/
+history writes at commit; the supported suspended own-data deletion and Support
+paths remain. These are locally verified application behaviors, not proof of
+actual hosted sessions or already buffered video cancellation.
 
 **My List** can search a title name, filter Movies/Series and sort Recently saved,
 A–Z or Release year. Select Apply to start at the first matching page. Clear

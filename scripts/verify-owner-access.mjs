@@ -201,13 +201,13 @@ try{
  check(reviewReached,'The actual operator review insert was reached.');same(await state(),reviewBefore,'Denied review preserves payment/entitlement records and audits.');await setOwner();
  let orderReached=false;
  const orderBefore=await state(),ledger=await helpers(['lib/billing.ts','lib/server/billing-plan.ts','lib/server/billing-ledger.ts'],['createBillingOrder'],{hooks:{beforeRun:async sql=>{if(sql.startsWith('INSERT INTO billing_orders')){orderReached=true;await revokeOwner();}}}});
- await denied(ledger.createBillingOrder(uid(OWNER),randomUUID(),'safepay','sandbox',hash(rawPlan),'monthly',true),403,'Owner-only sandbox creation guards its actual invoice reservation.');
+ await denied(ledger.createBillingOrder(uid(OWNER),randomUUID(),'safepay','sandbox',hash(rawPlan),'monthly','owner'),403,'Owner-only sandbox creation guards its actual invoice reservation.');
  check(orderReached,'The sandbox invoice reservation was reached.');same(await state(),orderBefore,'Denied reservation creates no pending test invoice.');await setOwner();
  const authorizedLedger=await helpers(['lib/billing.ts','lib/server/billing-plan.ts','lib/server/billing-ledger.ts'],['createBillingOrder']);
- const requestId=randomUUID(),testOrder=await authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly',true);
+ const requestId=randomUUID(),testOrder=await authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly','owner');
  same(testOrder.period_months,1,'Authorized monthly sandbox invoices preserve calendar duration.');same(testOrder.amount_minor,100,'The $1 draft is unchanged by permission repairs.');
- await revokeOwner();await denied(authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly',true),403,'Revoked Owners cannot reopen an already saved sandbox retry.');await setOwner();
- same((await authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly',true)).id,testOrder.id,'Reauthorized retry still uses the original invoice.');
+ await revokeOwner();await denied(authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly','owner'),403,'Revoked Owners cannot reopen an already saved sandbox retry.');await setOwner();
+ same((await authorizedLedger.createBillingOrder(uid(OWNER),requestId,'safepay','sandbox',hash(rawPlan),'monthly','owner')).id,testOrder.id,'Reauthorized retry still uses the original invoice.');
  same(externalCalls,0,'Permission checks never contact a merchant or external account.');check(!(await query('PRAGMA foreign_key_check')).length,'Fixture relationships remain intact.');
 }finally{await runtime?.dispose();await rm(temp,{recursive:true,force:true});}
 console.log('PASS: '+checks+' isolated Owner, malformed-account, final-transaction and storage-retry checks.');

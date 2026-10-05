@@ -1,5 +1,120 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Current viewer writes, privacy and customer checkout, release 40
+
+Continued published version 39, source `8f77eaa7a5c4abff85ddf2c9559fe3f1c1b851d1`. Fresh loopback
+built-Worker requests reproduced four ordinary account writes returning 200
+after the actual fixture Owner suspended their account before the body finished.
+Malformed stored preferences also made a valid save return 503. A controlled
+hook at the actual progress INSERT reproduced a write using an obsolete
+history-enabled snapshot. The existing synthetic provider fixture reproduced
+customer checkout start succeeding after suspension during its form body.
+These reproductions changed no hosted data, audience or merchant configuration.
+
+A separate account-write helper now applies current stable-ID viewer permission
+in the actual profile/preferences/list/progress D1 batch. Only recognized active
+roles or the stable Owner exception can write. Idempotent list retries still
+need current access. The existing explicit suspended own-data/support paths
+remain. No new role, public grant, account identity mechanism or schema is added.
+
+Preferences compare document presence and exact raw content at commit, merge
+only the validated selected section into the latest parsed object, and preserve
+valid unknown fields and concurrent profile metadata. A changed document can
+retry at most three times; continual changes return 409 instead of overwriting
+newer preferences. Explicit valid saves repair malformed/non-object legacy
+documents without resetting profile metadata; unreadable prior settings cannot
+be recovered and other sections use defaults. Progress uses the same strict
+parser/duplicate-key semantics as the UI and the same exact-document guard.
+Turning history off before commit refuses the pending position and reports
+disabled; unrelated display changes can retry safely.
+
+Customer start/resume/check rechecks current permission after input and before
+provider I/O. New and repeated invoice requests select a fixed internal viewer
+scope, while the Owner sandbox selects Owner scope. The actual invoice INSERT
+also has the bound permission predicate; an unauthorized reservation creates no
+invoice. Already authorized invoices remain available for a later authorized
+retry. Issued provider calls cannot be recalled. Trusted verified payment/refund
+facts can still be recorded after suspension without allowing suspended viewing
+or creating an automatic refund.
+
+The new viewer-write suite has **217 checks** using fresh D1/R2, actual built
+HTTP routes and controlled hooks immediately before real helper transactions.
+It covers delayed body suspension, final-write permission loss, known/invalid
+roles/statuses, cross-account separation, malformed repair, concurrent selected
+sections/profile metadata, privacy off/duplicate keys, bounded conflicts,
+movie/episode retries and scoped invoice reservation/retry. The provider suite
+has **411 checks**, including six delayed customer actions across old annual PKR
+and both USD durations, no additional intercepted provider request, and preserved
+financial state. Its two dual-plan delayed cases run outside the pre-existing
+invalid-form preservation snapshot, so legitimate fixture Owner control audits
+are not mistaken for invalid-form writes. All fixtures are synthetic local data;
+no real charge or merchant acceptance is claimed.
+
+Production build, nonincremental TypeScript and the complete
+**30-suite / 11,647 recorded-check** run pass on one unchanged source/build.
+The run was 2026-10-05T16:54:53.012Z to 2026-10-05T16:57:54.090Z UTC.
+The increase over release 39's 11,396 is 251: 217 new viewer checks, 32 added
+provider checks, and two branch-dependent assertions in the unchanged
+publication/editor race scripts (381/255, previously 380/254). No old suite or
+case was removed. Failed reproductions, focused repeats, builds and native row
+comparisons are not added; counters are not files or a completion percentage.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1132 |
+| billing-owner | 236 |
+| payment-provider | 411 |
+| billing-ledger | 358 |
+| request-security | 508 |
+| write-access | 307 |
+| owner-access | 250 |
+| viewer-writes | 217 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2173 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `8a0971e6ce37f3b8179679d3aa101a8e029f3a4126afb7d1ffac21709bcbaf96`.
+Source SHA-256: `1c0830088c93999ecae4c9384d86bcd3491e7ec2c740ea53ca1c3a4fb653eb95`.
+`docs/verification/latest-local-checks.json` is the complete machine record.
+
+Native read-only prepublication comparison found all 15 table/column lists and
+six original rows equal to the opening release, with unchanged native identity,
+owner-private audience and empty revision-0 runtime configuration. Postpublication
+preservation is checked separately. All ten migration SQL/snapshot/journal
+entries, schema, dependencies/lock, runtime settings and source hosting manifest
+are unchanged. The 23-topic Owner guide and operational/architecture instructions
+describe the corrected behavior. The current README lists the complete 30 suites
+and all ten initialization migrations, rather than historical subsets.
+
+The pinned-tree dependency audit from release 39 still has one documented high
+build/lint advisory; this continuation does not claim a new full audit or a
+patched finding. The primary advisory was spot-checked on 5 October and still
+lists no patch. All four practical acceptance milestones remain open: actual
+merchant/events, hosted accounts/audience, real devices/accessibility and
+measured delivery/cost, and actual launch-media isolated hosted recovery plus
+Owner walkthrough. Viewing remains free with $1 monthly / $10 yearly USD drafts.
+No actual browser/device/capacity proof, real charge, security certificate,
+stage closure or invented completion percentage is claimed.
+
 ## 5 October — Current Owner permission and safe saved-copy cleanup, release 39
 
 Continued published version 38, source `c9ffb0c6c00b7e5a8d0d8cb601d007ad73d2c4fa`. Two failures were

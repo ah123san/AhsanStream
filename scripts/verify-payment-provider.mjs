@@ -72,6 +72,25 @@ async function open(bindings){
  await db.batch([db.prepare("UPDATE members SET role='editor' WHERE user_id=?").bind(userId(EDITOR)),db.prepare("UPDATE members SET role='support' WHERE user_id=?").bind(userId(SUPPORT)),db.prepare("UPDATE members SET role='admin',status='suspended' WHERE user_id=?").bind(userId(SUSPENDED))]);
 }
 async function close(){if(runtime){await runtime.dispose();runtime=null;}}
+async function delayedCustomerCheckout(data,{native=false}={}){
+ await db.prepare('UPDATE members SET last_seen_at=0 WHERE user_id=?').bind(userId(VIEWER)).run();
+ const content=Buffer.from(new URLSearchParams(data).toString());let controller;
+ const body=new ReadableStream({start(c){controller=c;c.enqueue(content.subarray(0,1));}});
+ const pending=request('/api/membership/checkout',{user:VIEWER,method:'POST',raw:body,native,headers:{'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(content.length)}});
+ const access=async status=>{
+  const member=await first('SELECT * FROM members WHERE user_id=?',userId(VIEWER));
+  same((await request('/api/admin/members',{method:'POST',data:{action:'status',user_id:member.user_id,email:member.email,expected_role:member.role,expected_status:member.status,status,confirm:'yes'}})).status,200,'The real fixture Owner changes customer access.');
+ };
+ try{
+  const deadline=Date.now()+5000;
+  while(!(await first('SELECT last_seen_at FROM members WHERE user_id=?',userId(VIEWER))).last_seen_at){if(Date.now()>deadline)throw new Error('Customer entry authorization was not observed.');await new Promise(r=>setTimeout(r,10));}
+  await access('suspended');const before=await state(),beforeCalls=calls.length;
+  controller.enqueue(content.subarray(1));controller.close();const result=await pending;
+  same(result.status,403,'Suspension before the body finishes denies customer checkout '+data.action);same(await state(),before,'Denied pending checkout preserves all financial records/settings/audits.');same(calls.length,beforeCalls,'A denied customer request starts no provider I/O.');
+  if(native)check(result.headers.get('Content-Type').startsWith('text/html'),'Native late-checkout denial retains the real form error.');
+  await access('active');
+ }catch(error){controller.error(error);await pending.catch(()=>{});throw error;}
+}
 async function savePrice(price='125.00'){
  const token=(await request('/admin/billing')).text.match(/name="expected_plan"[^>]*value="([^"]+)"/)[1];
  same((await request('/api/admin/billing',{method:'POST',data:{annual_price:price,expected_plan:token,confirm_draft:'yes'}})).status,200,'The owner saves a draft price without enabling a checkout.');
@@ -208,7 +227,10 @@ try{
  for(const data of [{...purchase(),confirm_purchase:'no'},{...purchase(),amount_minor:'1'},{...purchase(),user_id:userId(OTHER)},new URLSearchParams([...Object.entries(purchase()),['confirm_purchase','yes']])])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data})).status,400,'Consent, duplicate fields and supplied price/user values cannot bypass the reviewed form.');
  same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:{...purchase(),expected_plan:'0'.repeat(64)}})).status,409,'A stale reviewed offer cannot start a payment.');
  same(await state(),deniedState,'Rejected live purchases preserve every payment, setting and audit record.');same(calls.length,deniedCalls,'Rejected live purchases make no provider call.');
+ await delayedCustomerCheckout(purchase());
  const live=await newLive(VIEWER,{native:true});same(live.environment,'live','A customer checkout is recorded in the live namespace.');same(live.amount_minor,12500,'The customer cannot choose a different invoice price.');
+ await delayedCustomerCheckout(purchase(live.request_id));
+ await delayedCustomerCheckout({action:'check',order_id:live.id},{native:true});
  const livePage=await request('/membership/checkout?id='+live.id,{user:VIEWER}),liveHref=livePage.text.match(/href="([^"]+)"[^>]*>Open Safepay checkout/)?.[1];check(liveHref,'A pending customer can open its own hosted checkout.');
  const liveUrl=new URL(liveHref.replaceAll('&amp;','&'));same(liveUrl.origin,'https://getsafepay.com','Live checkout uses the official production checkout host.');same(liveUrl.searchParams.get('environment'),'production','Production checkout does not accidentally target the sandbox.');
  same(new URL(liveUrl.searchParams.get('redirect_url')).pathname,'/membership/checkout','Customer return goes to its own review page.');same(new URL(liveUrl.searchParams.get('redirect_url')).origin,synthetic.STREAM_BILLING_ORIGIN,'The customer return origin is protected runtime configuration.');
@@ -240,7 +262,9 @@ try{
  same((await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('ur-Latn')})).status,200,'Recovery honors existing language settings.');
  check((await request('/membership/checkout?id='+interrupted.id,{user:VIEWER})).text.includes('Isi checkout ko dobara tayyar karein'),'Roman Urdu explains interrupted checkout recovery.');
  await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('en')});
- const resume={action:'resume',order_id:interrupted.id,expected_plan:approvedHash,confirm_purchase:'yes'},resumeState=await state(),resumeCalls=calls.length;
+ const resume={action:'resume',order_id:interrupted.id,expected_plan:approvedHash,confirm_purchase:'yes'};
+ await delayedCustomerCheckout(resume,{native:true});
+ const resumeState=await state(),resumeCalls=calls.length;
  for(const user of [OTHER,EDITOR,SUPPORT,OWNER])same((await request('/api/membership/checkout',{user,method:'POST',data:resume})).status,404,'A saved-order retry remains confined to its signed-in customer.');
  for(const user of [null,SUSPENDED])same((await request('/api/membership/checkout',{user,method:'POST',data:resume})).status,user?403:401,'Suspended and anonymous customers cannot retry checkout.');
  for(const sourceOrigin of [null,'https://outside.example'])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',sourceOrigin,data:resume})).status,403,'Checkout recovery requires a same-origin form.');
@@ -368,6 +392,8 @@ try{
  for(const data of [{...purchase(randomUUID(),'weekly',dualHash)},{...purchase(randomUUID(),'monthly',dualHash),period_months:'12'},{...purchase(randomUUID(),'monthly',dualHash),currency:'PKR'},{...purchase(randomUUID(),'monthly',dualHash),amount_minor:'1000'},new URLSearchParams([...Object.entries(purchase(randomUUID(),'monthly',dualHash)),['plan_id','yearly']])])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data})).status,400,'A browser cannot supply currency, amount, duration or ambiguous plan selection.');
  const missingPlan=purchase(randomUUID(),'monthly',dualHash);delete missingPlan.plan_id;same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:missingPlan})).status,400,'A purchase requires an explicit valid plan.');
  same(await state(),invalidDual,'Invalid dual-plan forms preserve all records.');same(calls.length,invalidCalls,'Invalid plan selection makes no provider request.');
+ await delayedCustomerCheckout(purchase(randomUUID(),'monthly',dualHash));
+ await delayedCustomerCheckout(purchase(randomUUID(),'yearly',dualHash));
  const sharedRequest=randomUUID(),monthly=await newLive(VIEWER,{native:true,planId:'monthly',token:dualHash,requestId:sharedRequest});
  same([monthly.amount_minor,monthly.currency,monthly.period_months],[100,'USD',1],'The actual adapter snapshots one dollar and one month.');
  same([calls.find(call=>call.orderId===monthly.id).amount,calls.find(call=>call.orderId===monthly.id).currency,calls.find(call=>call.orderId===monthly.id).periodMonths],[100,'USD',1],'The provider receives exact minor units and matching server duration metadata.');

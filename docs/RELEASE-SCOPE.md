@@ -89,6 +89,24 @@ reported findings. These are recorded application/review deliverables, not
 actual new-account sign-in, device, payment or isolated-hosted recovery evidence.
 No milestone, price, audience, schema or dependency change is added.
 
+Release 40 corrects reproduced account-write/privacy failures within the same
+access and security milestones. An opening local Worker still saved viewer
+profile/preferences/list/history requests after suspension during body input,
+failed explicit settings saves for malformed stored JSON, and recorded progress
+after history was disabled just before commit. Current viewer permission now
+guards each mutation. Exact preference snapshots protect pending history and
+merge concurrent settings; finite conflicts give retry feedback, while explicit
+valid saves repair legacy non-object/malformed documents without replacing
+profile metadata. Valid unknown preference fields and supported suspended
+own-data/Support exceptions remain. The operating guide records these behaviors.
+The same current-viewer boundary guards customer checkout after input, at invoice
+reservation and before provider preparation/resumption/status requests. An
+approved local gateway fixture reproduced a pending customer start succeeding
+after supported suspension; it is now denied without a new invoice/provider
+call. Verified financial facts remain independent of later viewing suspension.
+This adds no feature/milestone, audience, schema, dependency or payment change;
+actual hosted/device/provider/recovery acceptance is still required.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional

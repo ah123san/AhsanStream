@@ -1,13 +1,13 @@
 import { readForm } from '@/lib/server/request-body';
 import { userRequest,HttpError,textValue,responseError } from '@/lib/server/authorization';
-import { database,now } from '@/lib/server/storage';
 import { getAccount } from '@/lib/server/account';
+import { savePreferences } from '@/lib/server/account-writes';
 import { formSuccess,formError } from '@/lib/server/forms';
-import { speeds } from '@/lib/preferences';
+import { speeds,type Preferences } from '@/lib/preferences';
 export async function GET(request:Request){try{const user=await userRequest(request);return Response.json({preferences:(await getAccount(user)).preferences},{headers:{'Cache-Control':'no-store'}})}catch(e){return responseError(e)}}
 export async function POST(request:Request){try{
- const user=await userRequest(request),form=await readForm(request),section=textValue(form,'section');let patch:Record<string,unknown>={};
- const choice=(key:string,options:readonly string[])=>{const v=textValue(form,key);if(!options.includes(v))throw new HttpError(`Choose a valid ${key.replaceAll('_',' ')}.`);return v;};
+ const user=await userRequest(request),form=await readForm(request),section=textValue(form,'section');let patch:Partial<Preferences>={};
+ const choice=<const T extends readonly string[]>(key:string,options:T):T[number]=>{const v=textValue(form,key);if(!options.includes(v))throw new HttpError(`Choose a valid ${key.replaceAll('_',' ')}.`);return v;};
  const flag=(key:string)=>form.get(key)==='yes';
  if(section==='display')patch={language:choice('language',['en','ur-Latn']),theme:choice('theme',['dark','light','system']),textSize:choice('textSize',['standard','large']),contrast:choice('contrast',['standard','high']),cardSize:choice('cardSize',['comfortable','compact']),reduceMotion:flag('reduceMotion')};
  else if(section==='playback'){
@@ -20,6 +20,6 @@ export async function POST(request:Request){try{
   const genres=[...new Set(form.getAll('favoriteGenres').map(v=>String(v).trim()).filter(Boolean))];
   if(genres.length>8||genres.some(g=>g.length>40))throw new HttpError('Choose up to eight genres.');patch={favoriteGenres:genres};
  }else throw new HttpError('Unknown settings section.');
- await database().prepare("INSERT INTO profiles (user_id,display_name,preferences,created_at,updated_at) VALUES (?,?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET preferences=json_patch(profiles.preferences,excluded.preferences),updated_at=excluded.updated_at").bind(user.userId,(user.fullName||user.email.split('@')[0]).slice(0,80),JSON.stringify(patch),now(),now()).run();
+ await savePreferences(user,patch);
  return formSuccess(request,`/settings?notice=saved#${section}`,{saved:true,section,preferences:patch});
 }catch(e){return formError(request,e)}}

@@ -13,6 +13,18 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
+Release 40 corrects reproduced viewer account-write failures: suspension during
+input or before commit cannot save profile/settings/list/history changes, and
+history turned off before progress commit refuses that pending save. Settings
+repair malformed/non-object legacy documents on explicit save, preserve valid
+unknown fields and merge against exact current snapshots without losing other
+sections. Finite concurrent conflicts retain an honest retry response. The
+current guide explains these behaviors; data deletion/Support exceptions and
+free viewing remain. Customer checkout also guards current access after body
+receipt, at invoice reservation and before provider preparation/status requests;
+already verified financial facts survive later suspension. Hosted account/device/
+provider acceptance stays open.
+
 Release 39 completes the current-permission application corrections: invalid
 account role/status stays restricted, Owner Users & permissions explicitly
 repairs each field, and Owner settings/staff/backups/recovery/payment controls
@@ -157,6 +169,7 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `components/`: server-rendered product UI.
 - `lib/server/`: authorization, storage, validation, catalog, support and audit helpers.
 - `lib/server/request-body.ts`, `support-writes.ts`: streamed metadata/form limits and atomic support retry/state guards after server authorization.
+- `lib/server/write-access.ts`, `account-writes.ts`: uncached current role/status predicates and guarded own-profile/settings/list/progress mutations, exact preference snapshots and bounded concurrent-section retries.
 - `lib/server/account-export.ts`, `backup-export.ts`: transaction-scoped complete record exports with size/count admission. Oversized datasets fail without loading partial payloads; stored copies use their smaller budget before reserving a slot. Own exports are limited to 10,000 combined rows/5 MiB and include the viewer's support conversations and live payment records.
 - `lib/server/catalog-views.ts`: targeted recommendation cards, saved-history titles/episodes, Continue Watching and available settings genres.
 - `lib/server/catalog-collections.ts`: Home/My List page IDs, totals and bounded card reads. Ordinary browse and all saved-list filters use database pagination; main catalog Unicode search and A–Z retain their existing compact index. Only the selected 24 cards, one Home feature and up to four genre picks load full title-card data. Genre buttons sort by name; sample visibility and list/privacy behavior remain.
@@ -174,7 +187,7 @@ Owner **Admin activity** searches action, staff email, title, filename or record
 - `public/site.js`, `public/admin.js`, `public/media-picker.js`, `public/player.js`: enhancements independent of React hydration.
 - `lib/catalog.ts`, `public/images`, `public/media`: attributed open-film samples.
 
-Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. To initialize a separate local development database, apply migrations **0000, 0001, 0002, 0003, 0004, 0005, 0006 and 0007 in order**, using this command with each exact filename:
+Use the existing pnpm lockfile and Sites build helper. Type check with `node node_modules/typescript/bin/tsc --noEmit --incremental false`. To initialize a separate local development database, apply all ten migrations **0000 through 0009 in order**, using this command with each exact filename from `drizzle/meta/_journal.json`:
 
 ```bash
 node --import ./scripts/sites-env.mjs ./node_modules/wrangler/bin/wrangler.js d1 execute DB --local --config dist/server/wrangler.json --persist-to .wrangler/state --file drizzle/0000_omniscient_elektra.sql
@@ -188,7 +201,7 @@ After a successful current-source build, run every local suite once with:
 npm run verify:release
 ~~~
 
-The runner checks TypeScript, runs all 23 suites, fingerprints the build and
+The runner checks TypeScript, runs all 30 suites, fingerprints the build and
 source before/after, and writes [latest-local-checks.json](docs/verification/latest-local-checks.json).
 It accepts no live URL, credentials or existing storage path. A failed,
 interrupted, changed-build or incomplete run records failure and no success
@@ -198,6 +211,12 @@ an exclusive slot. Individual focused commands remain available:
 
 ```bash
 python scripts/verify-streaming.py
+node scripts/verify-design.mjs
+node scripts/verify-write-access.mjs
+node scripts/verify-owner-access.mjs
+node scripts/verify-viewer-writes.mjs
+node scripts/verify-media-delivery.mjs
+node scripts/verify-recovery-kit.mjs
 node scripts/verify-restore.mjs
 node scripts/verify-collections.mjs
 node scripts/verify-publication.mjs

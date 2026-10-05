@@ -11,6 +11,13 @@ adapter candidate, subject to the owner's actual merchant eligibility.
 
 ## What is implemented
 
+- Release 40 checks current viewer permission after input, at the guarded new
+  invoice reservation and immediately before customer provider preparation,
+  resumption or reconciliation. Suspension during a pending form cannot start
+  those requests; an existing invoice/retry ID stays intact. Once an authorized
+  provider request is issued, it cannot be recalled. Verified payment/refund
+  facts remain recordable after later suspension; they never bypass suspended
+  viewing or mean that suspension automatically cancels/refunds a payment.
 - Owner-only monthly/yearly pricing in **Membership & payments**. Both prices
   use one reviewed USD or PKR currency and exact integer minor units. Starting
   USD quotes are 100 cents for one month and 1,000 cents for one year. The

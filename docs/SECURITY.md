@@ -1,5 +1,80 @@
 # Security review — 5 October 2026 (UTC)
 
+## Release 40 current viewer writes and privacy snapshots
+
+Continued published version 39, source
+`8f77eaa7a5c4abff85ddf2c9559fe3f1c1b851d1`. Fresh loopback requests entered as
+an active Member; the actual Owner permission endpoint suspended that fixture
+account before the body finished. The opening Worker still returned 200 for
+profile, preferences, list addition and watch progress. Separately, a malformed
+stored preference document made a valid settings save return 503, and the
+actual progress route accepted an old history-enabled snapshot after a controlled
+fixture hook turned history off immediately before its INSERT. No hosted data,
+identity, audience or provider was modified by these reproductions.
+An approved local gateway fixture also reproduced a customer start succeeding
+after the actual fixture Owner suspended that account before its form finished.
+This used synthetic keys and intercepted protocol responses, not real payments.
+
+The existing write-permission predicate now has an internal viewer scope:
+recognized Member/Editor/Support/Admin roles with explicit active status, or
+the existing stable verified Owner exception. Request fields/current email
+never confer it. Profile/preferences/list/progress mutations carry that bound
+predicate and a permission check in the same D1 batch. An unauthorized mutation
+writes no business data or success event. Already-added/removed list retries
+still require current access. Existing explicit suspended own-data deletion
+and Support paths remain supported; no additional role is granted.
+
+Account writes are separated into a server helper. Preference and progress
+snapshots read current permission plus the exact stored raw document without
+React request caching. Conditional saves compare document presence and value
+in the same mutation. Changed snapshots can retry at most three times; continued
+changes return a conflict, preserving the newer document and unsaved input.
+Settings merge parsed current objects with the validated selected section,
+retaining valid unknown fields and JavaScript last-key JSON semantics. Explicit
+saves repair malformed/non-object legacy documents from an empty preference
+object; unreadable prior settings cannot be recovered, and remaining sections
+use defaults. No automatic/background repair or profile-metadata reset occurs.
+
+Progress uses the same strict preference parser as the UI, including duplicate
+JSON keys and nonboolean history values. History changed to off before commit
+cannot save the pending position; the response reports disabled and the existing
+player stops its future progress requests. Unrelated preference changes can
+retry without overwriting them. Clearing existing history alone does not disable
+future recording, and profile/data deletion is not a ban on future authorized
+account use. A committed write and already buffered media cannot be recalled.
+
+Customer checkout rechecks current viewer permission after receiving its form
+and immediately before provider preparation/resumption/reconciliation. Invoice
+creation selects an explicit internal viewer scope; the Owner sandbox selects
+Owner scope. The same permission predicate guards the invoice INSERT, and saved
+request retries require the current scoped permission. Invalid scope values
+refuse. Already authorized reservations remain if access changes afterward;
+denied preparation starts no provider I/O and a later authorized retry reuses
+the original invoice. Once a provider request is issued it cannot be recalled.
+Verified provider payment/refund facts remain recordable after suspension,
+without bypassing suspended viewing or automatically issuing a refund.
+
+The focused verification uses built-Worker delayed requests, supported Owner
+suspension/reauthorization, concurrent actual forms, private-account separation,
+malformed document repair and valid movie/episode retries. Actual source helpers
+also exercise controlled permission/privacy changes at the final real D1 batch,
+including a built privacy save inside that boundary. All data is fresh loopback
+fixture storage with external networking blocked.
+The existing provider suite also delays new/repeated starts, resume and check,
+including both USD durations, and compares financial records and intercepted
+provider calls. A source-helper hook checks suspension at the actual invoice
+INSERT; valid retry identity and verified financial facts remain preserved.
+These are local protocol fixtures, not merchant acceptance. Exact complete-run counters,
+fingerprints and limits are recorded in VERIFICATION.md. No browser/device,
+actual hosted account, production load or payment acceptance is inferred.
+
+Dependency/lock inputs are unchanged. The release-39 pinned-tree audit and its
+one documented build/lint finding remain applicable; this continuation does not
+claim a fresh full audit or a suppressed/patched finding. The primary advisory
+was spot-checked again on 5 October and still lists no patched version:
+<https://github.com/advisories/GHSA-vfj7-8cjw-p6xm>. Practical security acceptance
+remains open alongside the existing hosted/device/merchant/recovery checks.
+
 ## Release 39 current Owner permission and invalid-account recovery
 
 Continued published version 38, source

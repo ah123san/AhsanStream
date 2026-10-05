@@ -18,7 +18,7 @@ export const paidWebReleasePlan = {
       id: 'annual-billing',
       title: 'Monthly/yearly membership and payments',
       status: 'Implemented locally; real provider acceptance remains',
-      detail: 'Owner-requested $1 USD monthly and $10 USD yearly drafts, customer checkout, owner sandbox tests, immutable price/duration records, exact signed-event verification, history/receipts/export, mixed renewals/refunds and uploaded-video membership guards are implemented and locally verified. No merchant keys or live approval are configured. Keep viewing free until real provider, hosting and device acceptance is recorded.',
+      detail: 'Owner-requested $1 USD monthly and $10 USD yearly drafts, customer checkout, owner sandbox tests, immutable price/duration records, exact signed-event verification, history/receipts/export, mixed renewals/refunds and uploaded-video membership guards are implemented and locally verified. Customer actions check current permission at invoice reservation and before provider requests. No merchant keys or live approval are configured. Keep viewing free until real provider, hosting and device acceptance is recorded.',
       acceptance: [
         'Sandbox success, failure, cancellation and uncertain payment results are verified against the saved order; a browser return alone never grants access.',
         'Duplicate or reordered events cannot grant access twice. Test both durations, mixed renewals, calendar-month boundaries, wrong accounts/amounts/currencies, invalid signatures, expiry, refunds and reversals.',
@@ -31,7 +31,7 @@ export const paidWebReleasePlan = {
       id: 'live-access',
       title: 'Live sign-in and audience access',
       status: 'Application permissions verified locally; hosted journeys required',
-      detail: 'Recognized active accounts, explicit Owner repair of invalid account states and current-Owner guards on settings, staff, backups, recovery and sandbox invoices are locally verified. Verify actual hosted sign-in, appointment/revocation and a new member on the intended audience separately.',
+      detail: 'Recognized active accounts, explicit Owner repair of invalid account states and current-permission guards on Owner controls plus viewer profile/settings/list/history writes are locally verified. Settings preserve concurrent sections; progress respects current privacy at commit. Verify actual hosted sign-in, appointment/revocation and a new member on the intended audience separately.',
       acceptance: [
         'A new viewer can sign in through the supported provider, use their own profile and settings, and cannot open staff pages or another account’s data.',
         'Verify owner appointment/revocation, suspension and sign-out with actual hosted accounts. Record the supported login flow clearly.',

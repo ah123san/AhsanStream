@@ -9,10 +9,13 @@ export type ConfirmedBillingEvent={provider:string;environment:BillingEnvironmen
 function identifier(value:string,label:string){if(typeof value!=='string'||!value||value.length>180||!/^[A-Za-z0-9_.:-]+$/.test(value))throw new HttpError(`Invalid ${label}.`);}
 function providerValues(provider:string,environment:BillingEnvironment){identifier(provider,'payment provider');if(environment!=='sandbox'&&environment!=='live')throw new HttpError('Invalid payment environment.');}
 /** Internal server boundary only. The provider adapter authenticates signed
- * bytes and verifies saved references/amounts before recording events. */
-export async function createBillingOrder(userId:string,requestId:string,provider:string,environment:BillingEnvironment,expectedPlanToken:string,selected:BillingPlanId='yearly',ownerOnly=false):Promise<BillingOrder>{
+ * bytes and verifies saved references/amounts before recording events.
+ * HTTP creators select a fixed Owner/viewer scope; verified events remain
+ * recordable after later suspension and never bypass viewing permissions. */
+export async function createBillingOrder(userId:string,requestId:string,provider:string,environment:BillingEnvironment,expectedPlanToken:string,selected:BillingPlanId='yearly',accessPermission?:'owner'|'viewer'):Promise<BillingOrder>{
  if(typeof userId!=='string'||!userId||userId.length>512)throw new HttpError('Invalid account.');identifier(requestId,'payment request');providerValues(provider,environment);
- if(ownerOnly)await requireWriteAccess({userId},'owner');
+ if(accessPermission!==undefined&&accessPermission!=='owner'&&accessPermission!=='viewer')throw new HttpError('Invalid checkout access scope.');
+ if(accessPermission)await requireWriteAccess({userId},accessPermission);
  try{billingPlanId(selected);}catch(error){throw new HttpError((error as Error).message);}
  const duration=selected==='monthly'?1:12;
  const previous=await row<BillingOrder>('SELECT * FROM billing_orders WHERE user_id=? AND request_id=?',userId,requestId);
@@ -23,9 +26,9 @@ export async function createBillingOrder(userId:string,requestId:string,provider
  const id=crypto.randomUUID(),time=now();
  const limited=provider==='safepay'&&environment==='live';
  const quota=limited?" AND (SELECT COUNT(*) FROM billing_orders WHERE user_id=? AND provider='safepay' AND environment='live' AND created_at>=?)<10 AND (SELECT COUNT(*) FROM billing_orders WHERE user_id=? AND provider='safepay' AND environment='live' AND created_at>=?)<30":'';
- const ownerGuard=ownerOnly?writePermission({userId},'owner'):null;
- await database().prepare("INSERT INTO billing_orders (id,user_id,request_id,provider,environment,amount_minor,currency,period_months,status,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM settings WHERE key='annual_membership_plan' AND value=?)"+(ownerGuard?' AND '+ownerGuard.clause:'')+quota+" ON CONFLICT(user_id,request_id) DO NOTHING").bind(id,userId,requestId,provider,environment,plan.amountMinor,plan.currency,plan.periodMonths,time,time,raw,...(ownerGuard?.values||[]),...(limited?[userId,time-3600,userId,time-86400]:[])).run();
- if(ownerOnly)await requireWriteAccess({userId},'owner');
+ const accessGuard=accessPermission?writePermission({userId},accessPermission):null;
+ await database().prepare("INSERT INTO billing_orders (id,user_id,request_id,provider,environment,amount_minor,currency,period_months,status,created_at,updated_at) SELECT ?,?,?,?,?,?,?,?,'pending',?,? WHERE EXISTS (SELECT 1 FROM settings WHERE key='annual_membership_plan' AND value=?)"+(accessGuard?' AND '+accessGuard.clause:'')+quota+" ON CONFLICT(user_id,request_id) DO NOTHING").bind(id,userId,requestId,provider,environment,plan.amountMinor,plan.currency,plan.periodMonths,time,time,raw,...(accessGuard?.values||[]),...(limited?[userId,time-3600,userId,time-86400]:[])).run();
+ if(accessPermission)await requireWriteAccess({userId},accessPermission);
  const order=await row<BillingOrder>('SELECT * FROM billing_orders WHERE user_id=? AND request_id=?',userId,requestId);
  if(!order&&limited){const current=await row<{value:string}>("SELECT value FROM settings WHERE key='annual_membership_plan'");if(current?.value===raw)throw new HttpError('Too many new checkout orders. Retry a saved order or try again later.',429);}
  if(!order||order.provider!==provider||order.environment!==environment||order.period_months!==duration)throw new HttpError('The payment request changed. Review your checkout.',409);

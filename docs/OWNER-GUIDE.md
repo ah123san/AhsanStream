@@ -188,7 +188,12 @@ Viewer apna experience manage karta hai.
 4. Watch history/resume enabled ho to unfinished videos continue karein. Auto-next opt-in ke baad countdown Cancel bhi ho sakta hai.
 5. Clear history/list/reset settings/delete website data ke confirmation screen ko pehle parhein. Website-data deletion ChatGPT account, uploaded catalog aur financial/security records ko automatically delete nahi karti.
 
-**Result check:** Reload par preferences/list/history apne account ki hon; doosray viewer ki information nazar na aaye.
+**Result check:** Confirmed save par appearance F5 ke baghair apply ho; dobara kholne par preferences/list/history apne account ki hon aur doosray viewer ki information nazar na aaye.
+
+- History band karne se pending progress ki final save bhi refuse hoti hai; purani history separately clear karein. Clear history akelay future recording band nahi karta.
+- Settings changed while saving aaye to isi section ki intended choices retain karke dobara Save settings karein. Doosray section ki confirmed changes overwrite nahi hoti.
+- Purani preferences document kharab/non-object ho to explicit valid section save usay repair karta hai. Profile name/avatar/creation time preserve rehte hain; unreadable preferences ke baaqi sections defaults use karte hain.
+- Account pending request ke dauran suspend ho to profile/settings/list/history write refuse hoti hai. Authorized access restore honay par current choices review karke retry karein; own-data deletion aur Support ke supported suspended paths alag rehte hain.
 
 Open: Profile: /profile · Settings: /settings · My list: /library · Watch history: /profile/history
 
@@ -243,6 +248,7 @@ Draft prices aur live activation alag steps hain.
 
 - Merchant/webhook keys source, browser form, backup ya chat mein paste na karein; native protected hosting secrets use karein.
 - Current monthly/yearly purchases manual renewal hain; automatic recurring debits implemented nahi. Calendar month UTC mein count hota hai; January 31 ka next period February ke last valid din tak hota hai.
+- Customer suspend ho to pending start/retry/check provider request refuse hoti hai. Authorized saved invoice retain rehti hai aur reauthorization ke baad wahi request retry hoti hai; suspension khud charge cancel/refund nahi karti. Already verified financial outcome record hota hai, lekin suspended viewing allow nahi hoti.
 - Purane annual PKR records preserve rehte hain. Legacy draft ko upgrade karte waqt monthly amount aur currency explicitly review karein; existing invoices convert nahi hoti.
 - Private hosting payment callback ko block kar sakti hai. Verified reachability ke liye bypass token share ya audience silently change na karein.
 
@@ -485,7 +491,7 @@ Fill this after actual tests. A blank/Pending result does not close a milestone.
 - [ ] 6. Series, seasons aur episodes add karein — record the actual result: Sahi season/number order mein episodes hon; published series ki har episode ka usable video ho.
 - [ ] 7. Edit, unpublish aur title remove karein — record the actual result: Page dobara kholne par saved values sahi hon; Draft title ordinary viewers ko available na ho.
 - [ ] 8. Media reuse aur unused files remove karein — record the actual result: Retained titles sahi videos use karein; confirmed unused removal ke baad file library se hat jaye.
-- [ ] 9. Profile, settings, lists aur history — record the actual result: Reload par preferences/list/history apne account ki hon; doosray viewer ki information nazar na aaye.
+- [ ] 9. Profile, settings, lists aur history — record the actual result: Confirmed save par appearance F5 ke baghair apply ho; dobara kholne par preferences/list/history apne account ki hon aur doosray viewer ki information nazar na aaye.
 - [ ] 10. Kisi ko staff/admin banayein ya access hataein — record the actual result: Naya role next load par sahi ho aur unauthorized page/API refused ho. Hosting access separately review ho.
 - [ ] 11. Viewer support aur staff replies — record the actual result: Viewer sirf apni request/replies dekhe; staff reply aik dafa save ho aur correct status nazar aaye.
 - [ ] 12. Free viewing aur monthly/yearly paid plans — record the actual result: Real provider test aur saved order/membership match hon; failed/duplicate/foreign events paid access na dein. Free mode bina unintended charge ke chale.

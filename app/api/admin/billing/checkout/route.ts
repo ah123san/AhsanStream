@@ -20,7 +20,7 @@ export async function POST(request:Request){try{
   let selected;try{selected=billingPlanId(form.get('plan_id'));}catch(error){throw new HttpError((error as Error).message);}
   const requestId=form.get('request_id'),token=form.get('expected_plan');
   if(typeof requestId!=='string'||!/^[0-9a-f-]{36}$/.test(requestId)||typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw new HttpError('Reload the sandbox form before continuing.');
-  const savedOrder=await createBillingOrder(owner.userId,requestId,'safepay','sandbox',token,selected,true);
+  const savedOrder=await createBillingOrder(owner.userId,requestId,'safepay','sandbox',token,selected,'owner');
   await requireWriteAccess(owner,'owner');
   const order=await prepareSafepayOrder(savedOrder,config);
   return formSuccess(request,'/admin/billing/checkout?id='+encodeURIComponent(order.id));
