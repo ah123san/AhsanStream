@@ -1,5 +1,6 @@
 // Request bounds/authorization on actual readers and a fresh built local Worker.
 import assert from 'node:assert/strict';
+import {createHash} from 'node:crypto';
 import vm from 'node:vm';
 import ts from 'typescript';
 import { mkdtemp,readFile,readdir,rm } from 'node:fs/promises';
@@ -16,9 +17,13 @@ const check=(value,label)=>{assert.ok(value,label);checks++;};
 class HttpError extends Error{constructor(message,status=400){super(message);this.status=status;}}
 const source=await readFile(path.join(projectRoot,'lib/server/request-body.ts'),'utf8');
 const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
-const context=vm.createContext({HttpError,Uint8Array,ArrayBuffer,Request,Response,FormData,TextDecoder,Number});
+const context=vm.createContext({HttpError,Uint8Array,ArrayBuffer,Request,Response,FormData,TextDecoder,Number,setTimeout,clearTimeout});
 vm.runInContext(compiled,context);
-const readers=vm.runInContext('({readForm,readJson,FORM_BODY_LIMIT,JSON_BODY_LIMIT})',context);
+const uploadSource=await readFile(path.join(projectRoot,'lib/server/upload.ts'),'utf8');
+const uploadCompiled=ts.transpileModule(uploadSource,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
+vm.runInContext(uploadCompiled,context);
+const readerNames='({readForm,readJson,readLimited,boundedBytes,FORM_BODY_LIMIT,JSON_BODY_LIMIT,BODY_READ_TIMEOUT_MS,FILE_BODY_READ_TIMEOUT_MS})';
+const readers=vm.runInContext(readerNames,context);
 function streamRequest(bytes,{type='application/json',declared,chunk=4096}={}){
  let position=0,cancelled=false,pulls=0;
  const body=new ReadableStream({pull(controller){pulls++;if(position>=bytes.length){controller.close();return;}controller.enqueue(bytes.slice(position,position+=chunk));},cancel(){cancelled=true;}});
@@ -64,6 +69,80 @@ await rejection(readers.readForm(new Request('http://127.0.0.1/test',{method:'PO
 same((await readers.readForm(new Request('http://127.0.0.1/test',{method:'POST',body:fileForm}),{max:6*1024*1024,allowFiles:true})).get('backup').name,'fixture.json','Only the explicit backup reader accepts a file.');
 const failedStream=new ReadableStream({pull(controller){controller.error(new Error('private transport details'));}});
 await rejection(readers.readJson(new Request('http://127.0.0.1/test',{method:'POST',headers:{'Content-Type':'application/json'},body:failedStream,duplex:'half'})),400,'Interrupted streams return a safe client message.');
+console.log('Checking shared media-part reads, stalled cancellation and finite read deadlines.');
+for(const declared of ['-1','1.5','abc','1,2','9007199254740992'])await rejection(readers.readLimited(streamRequest(bytes('part'),{declared}).request,4),400,'Media parts reject invalid declared lengths too.');
+for(const size of [1,31,8192,8*1024*1024]){
+ const content=new Uint8Array(size).fill(0x61),read=await readers.readLimited(streamRequest(content,{chunk:16384}).request,size);
+ same(Buffer.from(read),Buffer.from(content),'Exact media bytes survive arbitrary transport boundaries.');
+}
+await rejection(readers.readLimited(new Request('http://127.0.0.1/test',{method:'PUT'}),8),400,'Missing media bodies retain a safe client error.');
+for(const declared of [undefined,1]){
+ const large=streamRequest(new Uint8Array(128),{declared,chunk:7});
+ await rejection(readers.readLimited(large.request,64),413,'Media parts enforce consumed bytes despite unknown/smaller declared size.');
+ check(large.cancelled&&!large.request.body.locked,'Oversized media releases its reader and cancels input.');
+}
+const brokenPart=new ReadableStream({pull(controller){controller.error(new Error('PRIVATE-PART-TRANSPORT'));}});
+const brokenResult=await readers.readLimited(new Request('http://127.0.0.1/test',{method:'PUT',body:brokenPart,duplex:'half'}),8).catch(error=>error);
+same(brokenResult.status,400,'Broken part transport is not misreported as a database outage.');
+check(!brokenResult.message.includes('PRIVATE'),'Transport details stay out of the client message.');
+async function promptRejection(promise,status,label){
+ let timer;
+ try{
+  const result=await Promise.race([promise.then(()=>({status:'accepted'}),error=>error),new Promise(resolve=>{timer=setTimeout(()=>resolve({status:'stalled'}),1000);})]);
+  same(result.status,status,label);check(typeof result.message==='string'&&!result.message.includes('PRIVATE'),'The refusal has safe retry guidance.');
+ }finally{clearTimeout(timer);}
+}
+for(const read of [request=>readers.boundedBytes(request,4),request=>readers.readLimited(request,4)]){
+ let cancelled=false;
+ const input=new ReadableStream({start(controller){controller.enqueue(bytes('large'));},cancel(){cancelled=true;return new Promise(()=>{});}});
+ const request=new Request('http://127.0.0.1/test',{method:'PUT',body:input,duplex:'half'});
+ await promptRejection(read(request),413,'Stalled underlying cancellation cannot hold an oversized-body response.');
+ check(cancelled&&!request.body.locked,'A cancelled oversized body has no held reader.');
+}
+function clockReaders(){
+ const timers=new Map();let created=0;
+ const local=vm.createContext({HttpError,Uint8Array,ArrayBuffer,Request,Response,FormData,TextDecoder,Number,
+  setTimeout(callback,ms){const id=++created;timers.set(id,{callback,ms});return id;},clearTimeout(id){timers.delete(id);}});
+ vm.runInContext(compiled+'\n'+uploadCompiled,local);
+ return {readers:vm.runInContext(readerNames,local),timers,get created(){return created;}};
+}
+function heldRequest({type='application/json',signal,prefix='{'}={}){
+ let streamController,cancelled=0;
+ const body=new ReadableStream({start(controller){streamController=controller;controller.enqueue(bytes(prefix));},cancel(){cancelled++;return new Promise(()=>{});}});
+ return {request:new Request('http://127.0.0.1/test',{method:'PUT',headers:{'Content-Type':type},body,duplex:'half',signal}),get cancelled(){return cancelled;},finish(text){streamController.enqueue(bytes(text));streamController.close();}};
+}
+for(const [name,call,type,ms] of [
+ ['bounded bytes',(r,q)=>r.boundedBytes(q,16),'application/json',60000],
+ ['JSON',(r,q)=>r.readJson(q),'application/json',60000],
+ ['text form',(r,q)=>r.readForm(q),'application/x-www-form-urlencoded',60000],
+ ['backup form',(r,q)=>r.readForm(q,{max:6*1024*1024,allowFiles:true}),'application/x-www-form-urlencoded',300000],
+ ['media part',(r,q)=>r.readLimited(q,16),'application/octet-stream',300000]
+]){
+ const clock=clockReaders(),input=heldRequest({type}),pending=call(clock.readers,input.request);
+ same(clock.timers.size,1,'An incomplete '+name+' has a single whole-read deadline.');
+ const deadline=[...clock.timers.values()][0];same(deadline.ms,ms,'Small writes and large files have their intended separate allowance.');
+ deadline.callback();await promptRejection(pending,408,'A stalled '+name+' returns a retryable timeout without waiting five real minutes.');
+ same(clock.timers.size,0,'The timed-out read clears its deadline.');check(input.cancelled===1&&!input.request.body.locked,'Timeout cancels input once and releases its reader.');
+}
+for(const alreadyAborted of [false,true]){
+ const clock=clockReaders(),controller=new AbortController();if(alreadyAborted)controller.abort(new Error('PRIVATE ABORT REASON'));
+ const input=heldRequest({signal:controller.signal}),pending=clock.readers.readLimited(input.request,16);
+ if(!alreadyAborted)controller.abort(new Error('PRIVATE ABORT REASON'));
+ await promptRejection(pending,400,'Before/during-read client abort prevents part acceptance.');
+ same(clock.timers.size,0,'Aborted reads do not retain deadlines.');check(input.cancelled===1&&!input.request.body.locked,'Aborted reads release input without awaiting its cancellation.');
+}
+{
+ const clock=clockReaders(),controller=new AbortController(),first=heldRequest({signal:controller.signal,prefix:'a'}),second=heldRequest({prefix:'b'});
+ const rejected=clock.readers.readLimited(first.request,2),accepted=clock.readers.readLimited(second.request,2);
+ same(clock.timers.size,2,'Independent in-flight bodies own independent deadlines.');controller.abort();
+ await promptRejection(rejected,400,'Cancelling one body refuses that body.');same(clock.timers.size,1,'Another simultaneous read remains active.');
+ second.finish('c');same(Buffer.from(await accepted),Buffer.from('bc'),'Another read can still complete with exact bytes.');same(clock.timers.size,0,'Successful completion clears the remaining deadline.');
+}
+{
+ const clock=clockReaders(),request=streamRequest(bytes('x'.repeat(512)),{chunk:1}).request;
+ same((await clock.readers.readLimited(request,512)).length,512,'Many tiny chunks remain bounded and complete.');
+ same(clock.created,1,'Tiny chunks do not accumulate per-chunk timers.');same(clock.timers.size,0,'Successful tiny-chunk read clears its timer.');check(!request.body.locked,'Successful reads release their reader.');
+}
 const identity=(id,email)=>({'oai-authenticated-user-id':'security-fixture-'+id,'oai-authenticated-user-email':email});
 const OWNER=identity('owner','ahsanhameed451@gmail.com'),VIEWER=identity('viewer','security-viewer@example.test'),OTHER=identity('other','security-other@example.test'),EDITOR=identity('editor','security-editor@example.test'),SUPPORT=identity('support','security-support@example.test'),SUSPENDED=identity('suspended','security-suspended@example.test');
 const temporary=await mkdtemp(path.join(tmpdir(),'ahsan-stream-request-security-'));
@@ -78,13 +157,13 @@ async function request(route,{method='GET',user=OWNER,body,contentType,origin:so
  const text=(await response.text()).replaceAll('<!-- -->','');
  return {status:response.status,headers:response.headers,text,json:()=>JSON.parse(text)};
 }
-async function declaredRecoveryRejection(){
+async function declaredBodyRejection(route='/api/admin/recovery',length=6*1024*1024+1,method='POST'){
  const origin=new URL(await runtime.ready);assert.equal(origin.hostname,'127.0.0.1');
  // Read the early response before sending a rejected multi-megabyte body.
  // Undici can otherwise report ECONNRESET while still writing that body to
  // Miniflare's closing loopback connection. This is one request, never a retry.
  return new Promise((resolve,reject)=>{
-  const client=http.request(new URL('/api/admin/recovery',origin),{method:'POST',headers:{...OWNER,Accept:'application/json',Origin:origin.origin,'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(6*1024*1024+1),Connection:'close'}},incoming=>{
+  const client=http.request(new URL(route,origin),{method,headers:{...OWNER,Accept:'application/json',Origin:origin.origin,'Content-Type':'application/x-www-form-urlencoded','Content-Length':String(length),Connection:'close'}},incoming=>{
    const chunks=[];let length=0;
    incoming.on('data',chunk=>{length+=chunk.length;if(length>65536)client.destroy(new Error('Oversized local refusal response.'));else chunks.push(chunk);});
    incoming.on('error',reject);
@@ -128,7 +207,7 @@ try{
  const malformed=await request('/api/account/profile',{method:'POST',user:VIEWER,body:'--invalid\r\n',contentType:'multipart/form-data; boundary=expected',native:true});same(malformed.status,400,'Native malformed forms render a client error.');check(malformed.text.includes('Keep a copy')&&!malformed.text.includes('Error:'),'Native error pages have safe recovery guidance.');
  const chunked=streamRequest(bytes('padding='+ 'x'.repeat(132000)),{type:'application/x-www-form-urlencoded'});
  same((await request('/api/account/profile',{method:'POST',user:VIEWER,body:chunked.request.body,contentType:'application/x-www-form-urlencoded'})).status,413,'Chunked HTTP forms without Content-Length remain bounded.');
- const early=await declaredRecoveryRejection();same(early.status,413,'Backup transport rejects an oversized declared length before reading its body.');check(/no-store/.test(early.headers.get('Cache-Control')||''),'An early backup refusal cannot be cached.');
+ const early=await declaredBodyRejection();same(early.status,413,'Backup transport rejects an oversized declared length before reading its body.');check(/no-store/.test(early.headers.get('Cache-Control')||''),'An early backup refusal cannot be cached.');
  const backupChunked=streamRequest(bytes('padding='+ 'x'.repeat(6*1024*1024)),{type:'application/x-www-form-urlencoded',chunk:16384});
  same((await request('/api/admin/recovery',{method:'POST',body:backupChunked.request.body,contentType:'application/x-www-form-urlencoded'})).status,413,'Unknown-length backup transport remains bounded while consuming actual bytes.');
  const backup=new FormData();backup.set('action','preview');backup.set('backup',new File([JSON.stringify({format:'ahsan-stream-backup',version:1,tables:{titles:[],episodes:[],assets:[]}})],'catalog.json',{type:'application/json'}));
@@ -211,6 +290,28 @@ try{
   check(!result.text.includes('ahsanhameed451@gmail.com')&&!result.text.includes('SELECT ')&&!result.text.includes('support_messages'),'Server-only authentication/query code is absent from the response.');
  }
  same(await snapshot(),mediaBefore,'Private-media reads and source-boundary probes preserve all records.');
+ console.log('Checking rejected part writes, intact multipart state and a successful retry on the built Worker.');
+ const partBytes=Buffer.from('xxxxftypabcdefgh'),started=await request('/api/admin/upload',{method:'POST',body:JSON.stringify({action:'start',name:'Read-boundary.mp4',kind:'video',size:partBytes.length,contentType:'video/mp4'}),contentType:'application/json'});
+ same(started.status,201,'A legitimate upload session still starts.');
+ const partId=started.json().id,partRoute='/api/admin/upload?id='+encodeURIComponent(partId)+'&part=1',pendingBefore=await snapshot();
+ const refused=await declaredBodyRejection(partRoute,partBytes.length+1,'PUT');same(refused.status,413,'Declared oversized parts reject before the client sends bytes.');check(/no-store/.test(refused.headers.get('Cache-Control')||''),'Part refusals remain private/no-store.');
+ const tooMany=streamRequest(new Uint8Array(32),{type:'application/octet-stream',chunk:7});
+ same((await request(partRoute,{method:'PUT',body:tooMany.request.body,contentType:'application/octet-stream'})).status,413,'Unknown-length oversized parts are rejected by the real upload endpoint.');
+ same((await request(partRoute,{method:'PUT',body:partBytes.subarray(0,5),contentType:'application/octet-stream'})).status,400,'A short part cannot be recorded as complete.');
+ same((await request(partRoute,{method:'PUT',body:Buffer.alloc(partBytes.length,0x61),contentType:'application/octet-stream'})).status,400,'An incorrect first-part signature cannot be recorded.');
+ for(const user of [VIEWER,SUPPORT,SUSPENDED,null,EDITOR]){
+  same((await request(partRoute,{method:'PUT',user,body:'bad'})).status,user===EDITOR?404:user?403:401,'Part writes retain role and original-uploader boundaries before consuming data.');
+ }
+ for(const sourceOrigin of ['https://outside.example.test',null])same((await request(partRoute,{method:'PUT',origin:sourceOrigin,body:'bad'})).status,403,'Part writes still reject cross/missing-origin requests first.');
+ same(await snapshot(),pendingBefore,'Rejected part writes preserve accepted parts, fingerprints, metadata, catalog and all private records.');
+ same((await request('/api/admin/upload',{method:'POST',body:JSON.stringify({action:'complete',id:partId}),contentType:'application/json'})).status,400,'Rejected parts cannot make an incomplete upload ready.');
+ const retried=await request(partRoute,{method:'PUT',body:partBytes,contentType:'application/octet-stream'});same(retried.status,200,'The original session can accept a valid retry after refusal.');
+ same(retried.json().sha256,createHash('sha256').update(partBytes).digest('hex'),'Server fingerprint still matches every accepted byte.');
+ same((await request('/api/admin/upload',{method:'POST',body:JSON.stringify({action:'complete',id:partId}),contentType:'application/json'})).status,200,'A valid retried part still completes normally.');
+ const completed=await db.prepare('SELECT * FROM assets WHERE id=?').bind(partId).first();same(completed.status,'ready','Retried completion retains ready publication state.');
+ same(Buffer.from(await (await storage.get(completed.object_key)).arrayBuffer()),partBytes,'The final stored object contains the exact original bytes.');
+ await storage.delete(completed.object_key);await db.batch([db.prepare('DELETE FROM assets WHERE id=?').bind(partId),db.prepare('DELETE FROM audit_events WHERE target_id=?').bind(partId)]);
+ same(await snapshot(),mediaBefore,'Removing only the fresh test fixture leaves all earlier records exact.');
  check(!(await db.prepare('PRAGMA foreign_key_check').all()).results.length,'Fixture references remain consistent.');
 }finally{try{if(runtime)await runtime.dispose();}finally{await rm(temporary,{recursive:true,force:true});}}
 console.log('PASS: '+checks+' local request-bound, role/origin, privacy-header and data-preservation checks. Hosted dispatch and browser QA remain separate.');

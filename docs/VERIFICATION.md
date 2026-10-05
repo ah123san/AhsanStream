@@ -1,5 +1,81 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Reliable bounded writes, release 35
+
+Continued published version 34, source `90b668a5cdf5e943d6c39d7b2599a311e67e00f7`. Accepted viewer
+appearance, catalog/media/accounts, original fingerprints, roles, native
+identity/private audience and free mode are preserved. No dependency, schema,
+migration or merchant-runtime configuration changes were made.
+
+The opening part reader accepted an invalid declared length, exposed a raw
+transport error to the storage-503 handler and waited for cancellation to finish
+before returning an oversized refusal. Controlled inputs reproduced all three.
+Parts now share the ordinary reader's strict consumed-byte bounds and safe
+errors. One whole-read deadline and request-abort cleanup apply to existing
+write bodies, with 60 seconds for text/JSON/provider bodies and five minutes for
+media/explicit backup-file forms. Cancellation is not awaited; every normal
+success/failure clears the deadline/listener and releases the reader. These
+allowances do not measure later database/storage processing or total memory.
+
+Controlled-clock checks exercise timeout, pre/during-read abort, independent
+concurrent reads, still-open oversized streams whose cancellation never settles,
+safe transport errors and timer/reader cleanup. Exact byte boundaries include
+8 MiB. The actual built local Worker exercises early declared and unknown-length
+overflow, short/signature refusals, first-party/original-uploader/role guards,
+unchanged accepted state and a valid same-session retry. Completion stores the
+exact original bytes and server hash. Earlier fixture records compare exact
+after only the newly created test records/files are removed.
+
+Production build, nonincremental TypeScript and the complete
+**27-suite / 10,553 recorded-check** run pass on one unchanged source/build.
+The run was 2026-10-05T10:11:19.173Z to 2026-10-05T10:14:25.191Z UTC.
+The increase from release 34's 10,462 is 91 request/security checks (415 to 506).
+Focused repeats and an initial still-open-stream fixture expectation correction
+are not added. Counters represent assertions, not files/features/readiness.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1085 |
+| billing-owner | 236 |
+| payment-provider | 301 |
+| billing-ledger | 296 |
+| request-security | 506 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2074 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `dc37a25eea96c7940a6c191a427af70e05584f92f54d69bc6fb9fee7ae703b70`.
+Source SHA-256: `71b68aa27cb04d345f5adcfcf1ca08a5c2e7399d3983f36fe567f0d4ebc38732`.
+`docs/verification/latest-local-checks.json` is the complete machine record.
+
+Current GitHub Reviewed braces advisory was spot-checked on 5 October and still
+lists no patch; dependency selections remain unchanged and no new complete-tree
+audit is claimed. All live tables, native auth/audience and runtime settings
+are compared separately after publication. Hosted disconnect behavior, real
+provider/sign-in/audience/device/accessibility and measured launch capacity/cost,
+plus actual-data isolated recovery remain under the four fixed open milestones.
+No browser/device acceptance, security certificate or completion percentage is
+inferred from this local run.
+
 ## 5 October (UTC/Pakistan) — Original-upload and backup integrity, release 34
 
 Continued published version 33, source `5c2444b9e648df48669c35d844260c5ff1974821`. The accepted

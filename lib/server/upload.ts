@@ -1,11 +1,10 @@
 import { HttpError } from './authorization';
+import { boundedBytes,FILE_BODY_READ_TIMEOUT_MS } from './request-body';
 export const CHUNK_SIZE=8*1024*1024;
 export const MAX_VIDEO_SIZE=1024*1024*1024;
-export async function readLimited(request:Request,max:number):Promise<Uint8Array>{
- const declared=Number(request.headers.get('content-length')||0);if(declared>max)throw new HttpError('File part is too large.',413);
- if(!request.body)throw new HttpError('Choose a file first.');const reader=request.body.getReader();let size=0;const chunks:Uint8Array[]=[];
- for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max){await reader.cancel();throw new HttpError('File part is too large.',413);}chunks.push(value);}
- const result=new Uint8Array(size);let offset=0;for(const c of chunks){result.set(c,offset);offset+=c.length;}return result;
+export async function readLimited(request:Request,max:number):Promise<Uint8Array<ArrayBuffer>>{
+ if(!request.body)throw new HttpError('Choose a file first.');
+ return new Uint8Array(await boundedBytes(request,max,{timeoutMs:FILE_BODY_READ_TIMEOUT_MS}));
 }
 export type AssetRow={id:string;owner_id:string;object_key:string;name:string;kind:'video'|'poster'|'subtitle';content_type:string;size:number;status:string;upload_id:string|null;parts:string;integrity?:string;created_at:number};
 export function validateUpload(name:string,kind:string,size:number,type:string){

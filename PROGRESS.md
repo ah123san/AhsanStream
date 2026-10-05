@@ -1,4 +1,12 @@
-# Latest continuation — original-upload and backup integrity, 5 October 2026, release 34
+# Latest continuation — reliable bounded writes, 5 October 2026, release 35
+
+- Continued published version 34 at `90b668a5cdf5e943d6c39d7b2599a311e67e00f7`. Accepted design, files/catalog/accounts, original fingerprints, roles, native identity/private audience and free mode are preserved. No dependency/schema/migration or paid configuration changes.
+- Reproduced malformed upload lengths being accepted, raw transport failure becoming a storage 503 and oversized refusal waiting indefinitely for underlying cancellation. Multipart parts now share strict consumed-byte bounds and safe errors, without awaiting cancellation cleanup.
+- One whole-body deadline and request-abort handling release readers/timers/listeners: 60 seconds for small write/provider bodies, five minutes for media and explicit backup-file forms. Timeout returns retryable 408; existing part/controller behavior and completed-byte fingerprints remain. Later storage/database work is outside this read allowance.
+- Production build, nonincremental TypeScript and all **27 suites / 10,553 recorded local checks** pass on one unchanged source/build. The increase is 91 request/security checks (415 to 506); repeated focused runs and the initial test-fixture expectation correction are not added. VERIFICATION.md and the machine report record exact counts, times, fingerprints and practical limits.
+- This advances the fixed security/delivery milestone, without claiming hosted signal/device/provider/capacity/recovery acceptance. The upstream braces build/lint advisory remains unpatched on the primary 5 October spot check; dependencies were not suppressed or blindly changed.
+
+# Previous continuation — original-upload and backup integrity, 5 October 2026, release 34
 
 - Continued published version 33 at `5c2444b9e648df48669c35d844260c5ff1974821`. Accepted appearance, catalog/media/accounts, native sign-in/private audience, roles, free viewing and dependency selections are preserved.
 - New completed uploads preserve original server-computed SHA-256 for every 8 MiB chunk and the final partial chunk, without saving upload IDs/etags. Completion freezes accepted parts before R2 assembly; guarded audit/ready writes and refreshed-client retries prevent replacement proof during concurrent/interrupted finalization. Old uploads without all original hashes stay unknown.

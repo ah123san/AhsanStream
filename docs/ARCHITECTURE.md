@@ -11,6 +11,7 @@ from app roles and business configuration.
 | `app/` | Server-rendered viewer/admin pages, protected APIs, asset delivery |
 | `components/` | Shared viewer/account/staff presentation and native forms |
 | `lib/server/access.ts`, `authorization.ts` | Trusted Site identity, stable account roles, suspension, request origin and permission checks |
+| `lib/server/request-body.ts`, `upload.ts` | Shared consumed-byte bounds, safe stream errors, request-abort cleanup and one whole-read deadline, with separate small-body/file allowances |
 | `lib/server/catalog-*`, `episode-*`, `publication.ts` | Bounded catalog/series reads, record-version guards and publication checks |
 | `lib/server/upload*`, `media-*` | Multipart state/hashes, media choices/usage, protected downloads and guarded removal |
 | `lib/server/media-integrity.ts`, `scripts/recovery_check/integrity.py` | Credential-free original upload fingerprints and bounded offline comparisons, with explicit legacy unknown states |

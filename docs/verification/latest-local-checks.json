@@ -2,14 +2,14 @@
   "format": "ahsan-stream-local-checks",
   "version": 1,
   "status": "passed",
-  "startedAt": "2026-10-05T09:32:30.948Z",
-  "completedAt": "2026-10-05T09:35:36.329Z",
-  "baseCommit": "5c2444b9e648df48669c35d844260c5ff1974821",
-  "buildSha256": "22c70da94b28f0f12a29ce4b0b94f141188700b5497426a23eed82024a3606ce",
-  "sourceSha256": "afbd7efeb99269dfbf88bb7e5c71799e3e790ff759b2d3e42c1d0458b3c16d70",
+  "startedAt": "2026-10-05T10:11:19.173Z",
+  "completedAt": "2026-10-05T10:14:25.191Z",
+  "baseCommit": "90b668a5cdf5e943d6c39d7b2599a311e67e00f7",
+  "buildSha256": "dc37a25eea96c7940a6c191a427af70e05584f92f54d69bc6fb9fee7ae703b70",
+  "sourceSha256": "71b68aa27cb04d345f5adcfcf1ca08a5c2e7399d3983f36fe567f0d4ebc38732",
   "typecheck": {
     "passed": true,
-    "durationMs": 6283
+    "durationMs": 6465
   },
   "suites": [
     {
@@ -17,9 +17,9 @@
       "script": "scripts/verify-streaming.py",
       "passed": true,
       "recordedChecks": 765,
-      "startedAt": "2026-10-05T09:32:37.330Z",
-      "completedAt": "2026-10-05T09:32:49.432Z",
-      "durationMs": 12101,
+      "startedAt": "2026-10-05T10:11:25.750Z",
+      "completedAt": "2026-10-05T10:11:38.404Z",
+      "durationMs": 12653,
       "exitCode": 0
     },
     {
@@ -27,9 +27,9 @@
       "script": "scripts/verify-design.mjs",
       "passed": true,
       "recordedChecks": 1085,
-      "startedAt": "2026-10-05T09:32:49.432Z",
-      "completedAt": "2026-10-05T09:32:54.928Z",
-      "durationMs": 5495,
+      "startedAt": "2026-10-05T10:11:38.404Z",
+      "completedAt": "2026-10-05T10:11:44.007Z",
+      "durationMs": 5603,
       "exitCode": 0
     },
     {
@@ -37,9 +37,9 @@
       "script": "scripts/verify-billing-admin.mjs",
       "passed": true,
       "recordedChecks": 236,
-      "startedAt": "2026-10-05T09:32:49.434Z",
-      "completedAt": "2026-10-05T09:32:53.103Z",
-      "durationMs": 3669,
+      "startedAt": "2026-10-05T10:11:38.406Z",
+      "completedAt": "2026-10-05T10:11:42.274Z",
+      "durationMs": 3868,
       "exitCode": 0
     },
     {
@@ -47,9 +47,9 @@
       "script": "scripts/verify-payment-provider.mjs",
       "passed": true,
       "recordedChecks": 301,
-      "startedAt": "2026-10-05T09:32:54.928Z",
-      "completedAt": "2026-10-05T09:33:02.093Z",
-      "durationMs": 7165,
+      "startedAt": "2026-10-05T10:11:44.007Z",
+      "completedAt": "2026-10-05T10:11:51.422Z",
+      "durationMs": 7415,
       "exitCode": 0
     },
     {
@@ -57,19 +57,19 @@
       "script": "scripts/verify-billing.mjs",
       "passed": true,
       "recordedChecks": 296,
-      "startedAt": "2026-10-05T09:32:54.930Z",
-      "completedAt": "2026-10-05T09:32:59.951Z",
-      "durationMs": 5020,
+      "startedAt": "2026-10-05T10:11:44.009Z",
+      "completedAt": "2026-10-05T10:11:49.234Z",
+      "durationMs": 5225,
       "exitCode": 0
     },
     {
       "id": "request-security",
       "script": "scripts/verify-request-security.mjs",
       "passed": true,
-      "recordedChecks": 415,
-      "startedAt": "2026-10-05T09:33:02.093Z",
-      "completedAt": "2026-10-05T09:33:06.050Z",
-      "durationMs": 3957,
+      "recordedChecks": 506,
+      "startedAt": "2026-10-05T10:11:51.422Z",
+      "completedAt": "2026-10-05T10:11:55.449Z",
+      "durationMs": 4027,
       "exitCode": 0
     },
     {
@@ -77,9 +77,9 @@
       "script": "scripts/verify-media-delivery.mjs",
       "passed": true,
       "recordedChecks": 719,
-      "startedAt": "2026-10-05T09:33:02.095Z",
-      "completedAt": "2026-10-05T09:33:05.838Z",
-      "durationMs": 3743,
+      "startedAt": "2026-10-05T10:11:51.423Z",
+      "completedAt": "2026-10-05T10:11:54.996Z",
+      "durationMs": 3573,
       "exitCode": 0
     },
     {
@@ -87,9 +87,9 @@
       "script": "scripts/verify-media-integrity.mjs",
       "passed": true,
       "recordedChecks": 210,
-      "startedAt": "2026-10-05T09:33:06.050Z",
-      "completedAt": "2026-10-05T09:33:16.080Z",
-      "durationMs": 10030,
+      "startedAt": "2026-10-05T10:11:55.449Z",
+      "completedAt": "2026-10-05T10:12:05.618Z",
+      "durationMs": 10169,
       "exitCode": 0
     },
     {
@@ -97,9 +97,9 @@
       "script": "scripts/verify-collections.mjs",
       "passed": true,
       "recordedChecks": 461,
-      "startedAt": "2026-10-05T09:33:06.052Z",
-      "completedAt": "2026-10-05T09:33:10.698Z",
-      "durationMs": 4645,
+      "startedAt": "2026-10-05T10:11:55.451Z",
+      "completedAt": "2026-10-05T10:11:59.949Z",
+      "durationMs": 4498,
       "exitCode": 0
     },
     {
@@ -107,9 +107,9 @@
       "script": "scripts/verify-series.mjs",
       "passed": true,
       "recordedChecks": 202,
-      "startedAt": "2026-10-05T09:33:16.080Z",
-      "completedAt": "2026-10-05T09:33:19.442Z",
-      "durationMs": 3362,
+      "startedAt": "2026-10-05T10:12:05.618Z",
+      "completedAt": "2026-10-05T10:12:09.081Z",
+      "durationMs": 3463,
       "exitCode": 0
     },
     {
@@ -117,9 +117,9 @@
       "script": "scripts/verify-restore.mjs",
       "passed": true,
       "recordedChecks": 151,
-      "startedAt": "2026-10-05T09:33:16.081Z",
-      "completedAt": "2026-10-05T09:33:21.690Z",
-      "durationMs": 5609,
+      "startedAt": "2026-10-05T10:12:05.620Z",
+      "completedAt": "2026-10-05T10:12:11.926Z",
+      "durationMs": 6306,
       "exitCode": 0
     },
     {
@@ -127,9 +127,9 @@
       "script": "scripts/verify-recovery-kit.mjs",
       "passed": true,
       "recordedChecks": 2074,
-      "startedAt": "2026-10-05T09:33:21.691Z",
-      "completedAt": "2026-10-05T09:33:29.137Z",
-      "durationMs": 7446,
+      "startedAt": "2026-10-05T10:12:11.926Z",
+      "completedAt": "2026-10-05T10:12:18.972Z",
+      "durationMs": 7046,
       "exitCode": 0
     },
     {
@@ -137,9 +137,9 @@
       "script": "scripts/verify-support-threads.mjs",
       "passed": true,
       "recordedChecks": 150,
-      "startedAt": "2026-10-05T09:33:21.692Z",
-      "completedAt": "2026-10-05T09:33:24.724Z",
-      "durationMs": 3032,
+      "startedAt": "2026-10-05T10:12:11.929Z",
+      "completedAt": "2026-10-05T10:12:15.042Z",
+      "durationMs": 3113,
       "exitCode": 0
     },
     {
@@ -147,9 +147,9 @@
       "script": "scripts/verify-support-writes.mjs",
       "passed": true,
       "recordedChecks": 139,
-      "startedAt": "2026-10-05T09:33:29.137Z",
-      "completedAt": "2026-10-05T09:33:34.932Z",
-      "durationMs": 5795,
+      "startedAt": "2026-10-05T10:12:18.972Z",
+      "completedAt": "2026-10-05T10:12:24.566Z",
+      "durationMs": 5594,
       "exitCode": 0
     },
     {
@@ -157,9 +157,9 @@
       "script": "scripts/verify-settings.mjs",
       "passed": true,
       "recordedChecks": 66,
-      "startedAt": "2026-10-05T09:33:29.139Z",
-      "completedAt": "2026-10-05T09:33:29.220Z",
-      "durationMs": 81,
+      "startedAt": "2026-10-05T10:12:18.973Z",
+      "completedAt": "2026-10-05T10:12:19.039Z",
+      "durationMs": 66,
       "exitCode": 0
     },
     {
@@ -167,9 +167,9 @@
       "script": "scripts/verify-saved-list.mjs",
       "passed": true,
       "recordedChecks": 255,
-      "startedAt": "2026-10-05T09:33:34.933Z",
-      "completedAt": "2026-10-05T09:34:00.872Z",
-      "durationMs": 25939,
+      "startedAt": "2026-10-05T10:12:24.567Z",
+      "completedAt": "2026-10-05T10:12:49.814Z",
+      "durationMs": 25247,
       "exitCode": 0
     },
     {
@@ -177,9 +177,9 @@
       "script": "scripts/verify-viewer-support.mjs",
       "passed": true,
       "recordedChecks": 206,
-      "startedAt": "2026-10-05T09:33:34.935Z",
-      "completedAt": "2026-10-05T09:33:38.756Z",
-      "durationMs": 3820,
+      "startedAt": "2026-10-05T10:12:24.569Z",
+      "completedAt": "2026-10-05T10:12:27.866Z",
+      "durationMs": 3297,
       "exitCode": 0
     },
     {
@@ -187,9 +187,9 @@
       "script": "scripts/verify-publication.mjs",
       "passed": true,
       "recordedChecks": 381,
-      "startedAt": "2026-10-05T09:34:00.872Z",
-      "completedAt": "2026-10-05T09:34:11.226Z",
-      "durationMs": 10354,
+      "startedAt": "2026-10-05T10:12:49.814Z",
+      "completedAt": "2026-10-05T10:12:59.157Z",
+      "durationMs": 9343,
       "exitCode": 0
     },
     {
@@ -197,9 +197,9 @@
       "script": "scripts/verify-editors.mjs",
       "passed": true,
       "recordedChecks": 255,
-      "startedAt": "2026-10-05T09:34:00.874Z",
-      "completedAt": "2026-10-05T09:34:07.164Z",
-      "durationMs": 6290,
+      "startedAt": "2026-10-05T10:12:49.815Z",
+      "completedAt": "2026-10-05T10:12:55.146Z",
+      "durationMs": 5331,
       "exitCode": 0
     },
     {
@@ -207,9 +207,9 @@
       "script": "scripts/verify-staff-lists.mjs",
       "passed": true,
       "recordedChecks": 158,
-      "startedAt": "2026-10-05T09:34:11.227Z",
-      "completedAt": "2026-10-05T09:34:14.832Z",
-      "durationMs": 3605,
+      "startedAt": "2026-10-05T10:12:59.157Z",
+      "completedAt": "2026-10-05T10:13:02.593Z",
+      "durationMs": 3436,
       "exitCode": 0
     },
     {
@@ -217,9 +217,9 @@
       "script": "scripts/verify-media-picker.mjs",
       "passed": true,
       "recordedChecks": 278,
-      "startedAt": "2026-10-05T09:34:11.228Z",
-      "completedAt": "2026-10-05T09:34:15.276Z",
-      "durationMs": 4048,
+      "startedAt": "2026-10-05T10:12:59.158Z",
+      "completedAt": "2026-10-05T10:13:02.923Z",
+      "durationMs": 3765,
       "exitCode": 0
     },
     {
@@ -227,9 +227,9 @@
       "script": "scripts/verify-media-picker-client.mjs",
       "passed": true,
       "recordedChecks": 56,
-      "startedAt": "2026-10-05T09:34:15.276Z",
-      "completedAt": "2026-10-05T09:34:15.355Z",
-      "durationMs": 79,
+      "startedAt": "2026-10-05T10:13:02.924Z",
+      "completedAt": "2026-10-05T10:13:02.998Z",
+      "durationMs": 74,
       "exitCode": 0
     },
     {
@@ -237,9 +237,9 @@
       "script": "scripts/verify-player.mjs",
       "passed": true,
       "recordedChecks": 281,
-      "startedAt": "2026-10-05T09:34:15.277Z",
-      "completedAt": "2026-10-05T09:34:15.412Z",
-      "durationMs": 135,
+      "startedAt": "2026-10-05T10:13:02.925Z",
+      "completedAt": "2026-10-05T10:13:03.050Z",
+      "durationMs": 125,
       "exitCode": 0
     },
     {
@@ -247,9 +247,9 @@
       "script": "scripts/verify-uploads.mjs",
       "passed": true,
       "recordedChecks": 44,
-      "startedAt": "2026-10-05T09:34:15.412Z",
-      "completedAt": "2026-10-05T09:34:15.505Z",
-      "durationMs": 93,
+      "startedAt": "2026-10-05T10:13:03.050Z",
+      "completedAt": "2026-10-05T10:13:03.137Z",
+      "durationMs": 87,
       "exitCode": 0
     },
     {
@@ -257,9 +257,9 @@
       "script": "scripts/verify-account-export.mjs",
       "passed": true,
       "recordedChecks": 50,
-      "startedAt": "2026-10-05T09:34:15.415Z",
-      "completedAt": "2026-10-05T09:34:40.912Z",
-      "durationMs": 25497,
+      "startedAt": "2026-10-05T10:13:03.052Z",
+      "completedAt": "2026-10-05T10:13:28.167Z",
+      "durationMs": 25115,
       "exitCode": 0
     },
     {
@@ -267,9 +267,9 @@
       "script": "scripts/verify-backup-export.mjs",
       "passed": true,
       "recordedChecks": 74,
-      "startedAt": "2026-10-05T09:34:40.912Z",
-      "completedAt": "2026-10-05T09:35:36.231Z",
-      "durationMs": 55319,
+      "startedAt": "2026-10-05T10:13:28.167Z",
+      "completedAt": "2026-10-05T10:14:25.099Z",
+      "durationMs": 56931,
       "exitCode": 0
     },
     {
@@ -277,14 +277,14 @@
       "script": "scripts/verify-media-concurrency.mjs",
       "passed": true,
       "recordedChecks": 1154,
-      "startedAt": "2026-10-05T09:34:40.913Z",
-      "completedAt": "2026-10-05T09:34:44.550Z",
-      "durationMs": 3637,
+      "startedAt": "2026-10-05T10:13:28.169Z",
+      "completedAt": "2026-10-05T10:13:31.611Z",
+      "durationMs": 3442,
       "exitCode": 0
     }
   ],
   "suiteCount": 27,
-  "totalRecordedChecks": 10462,
+  "totalRecordedChecks": 10553,
   "scope": "Local fixtures against the existing immutable build in dist; all suites run once. Build before running this command.",
   "limitations": [
     "No real payment-gateway acceptance or external webhook dispatch.",

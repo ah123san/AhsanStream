@@ -1,5 +1,48 @@
 # Security review — 5 October 2026 (UTC)
 
+## Release 35 bounded and interruptible write bodies
+
+Continued published version 34, source
+`90b668a5cdf5e943d6c39d7b2599a311e67e00f7`. The opening upload-part reader
+accepted malformed declared lengths, passed raw read failures to the storage
+503 handler and awaited underlying stream cancellation before an oversized
+refusal. A controlled cancellation that never resolved reproduced a pending
+response. These are application-reader findings, not a hosted attack or a claim
+about dispatch isolation.
+
+Media parts now use the same consumed-byte/declared-length validation and safe
+read errors as ordinary bodies, with their existing exact part-size check.
+Cancellation is issued without awaiting a possibly stalled cancellation hook;
+the reader is released on success/failure. A single deadline bounds the entire
+body read: 60 seconds for text/JSON/provider bodies, five minutes for uploaded
+parts and explicit backup-file forms. Supplied request abort signals stop the
+read with a safe client error; deadline expiry returns retryable 408. Every
+deadline/listener is removed on completion. These bounds do not cover later D1,
+R2 completion or signature/provider processing, and hosted disconnect signaling
+still requires practical verification.
+
+Invalid, oversized, short and signature-rejected parts cannot update saved
+parts/fingerprints or complete a session. The original uploader can retry valid
+bytes in that same session. Role/origin checks still run first, and existing
+upload/controller retries, completion snapshots, catalog/media records, private
+exports, free viewing, native sign-in/audience and all schema/dependencies remain.
+The exact-size reader supplies the hash buffer directly without an extra 8 MiB
+application copy; this is not a total Worker-memory/capacity measurement.
+
+Controlled-clock checks cover timeout, stalled cancellation, abort, independent
+concurrent reads and timer/reader cleanup without waiting five real minutes.
+The actual built local Worker checks early/chunked refusal, unchanged multipart
+and private records, role/origin denial and successful exact-byte retry and
+completion. See VERIFICATION.md for the complete measured run. No browser/device,
+real gateway, real-data hosted recovery or independent security certification is
+claimed.
+
+The primary GitHub Reviewed braces advisory was checked again on 5 October:
+[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm) still
+lists <=3.0.3 affected and no patched version. The installed paths and prior
+build/lint exposure assessment below remain; no dependency was changed or
+suppressed and this spot check is not a new full-tree audit.
+
 ## Release 34 original-upload and recovery integrity
 
 The fixed recovery milestone gains original byte comparison for newly completed
@@ -60,7 +103,7 @@ recorded SHA-256 and matching catalog scope/counts. Reports use a newly created
 0600 file, preserve existing files and omit identities/private text/object keys
 and local paths. Counts retain all failures with at most 100 detailed issues.
 
-Uploaded media has no original complete-file hash in the current export. A
+At release 32, uploaded media had no recorded original fingerprint in the export. A
 same-size corrupted media copy can pass size checks while producing a different
 local hash; this is exercised and reported explicitly. The kit does not prove
 codec playback, content rights, original-byte authenticity, D1/R2/native identity
@@ -68,6 +111,8 @@ recovery or payment-provider acceptance. Catalog/records-only results remain
 partial, and a local full pass does not close launch milestones. Existing native
 identity/audience, free mode, schema and dependency choices are preserved. No
 fresh dependency audit or independent security certification is claimed here.
+Release 34 above adds original chunk comparison for new uploads and marks
+unfingerprinted files Partial; the earlier paragraph records the old limitation.
 
 ## Release 30 payment operations and full local verification
 

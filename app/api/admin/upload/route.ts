@@ -56,7 +56,7 @@ export async function PUT(request:Request){try{
  const expected=part===total?asset.size-CHUNK_SIZE*(part-1):CHUNK_SIZE,body=await readLimited(request,expected);if(body.length!==expected)throw new HttpError('This part was incomplete. Retry.');
  if(part===1)checkSignature(asset.kind,asset.content_type,body);
  const result=await bucket().resumeMultipartUpload(asset.object_key,asset.upload_id!).uploadPart(part,body);
- const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body.slice().buffer))).map(n=>n.toString(16).padStart(2,'0')).join('');
+ const sha256=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',body.buffer))).map(n=>n.toString(16).padStart(2,'0')).join('');
  const saved=await database().prepare("UPDATE assets SET parts=json_set(parts,?,json(?)) WHERE id=? AND owner_id=? AND status='uploading' AND upload_id=? AND integrity='{}'").bind(`$."${part}"`,JSON.stringify({...result,sha256}),id,user.userId,asset.upload_id).run();
  if(saved.meta.changes!==1)throw new HttpError('This upload changed or is being removed. Refresh the media library.',409);
  return Response.json({part:result.partNumber,sha256});

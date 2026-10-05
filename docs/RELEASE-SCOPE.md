@@ -35,6 +35,14 @@ downloads. Exact older version-1 exports remain supported, with legacy media
 explicitly unverified/Partial. This does not substitute for isolated hosted
 recovery, native identity/provider mapping or real playback.
 
+Release 35 corrects reproduced upload-body failures within the existing security
+milestone. Shared validation refuses malformed/oversized parts, interruption has
+safe retry guidance and stalled cancellation cannot hold the response. Finite
+body-read deadlines and request-abort cleanup also apply to existing form/JSON
+flows. Successful valid retries preserve original fingerprints and permissions.
+It adds no milestone or optional product; actual hosted/device/provider/recovery
+acceptance remains open.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional

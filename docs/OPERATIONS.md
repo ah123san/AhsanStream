@@ -41,6 +41,16 @@ Publish only after checking a title's metadata, poster, video, captions and epis
 
 Upload compatible files. Pause and resume on the upload page. Completion freezes the accepted part/hash snapshot before assembling the R2 file; later part writes are refused. An interrupted completion reuses that frozen snapshot on retry, including after refresh. Saved fingerprints are server-computed, not browser-supplied; older uploads with missing hashes remain unknown. Transient part/completion failures retry at most three times; offline uploads resume on reconnect while manually paused uploads remain paused. Progress counts confirmed bytes; any remaining-time estimate is approximate. A part has a five-minute timeout. New-upload creation and cancellation are not automatically repeated. If creation confirmation is lost, refresh and check incomplete uploads before creating another. If an upload is interrupted, choose it under incomplete uploads, reselect the original file and resume. The client verifies saved parts before reusing them. Only its original uploader can continue/cancel an incomplete upload. Staff can use completed catalog media. Files attached to titles/episodes cannot be deleted as unused.
 
+Server body reads also have finite allowances: one minute for ordinary text/JSON
+and signed provider bodies, five minutes for media parts and explicit backup-file
+forms. A stalled read returns retryable 408; a broken/aborted stream has safe
+connection guidance. Malformed declared lengths and consumed-size overflow are
+refused before recording a part. Underlying cancellation cannot hold the refusal
+open. Reselect/resume the original upload after a failure; a valid part can still
+complete the same session. These deadlines cover receiving bytes, not the later
+database/storage work or the entire operation. A completed write can still have
+a lost confirmation: check its saved state before creating a replacement.
+
 Support is read inside the website, without email notifications. Check the inbox regularly, reply and choose the appropriate status. Member records require a successful platform sign-in; app staff roles do not grant access through the private hosting audience.
 
 Current support forms retain a retry ID. If Send is unconfirmed, copy the text and check the conversation; the same form can confirm an already saved message without appending it twice. Changed text with a completed ID requires a fresh form. Staff forms compare the conversation they displayed: copy edits, refresh and review if a newer message/status causes a conflict. Full conversations retain their earlier replies and offer a new-request link; staff can still change the status. A sent/saved banner confirms the normal redirect flow.
@@ -161,7 +171,7 @@ This script accepts no production URL, user backup or existing storage path. Its
 ## Schema and release handling
 
 After a successful current-source build, run `npm run verify:release` for the
-complete local check. It runs TypeScript and all 23 fixed suites once, with a
+complete local check. It runs TypeScript and all 27 fixed suites once, with a
 five-minute bound per command and at most two independent fixture processes.
 Streaming uses an exclusive slot and a fresh temporary D1/R2 store; no manual
 development-state migration is required for this suite. All nine immutable
