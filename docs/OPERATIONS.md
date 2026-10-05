@@ -39,7 +39,7 @@ Sign in through the platform and open **Manage website**. Editors manage catalog
 
 Publish only after checking a title's metadata, poster, video, captions and episode ordering. Store source/permission details in the private notes. Age ratings are descriptive; there is no parental-control enforcement. Keep viewing free until an explicit paid-access release.
 
-Upload compatible files. Pause and resume on the upload page. Transient part/completion failures retry at most three times; offline uploads resume on reconnect while manually paused uploads remain paused. Progress counts confirmed bytes; any remaining-time estimate is approximate. A part has a five-minute timeout. New-upload creation and cancellation are not automatically repeated. If creation confirmation is lost, refresh and check incomplete uploads before creating another. If an upload is interrupted, choose it under incomplete uploads, reselect the original file and resume. The client verifies saved parts before reusing them. Only its original uploader can continue/cancel an incomplete upload. Staff can use completed catalog media. Files attached to titles/episodes cannot be deleted as unused.
+Upload compatible files. Pause and resume on the upload page. Completion freezes the accepted part/hash snapshot before assembling the R2 file; later part writes are refused. An interrupted completion reuses that frozen snapshot on retry, including after refresh. Saved fingerprints are server-computed, not browser-supplied; older uploads with missing hashes remain unknown. Transient part/completion failures retry at most three times; offline uploads resume on reconnect while manually paused uploads remain paused. Progress counts confirmed bytes; any remaining-time estimate is approximate. A part has a five-minute timeout. New-upload creation and cancellation are not automatically repeated. If creation confirmation is lost, refresh and check incomplete uploads before creating another. If an upload is interrupted, choose it under incomplete uploads, reselect the original file and resume. The client verifies saved parts before reusing them. Only its original uploader can continue/cancel an incomplete upload. Staff can use completed catalog media. Files attached to titles/episodes cannot be deleted as unused.
 
 Support is read inside the website, without email notifications. Check the inbox regularly, reply and choose the appropriate status. Member records require a successful platform sign-in; app staff roles do not grant access through the private hosting audience.
 
@@ -107,7 +107,7 @@ For settings issues, inspect the confirmed response and save feedback. A timeout
 
 JSON exports contain records and ready-media metadata, not video/poster/subtitle bytes or incomplete-upload credentials. An export request in the audit log records the request, not proof that the operator saved the download. There is no automated schedule or full-account import. Catalog recovery is available; it is not a production disaster-recovery guarantee.
 
-Catalog/full export counts and estimated JSON sizes are checked in the same transaction as conditional record reads. An oversized dataset returns metadata without table payloads, rather than loading records before rejecting them. Admission reserves space for escaping/formatting and may refuse a download before its exact maximum. Stored copies apply their 5 MiB budget before creating a slot/object. The existing complete format and filters remain; provider-level backup is necessary for larger databases. Download errors explain the next step and link back to the relevant owner page.
+Catalog/full export counts and estimated JSON sizes are checked in the same transaction as conditional record reads. An oversized dataset returns metadata without table payloads, rather than loading records before rejecting them. Admission reserves space for escaping/formatting and may refuse a download before its exact maximum. Stored copies apply their 5 MiB budget before creating a slot/object. Version-2 database and media manifests include original upload fingerprints. The exact earlier version-1 export remains supported for catalog recovery/offline records, with explicit unknown integrity. Media-list byte/row budgets also preflight in D1 without returning partial records; conservative escaping/formatting reserves may reject earlier. Provider-level backup is necessary for larger databases. Download errors explain the next step and link back to the relevant owner page.
 
 Settings → Download my data includes the viewer's profile/preferences, saved title IDs, history, their own support conversations including staff replies, and live payment records. Ordinary profile deletion retains financial/security records and does not cancel a provider payment. Its combined record limit is 10,000 rows/5 MiB. A refused export preserves the data and asks the person to contact Support. It is not a database/media backup and does not include other users, account security records or private storage details.
 
@@ -120,20 +120,23 @@ downloaded backups**. The Owner can download a small, source-only offline kit
 with the current immutable SQL migrations and full instructions. Supply the full
 database export and separately downloaded media/saved copies. It checks complete
 datasets/columns, transaction-safe temporary SQLite recovery, exact rows,
-declared relations, basic catalog/access/payment consistency, file sizes and
-saved-copy SHA-256. Files are hashed in 1 MiB reads, without uploading or copying
+declared relations, basic catalog/access/payment consistency, file sizes, recorded upload chunk
+fingerprints and saved-copy SHA-256. Files are hashed in 1 MiB reads, without uploading or copying
 large videos. No existing or live database destination is accepted.
 
 The report separates passed, partial and failed; catalog-only or deliberate
-records-only results remain partial. Output is a new private file and never
+records-only results remain partial. Media without recorded original fingerprints
+also makes the result Partial, even when sizes match. Output is a new private file and never
 overwrites an existing file. Row numbers refer to the exported arrays; reports
 omit identities, private text, object keys and local paths. Read
 [RECOVERY-CHECK.md](RECOVERY-CHECK.md) for commands, safe renamed-file maps,
 exit codes and cleanup. Preserve source and downloads separately as before.
 
-An uploaded file's original complete SHA-256 is not in the export, so matching
-size/new local hash does not prove original bytes. Saved copies have a recorded
-hash. The kit does not import live accounts, copy into R2, check provider/native
+New uploads preserve SHA-256 for every accepted upload chunk. Version-2 exports
+include these original fingerprints without multipart IDs/etags; the checker
+compares all downloaded bytes and catches same-size corruption. Legacy version-1
+exports and empty integrity records stay unverified/Partial: a later local hash
+cannot prove their original bytes. Saved copies retain their whole-file SHA-256. The kit does not import live accounts, copy into R2, check provider/native
 auth or demonstrate real-device playback. It prepares an operator's recovery
 exercise; the actual isolated hosted dataset acceptance remains open.
 
@@ -161,7 +164,7 @@ After a successful current-source build, run `npm run verify:release` for the
 complete local check. It runs TypeScript and all 23 fixed suites once, with a
 five-minute bound per command and at most two independent fixture processes.
 Streaming uses an exclusive slot and a fresh temporary D1/R2 store; no manual
-development-state migration is required for this suite. All eight immutable
+development-state migration is required for this suite. All nine immutable
 migrations initialize only new fixture stores.
 
 Read `docs/verification/latest-local-checks.json` and `docs/VERIFICATION.md`.

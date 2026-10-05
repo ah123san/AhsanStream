@@ -13,6 +13,7 @@ from app roles and business configuration.
 | `lib/server/access.ts`, `authorization.ts` | Trusted Site identity, stable account roles, suspension, request origin and permission checks |
 | `lib/server/catalog-*`, `episode-*`, `publication.ts` | Bounded catalog/series reads, record-version guards and publication checks |
 | `lib/server/upload*`, `media-*` | Multipart state/hashes, media choices/usage, protected downloads and guarded removal |
+| `lib/server/media-integrity.ts`, `scripts/recovery_check/integrity.py` | Credential-free original upload fingerprints and bounded offline comparisons, with explicit legacy unknown states |
 | `lib/server/media-delivery.ts`, `media-http.ts`, `ranges.ts` | Unbuffered, version-conditional R2 streams, bounded HTTP validators and single-byte intervals after authorization |
 | `lib/server/account*`, `viewer.ts`, `saved-list.ts`, `support-*` | Own-account preferences, list/history, complete support browsing and atomic writes |
 | `lib/server/backup-export.ts`, recovery helpers, `handover.ts` | Bounded complete exports, draft catalog recovery and private launch review |
@@ -85,3 +86,24 @@ production import endpoint. The Site serves only a bounded generated kit after
 Owner authorization, with private/no-store responses; the kit has no exported
 user data or runtime secrets. Full acceptance still needs actual hosted D1/R2,
 identity mapping and media/provider journeys. No schema change is needed.
+
+Migration 0008 appends one constant-default `assets.integrity` column without
+rewriting migrations 0000–0007. Multipart completion freezes the accepted parts
+and hash record before R2 completion. Late part writes are refused; retries
+reuse the same snapshot, and a conditional audit/ready transaction preserves
+its exact state. Completed rows clear upload IDs/etags and retain only original
+server-computed chunk SHA-256 values. Missing legacy hashes stay `{}`. There is
+no additional whole-video buffer, read or background checksum job.
+
+Version-2 exports include integrity in the existing fourteen/four datasets.
+The offline tool explicitly supports version-1's exact older asset field set,
+restoring its known-empty integrity default; it refuses other missing columns.
+Each recorded chunk is compared during bounded one-MiB reads. Same-size changes
+fail, while files without original fingerprints make the full result Partial.
+Export metadata must itself be trusted/protected. This proof does not certify
+codec playback, current hosting recovery or the four launch milestones.
+
+The complete media manifest preflights count and conservative escaped-byte
+budgets in the same D1 batch as conditional reads. Large hash payloads return
+no record rows on refusal. The release runner now fingerprints `db/` as well as
+its previously covered executable/migration paths.

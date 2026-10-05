@@ -24,7 +24,7 @@ function language(value:unknown){const result=string(value,'subtitle language',2
 export function parseRecoveryBackup(content:string):RecoveryData{
  if(new TextEncoder().encode(content).length>BACKUP_LIMIT)throw new HttpError('Choose a backup smaller than 5 MB.',413);
  let parsed:unknown;try{parsed=JSON.parse(content);}catch{throw new HttpError('Choose a valid Ahsan Stream JSON backup.');}
- const backup=object(parsed,'backup');if(backup.format!=='ahsan-stream-backup'||backup.version!==1)throw new HttpError('This is not a supported Ahsan Stream backup.');
+ const backup=object(parsed,'backup');if(backup.format!=='ahsan-stream-backup'||![1,2].includes(backup.version as number))throw new HttpError('This is not a supported Ahsan Stream backup.');
  const tables=object(backup.tables,'backup tables');if(!Array.isArray(tables.titles)||!Array.isArray(tables.episodes)||!Array.isArray(tables.assets))throw new HttpError('The backup is missing its catalog or media manifest.');
  if(tables.titles.length>100||tables.episodes.length>500||tables.assets.length>10000)throw new HttpError('Recover up to 100 titles and 500 episodes at a time. Use an isolated migration for larger catalogs.',413);
  const titleIds=new Set<string>(),episodeIds=new Set<string>(),slots=new Set<string>(),assetIds=new Set<string>();

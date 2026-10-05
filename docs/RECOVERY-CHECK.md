@@ -22,8 +22,10 @@ financial or licensed-media data.
    download names. Browser suffixes such as `(1)` need explicit mapping below.
 3. Download and extract **Recovery check kit** from the Owner's recovery-check
    page. Keep its scripts, migration files and metadata together. Use the kit
-   from the same source/schema as the export. An older export with missing
-   tables or columns is refused, rather than silently upgraded or truncated.
+   with the current migrations. Version-2 exports preserve upload fingerprints.
+   The exact earlier version-1 field set is supported with an explicit empty
+   integrity default; it cannot prove original media bytes. Other missing
+   tables/columns are refused rather than silently dropped.
 4. Make a second copy of the source/export/files in an independent secure
    location. Running a check does not create that independent backup.
 
@@ -49,14 +51,14 @@ from the system temporary directory before handing the machine over.
 
 | Exit/result | Meaning | Next step |
 | --- | --- | --- |
-| `0` / `passed` | Current full-record rehearsal and required local file checks passed | Keep the dated report; continue actual hosting/identity/playback acceptance |
-| `2` / `partial` | Catalog-only or deliberately database-only check | Supply a full export and every required file; run with a new report filename |
+| `0` / `passed` | Full-record rehearsal and every required recorded file fingerprint matched | Keep the dated report; continue actual hosting/identity/playback acceptance |
+| `2` / `partial` | Catalog/records-only checks, or media without recorded fingerprints | Supply full records/files; compare older media with trusted originals |
 | `1` / `failed` | Bad format/schema, broken records or missing/changed files | Read the report's issue code/table/one-based row; fix the backup package and rerun |
 | `130` / `failed` | Handled interruption | Keep a stable copy and run again using a new report filename |
 
 The JSON report records export/migration hashes, complete table counts and
 restored-row fingerprints, SQLite integrity/declared-relation results, file
-counts/local SHA-256 values and failures. It does not include emails, account
+counts/local SHA-256 values, matched upload-fingerprint and unverified-media counts, and failures. It does not include emails, account
 IDs, movie names, support messages, rights notes, payment references, local
 paths or storage keys. Hashes and backup dates still deserve private handling.
 At most 100 detailed issues are listed; `issueCount` retains the full count.
@@ -98,13 +100,28 @@ basic account/payment consistency are checked. Upload credentials and temporary
 recovery previews stay excluded. A saved catalog copy must match its recorded
 size, SHA-256, catalog scope and title/episode counts.
 
-**Uploaded-media exports do not contain an original complete-file hash.** For a
-movie/poster/subtitle, this tool checks the downloaded size and computes a local
-hash. Same-sized corruption cannot be ruled out by that alone. Keep trusted
-source-file hashes separately when available and verify actual playback. The
+**New completed uploads preserve server-computed SHA-256 fingerprints for each
+8 MiB upload chunk, including the exact final partial chunk.** Version-2 exports
+include a separate integrity record without multipart IDs or etags. The kit
+compares every downloaded byte with these fingerprints using bounded reads.
+Wrong bytes, including same-sized changes and swapped chunks, fail with
+`media_checksum`. Fingerprints do not require another full-file read at upload
+completion and are not a claimed single whole-file SHA-256.
+
+Older uploads, earlier resumable uploads missing any original chunk hash, and
+version-1 exports have no complete fingerprint coverage. Their known-empty
+integrity record remains `{}`. The kit counts these as `unverifiedMedia`, adds
+`media_fingerprints_missing` and returns `partial` / exit `2`, even when every
+size/local hash check passes. A fingerprint generated from a later download
+cannot retroactively prove the originally accepted bytes. Keep trusted originals
+or hashes separately and verify playback. Malformed/incomplete integrity records
+are refused; they are never silently treated as a verified file.
+
+Protect the source export as well as its downloads: somebody who can alter both
+bytes and fingerprints can defeat this comparison. Fingerprints are not a signed
+certificate, codec check, malware scanner, DRM or proof of content rights. The
 kit does not fetch external links, copy files into R2, exercise D1-specific API
-behavior or import accounts into the live Site. Local file hashes are not DRM,
-malware scanning or proof of content rights.
+behavior or import accounts into the live Site.
 
 Preserved Site-scoped identities, Owner mapping and financial records are
 rehearsed unchanged. They must be mapped deliberately for another identity or

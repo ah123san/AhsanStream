@@ -43,7 +43,8 @@ try{
  const assets=[];
  for(const [name,kind,type,file] of [['A film & story 😀.mp4','video','video/mp4','public/media/sintel-trailer.mp4'],['Poster - اردو.jpg','poster','image/jpeg','public/images/sintel.jpg'],['Captions.vtt','subtitle','text/vtt',null]]){
   const id=randomUUID(),bytes=file?await readFile(path.join(projectRoot,file)):Buffer.from('WEBVTT\n\n00:00.000 --> 00:02.000\nKit fixture caption\n');assets.push({id,kind,bytes});await bucket.put('kit-fixture/'+id,bytes,{httpMetadata:{contentType:type}});
-  await db.prepare("INSERT INTO assets (id,owner_id,object_key,name,kind,content_type,size,status,upload_id,parts,created_at) VALUES (?,?,?,?,?,?,?,'ready','PRIVATE-UPLOAD-CREDENTIAL','PRIVATE-PART-CREDENTIAL',1)").bind(id,uid(OWNER),'kit-fixture/'+id,name,kind,type,bytes.length).run();
+  const integrity=JSON.stringify({version:1,algorithm:'sha256-chunks',chunkSize:8*1024*1024,size:bytes.length,chunks:Array.from({length:Math.ceil(bytes.length/(8*1024*1024))},(_,part)=>sha(bytes.subarray(part*8*1024*1024,(part+1)*8*1024*1024)))});
+  await db.prepare("INSERT INTO assets (id,owner_id,object_key,name,kind,content_type,size,status,upload_id,parts,integrity,created_at) VALUES (?,?,?,?,?,?,?,'ready','PRIVATE-UPLOAD-CREDENTIAL','PRIVATE-PART-CREDENTIAL',?,1)").bind(id,uid(OWNER),'kit-fixture/'+id,name,kind,type,bytes.length,integrity).run();
  }
  const movie=randomUUID(),series=randomUUID(),episode=randomUUID(),ticket=randomUUID();
  for(const [id,type] of [[movie,'movie'],[series,'series']])await db.prepare("INSERT INTO titles (id,title,type,year,duration,description,genres,language,status,poster_asset,video_asset,subtitle_asset,rights_notes,created_at,updated_at) VALUES (?,?,?,2026,'52 sec',?,'[\"Adventure\"]','English','draft',?,?,?, ?,1,1)").bind(id,'PRIVATE-TITLE-'+type,type,'PRIVATE-DESCRIPTION <markup> اردو',assets[1].id,type==='movie'?assets[0].id:null,assets[2].id,'PRIVATE-RIGHTS-NOTE').run();

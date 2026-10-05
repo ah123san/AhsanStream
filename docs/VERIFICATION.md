@@ -1,5 +1,98 @@
 # Verification record — 2–5 October 2026
 
+## 5 October (UTC/Pakistan) — Original-upload and backup integrity, release 34
+
+Continued published version 33, source `5c2444b9e648df48669c35d844260c5ff1974821`. The accepted
+viewer design, catalog/media/accounts, app roles, native identity/private audience,
+free viewing and dependencies are preserved. Migration 0008 appends only a
+constant-default `assets.integrity` column; all sixteen prior SQL/snapshot files
+and the original eight journal entries remain byte-identical. No backfill of
+invented original hashes, paid activation or new audience access is introduced.
+
+The opening source already computed server SHA-256 per upload part, but discarded
+it on completion and excluded it from exports. The prior offline kit allowed a
+same-sized altered media copy to pass its size/new-local-hash check. Completed
+uploads now retain exact original ordered chunk hashes, size and algorithm in a
+separate credential-free record. A conditional completion snapshot prevents late
+part saves changing the proof; a guarded ready/audit transaction and shared
+snapshot preserve concurrent/lost-response retries. The refreshed client retries
+frozen completion without replacement bytes and still checks available hashes.
+
+Version-2 database/media manifests preserve this metadata. The exact earlier
+version-1 asset field set remains explicitly supported using the migration's
+unknown-integrity default; no other missing field is silently discarded. The
+updated source-only kit compares all original chunks during bounded one-MiB
+reads. Same-size corruption, boundary/final-byte changes and reordered hashes
+fail. Older/no-hash files are counted, warned and Partial even when sizes match.
+Owner file details, complete backup list and recovery-result instructions show
+the difference between recorded fingerprints, unknown files and actual checks.
+The file-list row/byte budget is decided in D1 before returning hash payloads.
+
+The final **27-suite / 10,462 recorded checks** pass on
+one unchanged production build/source. The run was 2026-10-05T09:32:30.948Z to
+2026-10-05T09:35:36.329Z UTC. Compared with release 33's 10,021, the increase is
+441: 210 new original-upload checks, 224 additional offline recovery checks and
+seven upload-controller checks. Focused repeats and initial obsolete format/field
+expectation failures are not added. Unsupported version-3 and exact version-2
+field refusal checks remain. Counts are assertions, not files/features/readiness.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1085 |
+| billing-owner | 236 |
+| payment-provider | 301 |
+| billing-ledger | 296 |
+| request-security | 415 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2074 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `22c70da94b28f0f12a29ce4b0b94f141188700b5497426a23eed82024a3606ce`.
+Source SHA-256: `afbd7efeb99269dfbf88bb7e5c71799e3e790ff759b2d3e42c1d0458b3c16d70`. The runner now includes `db/` among
+its executable/schema fingerprints. `docs/verification/latest-local-checks.json`
+is the machine record.
+
+The new fixture suite performs actual multipart video/poster/Unicode-caption
+uploads against a fresh local Worker/D1/R2, ignores forged browser hashes,
+checks concurrent and interrupted completions, cleared temporary credentials,
+legacy/invalid hashes, frozen-part refusals, full exports and role privacy.
+A 3,000-record large-hash inventory is rejected before any record payload returns;
+records/audits remain unchanged. The portable kit exercises exact version-1
+records, version-2 full/copy exports, malformed metadata, damaged bytes, bounded
+reads, safe paths, privacy, cleanup and transaction rollback. This is not a real
+hosted backup exercise or a trace of corruption in the owner's deployed files.
+
+Condensed React review: permission checks precede data reads, the Owner list keeps
+25-row windows/stable keys, native labeled links/forms/table headings and current
+responsive styles remain, and no new hydration SDK/dependency is added. Four
+TSX changes are presentation/asset-version changes; the viewer design is kept.
+Native live data/auth/audience/configuration are compared separately from fixture
+checks after publication. Source hashes are not signed certificates, codec tests,
+proof of rights or a substitute for protected backups. Actual merchant/events,
+hosted account/audience journeys, real-device/accessibility and measured launch
+load/cost, and isolated actual-data recovery remain the four open milestones.
+No fresh dependency audit or new completion percentage is claimed.
+
+
 ## 4 October (UTC) / 5 October (Pakistan) — Reliable uploaded playback and recovery guidance, release 33
 
 Continued published version 32 at `06faa0215010032af443ebbe9d1bbd49fc3e5dcb`.

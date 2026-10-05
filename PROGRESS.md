@@ -1,3 +1,13 @@
+# Latest continuation — original-upload and backup integrity, 5 October 2026, release 34
+
+- Continued published version 33 at `5c2444b9e648df48669c35d844260c5ff1974821`. Accepted appearance, catalog/media/accounts, native sign-in/private audience, roles, free viewing and dependency selections are preserved.
+- New completed uploads preserve original server-computed SHA-256 for every 8 MiB chunk and the final partial chunk, without saving upload IDs/etags. Completion freezes accepted parts before R2 assembly; guarded audit/ready writes and refreshed-client retries prevent replacement proof during concurrent/interrupted finalization. Old uploads without all original hashes stay unknown.
+- Generated migration 0008 adds only one constant-default integrity column. Nineteen prior SQL/snapshot/manifest/package/lock files and all eight original journal entries compare unchanged. No backfill, catalog/media replacement or account mutation is introduced.
+- Version-2 database/file manifests carry the proof, while additive catalog recovery and the offline kit also support exact version-1 exports. Downloaded-file checks now reject same-size damage and wrong chunk order with bounded one-MiB reads. Unfingerprinted media is counted and explicitly Partial. Owner details/list/instructions make these results clear.
+- Complete media-list count/conservative-byte admission happens in D1 before returning hash payloads; large inventories fail without partial records. Existing download permissions, filename mapping, filters/pages and private exports remain.
+- Production build, TypeScript and all **27 suites / 10,462 recorded local checks** pass on one unchanged source/build. The increase from 10,021 is 441; repeated focused runs and initial obsolete-format expectation failures are not added. The machine record and VERIFICATION.md include exact times/counts/fingerprints and limits.
+- This advances the fixed recovery milestone. Actual hosted account/audience and merchant events, real devices/accessibility, measured delivery/load/cost and isolated actual-data recovery still need acceptance. Viewing stays free; no live charge, new audience access, security certificate or invented percentage is claimed.
+
 # Latest continuation — reliable uploaded playback, 4 October 2026 (UTC) / 5 October (Pakistan), release 33
 
 - Continued published version 32, source `06faa0215010032af443ebbe9d1bbd49fc3e5dcb`. Accepted design, catalog/media/accounts, roles, native sign-in/private audience, free viewing, schema/migrations and dependencies are preserved.

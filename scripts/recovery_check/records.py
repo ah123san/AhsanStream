@@ -75,7 +75,7 @@ def read_json(filename, maximum=MAX_BACKUP_BYTES):
 def validate_envelope(snapshot):
     if not isinstance(snapshot, dict) or set(snapshot) != ENVELOPE:
         raise CheckFailure("backup_envelope", "Choose a current Ahsan Stream database export; unexpected or missing metadata is not accepted.")
-    if snapshot["format"] != "ahsan-stream-backup" or type(snapshot["version"]) is not int or snapshot["version"] != 1:
+    if snapshot["format"] != "ahsan-stream-backup" or type(snapshot["version"]) is not int or snapshot["version"] not in (1, 2):
         raise CheckFailure("backup_version", "This backup format/version is unsupported.")
     if snapshot["scope"] not in ("full", "catalog"):
         raise CheckFailure("backup_scope", "The backup must declare full or catalog scope.")
@@ -141,7 +141,10 @@ def columns(connection, table):
 def validate_records(connection, snapshot, tables):
     selected = {}
     for table in tables:
-        schema = [column for column in columns(connection, table) if table != "assets" or column["name"] not in ("upload_id", "parts")]
+        # Version 1 predates integrity storage. Its exact earlier field set is
+        # restored with the migration's explicit empty-integrity default.
+        excluded = ("upload_id", "parts", "integrity") if snapshot["version"] == 1 else ("upload_id", "parts")
+        schema = [column for column in columns(connection, table) if table != "assets" or column["name"] not in excluded]
         names = [column["name"] for column in schema]
         selected[table] = names
         for index, record in enumerate(snapshot["tables"][table], 1):
@@ -158,6 +161,12 @@ def validate_records(connection, snapshot, tables):
                     raise CheckFailure("record_value", "A record contains an invalid type, required null or unsupported number.", table=table, row=index)
             if table in ("assets", "catalog_backups") and record["status"] != "ready":
                 raise CheckFailure("record_temporary", "Only completed media and catalog-copy records belong in this export.", table=table, row=index)
+            if table == "assets":
+                from .integrity import media_integrity
+                try:
+                    media_integrity(record)
+                except CheckFailure as failure:
+                    raise CheckFailure(failure.code, failure.message, table=table, row=index) from failure
     return selected
 
 

@@ -1,4 +1,4 @@
-# Defined paid web release — 4 October 2026
+# Defined paid web release — scope set 4 October 2026
 
 The owner has added annual paid memberships and a payment gateway to the web
 release. Existing viewing must stay free until the owner deliberately activates
@@ -26,7 +26,14 @@ remain open. Existing seven buyer/launch requirements remain compatible.
 | Annual membership and payments | Application/adapter implemented and locally verified; merchant, price and live configuration unconfirmed | Real sandbox checkout/events/refunds, reachable verified delivery, price/renewal approval and protected live configuration review |
 | Live sign-in and viewer audience | Supported Sites sign-in in source; hosted journeys unverified | Actual new-member, owner/staff/revocation/suspension and own-data checks; intended audience/domain and payment-event reachability |
 | Devices, delivery and security | Local checks recorded; practical launch evidence outstanding | Real device and accessibility journeys, measured launch traffic/cost target, dependency and permission review |
-| Recovery and final acceptance | Local fixture recovery and an Owner offline recovery-check kit are available; actual hosted dataset exercise outstanding | Isolated real-data recovery, matching files/accounts/billing, dated journey results, operating and rollback instructions |
+| Recovery and final acceptance | Local fixture recovery, original-upload fingerprints and an Owner offline recovery-check kit are available; actual hosted dataset exercise outstanding | Isolated real-data recovery, matching files/accounts/billing, dated journey results, operating and rollback instructions |
+
+Release 34 strengthens recovery evidence without adding a milestone: newly
+completed uploads preserve original server-computed chunk fingerprints,
+version-2 exports retain them and the offline kit detects same-size damaged
+downloads. Exact older version-1 exports remain supported, with legacy media
+explicitly unverified/Partial. This does not substitute for isolated hosted
+recovery, native identity/provider mapping or real playback.
 
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.

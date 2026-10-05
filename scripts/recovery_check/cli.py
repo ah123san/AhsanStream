@@ -43,7 +43,7 @@ def verify_kit(root):
     if not isinstance(journal, dict) or not isinstance(journal.get("entries"), list):
         raise CheckFailure("kit_manifest", "The recovery kit migration list is invalid.")
     expected = {"README.md", "drizzle/meta/_journal.json", "scripts/verify-recovery.py"}
-    expected.update("scripts/recovery_check/" + name + ".py" for name in ("__init__", "cli", "files", "records", "report"))
+    expected.update("scripts/recovery_check/" + name + ".py" for name in ("__init__", "cli", "files", "integrity", "records", "report"))
     for entry in journal["entries"]:
         if not isinstance(entry, dict) or not isinstance(entry.get("tag"), str):
             raise CheckFailure("kit_manifest", "The recovery kit migration list is invalid.")
@@ -81,7 +81,7 @@ def main(argv=None):
         verify_kit(root)
         snapshot, checksum, size = read_json(args.backup)
         tables = validate_envelope(snapshot)
-        report.data["backup"] = {"scope": snapshot["scope"], "exportedAt": snapshot["exportedAt"], "bytes": size, "sha256": checksum}
+        report.data["backup"] = {"scope": snapshot["scope"], "version": snapshot["version"], "exportedAt": snapshot["exportedAt"], "bytes": size, "sha256": checksum}
         with tempfile.TemporaryDirectory(prefix="ahsan-stream-recovery-check-") as temporary:
             os.chmod(temporary, 0o700)
             database_path = Path(temporary) / "isolated.sqlite"
@@ -100,10 +100,12 @@ def main(argv=None):
                 inspect_files(snapshot, args.files_dir, args.file_map, report)
         if report.data["files"]["status"] == "failed":
             status = "failed"
-        elif args.records_only or snapshot["scope"] != "full":
+        elif args.records_only or snapshot["scope"] != "full" or report.data["files"].get("unverifiedMedia", 0):
             status = "partial"
             if snapshot["scope"] != "full":
                 report.issue("catalog_scope_only", "A catalog export excludes accounts, support, financial records and saved catalog copies. Use a full export for a full-record rehearsal.", severity="warning")
+            if report.data["files"].get("unverifiedMedia", 0):
+                report.issue("media_fingerprints_missing", "Older media has no recorded upload fingerprints. Size/local hash checks passed, but original media bytes remain unverified.", severity="warning")
         else:
             status = "passed"
         exit_code = {"passed": 0, "partial": 2, "failed": 1}[status]

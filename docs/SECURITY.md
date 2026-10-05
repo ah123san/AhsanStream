@@ -1,4 +1,38 @@
-# Security review — 4 October 2026 (UTC)
+# Security review — 5 October 2026 (UTC)
+
+## Release 34 original-upload and recovery integrity
+
+The fixed recovery milestone gains original byte comparison for newly completed
+uploads. Server-received parts already have SHA-256; completion now preserves
+only ordered chunk hashes, exact size and algorithm/chunk-version metadata in a
+separate constant-default column. Browser-provided hash/integrity fields do not
+supply this evidence. The one bounded migration adds a column; historical SQL,
+snapshots/journal entries, dependencies and native identity/audience remain.
+
+Before R2 completion, a conditional write freezes the exact accepted part state.
+Late part updates cannot replace it; repeated/interrupted completion shares the
+same snapshot. The audit and ready transition also guard exact parts/integrity.
+The same original uploader retains completion/cancellation authority. Resume
+checks available original hashes and retries an already frozen completion without
+replacement body writes. Completed rows clear upload IDs/etags. Incomplete
+snapshot state is never included in database/media backups.
+
+The offline checker requires complete, bounded, correctly ordered fingerprints
+and compares every chunk using at most one-MiB reads. Same-sized corruption,
+changed first/boundary/final bytes and reordered hashes fail. Known-empty legacy
+records and exact older version-1 exports remain unverified, counted and Partial;
+malformed/new-version missing columns are refused. Private reports retain counts
+and row-indexed issues without identities, keys or file names. Full-byte original
+hashes are not invented from concatenated chunk hashes.
+
+Version-2 exports preserve the evidence, with original credential exclusions and
+server Owner guards. Media-list row/byte admission is checked before returning
+hash payloads to the Worker. Trusted source/export protection remains necessary:
+somebody who changes both bytes and hashes can defeat the comparison. This is
+not a signed certificate, codec check, malware scanning, DRM, real hosted restore
+or dependency audit. Free viewing and all four practical acceptance milestones
+remain as before.
+
 
 ## Release 32 offline recovery boundaries
 

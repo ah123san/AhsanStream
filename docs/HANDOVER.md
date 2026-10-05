@@ -35,8 +35,10 @@ Owner-protected portable kit can rehearse all fourteen exported datasets in
 temporary SQLite and verify separate files without changing the Site. Keep its
 dated private report, source/export hashes and counts with the handover. Missing,
 changed or incompatible records fail; catalog/records-only exercises stay partial.
-Uploaded media has no original whole-file checksum in the export, so also retain
-trusted source hashes and check actual playback. Saved catalog copies do verify
+Version-2 media records preserve original server-computed upload chunk fingerprints;
+the offline checker compares every downloaded byte. Older empty-integrity files
+and exact version-1 exports remain explicitly unverified/Partial. Keep trusted
+originals/hashes for those files and check actual playback. Saved catalog copies do verify
 their recorded SHA-256. See [RECOVERY-CHECK.md](RECOVERY-CHECK.md).
 
 This kit does not move hosted ownership, map identities, copy objects into R2 or

@@ -90,9 +90,13 @@ export function episodeSource(episode: EpisodeRow): MediaSource {
 // A source verified outside the write transaction must still have the same
 // metadata when saved. A series publication also checks its full episode set.
 // Object presence is a point-in-time check; external links are never fetched.
-type PublicationGuard = { review?:SourceReview; episodes?:EpisodeRow[]; parent?:{id:string;type:string;status:string}; episode?:{id:string;titleId:string}; keepOne?:string; titleState?:TitleRow; episodeState?:EpisodeRow };
-export function publicationAudit(user: ChatGPTUser, action: string, target: string, details: Record<string,unknown>, {review,episodes,parent,episode,keepOne,titleState,episodeState}:PublicationGuard = {}) {
+type PublicationGuard = { review?:SourceReview; episodes?:EpisodeRow[]; parent?:{id:string;type:string;status:string}; episode?:{id:string;titleId:string}; keepOne?:string; titleState?:TitleRow; episodeState?:EpisodeRow; uploadState?:AssetRow };
+export function publicationAudit(user: ChatGPTUser, action: string, target: string, details: Record<string,unknown>, {review,episodes,parent,episode,keepOne,titleState,episodeState,uploadState}:PublicationGuard = {}) {
  const db = database(), eventId = crypto.randomUUID(), clauses: string[] = [], values: (string|number|null)[] = [];
+ if(uploadState){
+  clauses.push("EXISTS (SELECT 1 FROM assets WHERE id=? AND owner_id=? AND status='uploading' AND upload_id=? AND parts=? AND integrity=?)");
+  values.push(uploadState.id,uploadState.owner_id,uploadState.upload_id,uploadState.parts,uploadState.integrity||'{}');
+ }
  if(titleState){const snapshot=editorSnapshot(titleState,'titles');clauses.push(snapshot.clause);values.push(...snapshot.values);}
  if(episodeState){const snapshot=editorSnapshot(episodeState,'episodes');clauses.push(snapshot.clause);values.push(...snapshot.values);}
  if (parent) {

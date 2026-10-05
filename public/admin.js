@@ -40,14 +40,14 @@
    aborted(controller.signal);const total=Math.ceil(state.file.size/state.chunkSize),known=Object.entries(state.completed).filter(([,hash])=>!!hash);
    if(!state.verified){for(let n=0;n<known.length;n++){const [part,expected]=known[n],from=(Number(part)-1)*state.chunkSize;status.textContent=`Checking saved part ${n+1} of ${known.length}…`;const actual=await digest(state.file.slice(from,Math.min(from+state.chunkSize,state.file.size)));aborted(controller.signal);if(actual!==expected){const mismatch=new Error('This file differs from the original upload. Select the original file and try again.');mismatch.code='file_mismatch';throw mismatch;}}state.verified=true;}
    progress();
-   while(state.part<=total){
+   while(!state.completing&&state.part<=total){
     aborted(controller.signal);const from=(state.part-1)*state.chunkSize,part=state.file.slice(from,Math.min(from+state.chunkSize,state.file.size));
     if(state.completed[state.part]){state.part++;continue;}
     status.textContent=`Uploading part ${state.part} of ${total}…`;const began=Date.now();
     const data=await request(`/api/admin/upload?id=${encodeURIComponent(state.id)}&part=${state.part}`,{method:'PUT',body:part,headers:{'Content-Type':'application/octet-stream'}},controller.signal,true,`part ${state.part}`);
     aborted(controller.signal);state.completed[state.part]=data.sha256||'confirmed';state.uploadBytes+=part.size;state.uploadTime+=Date.now()-began;state.part++;progress();
    }
-   status.textContent='Finishing upload…';await api('complete',{id:state.id},controller.signal,true);bar.value=100;status.textContent='Upload complete. You can choose this file on a movie or episode.';state=null;input.value='';if(previous)previous.value='';
+   status.textContent=state.completing?'Retrying completion of the already uploaded file…':'Finishing upload…';await api('complete',{id:state.id},controller.signal,true);bar.value=100;status.textContent='Upload complete. You can choose this file on a movie or episode.';state=null;input.value='';if(previous)previous.value='';
    const link=document.createElement('a');link.className='text-button';link.href='/admin/media';link.textContent='Refresh media library';status.append(document.createElement('br'),link);
   }catch(e){
    if(e.code==='offline'||pauseCause==='offline'){pauseCause='offline';status.textContent='Offline. Confirmed parts are kept; upload resumes when your connection returns.';}
@@ -60,7 +60,7 @@
  form.addEventListener('submit',async event=>{
   event.preventDefault();if(busy||state)return;const file=input.files[0];if(!file)return;busy=true;pauseCause='';controller=new AbortController();error.hidden=true;box.hidden=false;bar.value=0;details.textContent='';status.textContent='Starting upload…';controls();
   try{
-   if(previous?.value){const data=await request('/api/admin/upload?id='+encodeURIComponent(previous.value),{headers:{Accept:'application/json'},cache:'no-store'},controller.signal,true,'saved upload');if(data.status!=='uploading')throw new Error('This upload is already complete. Refresh the media library.');if(data.size!==file.size||data.name!==file.name||data.kind!==kind.value)throw new Error('Select the same file and file type used for the original upload.');state={id:data.id,chunkSize:data.chunkSize,file,part:1,completed:Object.fromEntries(data.uploadedParts.filter(part=>part.sha256).map(part=>[part.part,part.sha256])),verified:false,uploadBytes:0,uploadTime:0};}
+   if(previous?.value){const data=await request('/api/admin/upload?id='+encodeURIComponent(previous.value),{headers:{Accept:'application/json'},cache:'no-store'},controller.signal,true,'saved upload');if(data.status!=='uploading')throw new Error('This upload is already complete. Refresh the media library.');if(data.size!==file.size||data.name!==file.name||data.kind!==kind.value)throw new Error('Select the same file and file type used for the original upload.');state={id:data.id,chunkSize:data.chunkSize,file,part:1,completed:Object.fromEntries(data.uploadedParts.filter(part=>part.sha256).map(part=>[part.part,part.sha256])),completing:data.completionStarted===true,verified:false,uploadBytes:0,uploadTime:0};}
    else{const data=await api('start',{name:file.name,size:file.size,kind:kind.value,contentType:file.type},controller.signal);state={id:data.id,chunkSize:data.chunkSize,file,part:1,completed:{},verified:true,uploadBytes:0,uploadTime:0};}
   }catch(e){error.textContent=e.code==='offline'?'Reconnect before starting. Your previous uploads remain available.':(!previous?.value&&e.retryable?'Upload creation could not be confirmed. Refresh the media library to check incomplete uploads before starting again.':e.message||'Could not start. Refresh to check incomplete uploads before retrying.');error.hidden=false;status.textContent='Upload did not start.';}
   finally{busy=false;controls();}

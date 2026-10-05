@@ -7,7 +7,7 @@ export async function readLimited(request:Request,max:number):Promise<Uint8Array
  for(;;){const {done,value}=await reader.read();if(done)break;size+=value.length;if(size>max){await reader.cancel();throw new HttpError('File part is too large.',413);}chunks.push(value);}
  const result=new Uint8Array(size);let offset=0;for(const c of chunks){result.set(c,offset);offset+=c.length;}return result;
 }
-export type AssetRow={id:string;owner_id:string;object_key:string;name:string;kind:'video'|'poster'|'subtitle';content_type:string;size:number;status:string;upload_id:string|null;parts:string;created_at:number};
+export type AssetRow={id:string;owner_id:string;object_key:string;name:string;kind:'video'|'poster'|'subtitle';content_type:string;size:number;status:string;upload_id:string|null;parts:string;integrity?:string;created_at:number};
 export function validateUpload(name:string,kind:string,size:number,type:string){
  if(!Number.isSafeInteger(size)||size<=0)throw new HttpError('Choose a non-empty file.');
  if(kind==='video'){if(size>MAX_VIDEO_SIZE)throw new HttpError('This version accepts videos up to 1 GB. Use a hosted MP4 link for larger files.',413);if(!name.toLowerCase().endsWith('.mp4'))throw new HttpError('Upload an MP4 video.');return 'video/mp4';}

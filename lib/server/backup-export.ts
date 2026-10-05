@@ -6,7 +6,7 @@ export const BACKUP_EXPORT_ROWS=10000;
 const columns={
  titles:'id,title,type,year,duration,description,genres,language,status,poster_asset,poster_url,video_asset,video_url,subtitle_asset,subtitle_language,creator,age_rating,rights_notes,created_at,updated_at',
  episodes:'id,title_id,season,number,title,duration,description,video_asset,video_url,subtitle_asset,subtitle_language',
- assets:'id,owner_id,object_key,name,kind,content_type,size,status,created_at',
+ assets:'id,owner_id,object_key,name,kind,content_type,size,status,integrity,created_at',
  settings:'key,value',
  members:'user_id,email,name,role,status,joined_at,last_seen_at',
  profiles:'user_id,display_name,avatar_color,avatar_style,preferences,created_at,updated_at',
@@ -47,9 +47,9 @@ export async function exportBackup(full=false,maxBytes=BACKUP_EXPORT_LIMIT){
   if(!size||rows.length!==size.row_count)throw new Error('Backup export snapshot was incomplete.');
   data[set.table]=rows;
  });
- const notes=['This JSON includes database records and a media manifest, not video or image bytes.','Download each ready media file separately. A copy on different hosting needs new storage bindings and authentication mapping.'];
+ const notes=['This JSON includes database records and a media manifest, not video or image bytes.','Download each ready media file separately. A copy on different hosting needs new storage bindings and authentication mapping.','Version 2 preserves server-verified SHA-256 chunk fingerprints for completed uploads that have them. Empty integrity records mark older/unverified media; they do not prove original bytes.'];
  if(full)notes.push('Ready saved catalog-copy records are included. Download their JSON files separately from Saved backups. Interrupted copies and temporary recovery previews are excluded.','Billing orders and event deduplication records are included. Protect this financial data and map account IDs when recovering on other hosting. Provider credentials are not included.');
- const exportedAt=new Date().toISOString(),payload={format:'ahsan-stream-backup',version:1,exportedAt,scope:full?'full':'catalog',mediaIncluded:false,incompleteUploadsIncluded:false,savedCatalogCopiesIncluded:full,incompleteCatalogCopiesIncluded:false,temporaryRecoveryPreviewsIncluded:false,notes,tables:data};
+ const exportedAt=new Date().toISOString(),payload={format:'ahsan-stream-backup',version:2,exportedAt,scope:full?'full':'catalog',mediaIncluded:false,incompleteUploadsIncluded:false,savedCatalogCopiesIncluded:full,incompleteCatalogCopiesIncluded:false,temporaryRecoveryPreviewsIncluded:false,notes,tables:data};
  const content=JSON.stringify(payload,null,2),bytes=new TextEncoder().encode(content);if(bytes.length>maxBytes)throw large();
  return {content,bytes,payload};
 }

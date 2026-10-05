@@ -6,6 +6,7 @@ import stat
 
 from .records import read_json, validate_envelope
 from .report import CheckFailure, digest
+from .integrity import CHUNK_SIZE, media_integrity
 
 
 def ascii_units(value, allowed):
@@ -87,21 +88,30 @@ def load_map(filename, objects):
     return mapping
 
 
-def file_fingerprint(source, size):
+def file_fingerprint(source, size, integrity=None):
     before = os.fstat(source.fileno())
     if before.st_size != size:
         raise CheckFailure("file_size", "A downloaded file's byte size differs from its exported record.")
     total, checksum = 0, hashlib.sha256()
+    part_bytes, part_index, part_checksum = 0, 0, hashlib.sha256()
     while True:
-        chunk = source.read(min(1024 * 1024, size - total + 1))
+        chunk = source.read(min(1024 * 1024, size - total + 1, CHUNK_SIZE - part_bytes))
         if not chunk:
             break
         total += len(chunk)
         if total > size:
             raise CheckFailure("file_changed", "A downloaded file grew during its read.")
         checksum.update(chunk)
+        if integrity:
+            part_checksum.update(chunk)
+            part_bytes += len(chunk)
+            if part_bytes == CHUNK_SIZE or total == size:
+                if part_index >= len(integrity["chunks"]) or part_checksum.hexdigest() != integrity["chunks"][part_index]:
+                    raise CheckFailure("media_checksum", "A downloaded media file differs from its server-recorded upload fingerprint.")
+                part_index += 1
+                part_bytes, part_checksum = 0, hashlib.sha256()
     after = os.fstat(source.fileno())
-    if total != size or (before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
+    if total != size or (integrity and part_index != len(integrity["chunks"])) or (before.st_ino, before.st_size, before.st_mtime_ns, before.st_ctime_ns) != (after.st_ino, after.st_size, after.st_mtime_ns, after.st_ctime_ns):
         raise CheckFailure("file_changed", "A downloaded file changed during its read. Keep a stable copy and retry.")
     return checksum.hexdigest()
 
@@ -121,7 +131,7 @@ def inspect_copy(source, record):
 def inspect_files(snapshot, directory, map_filename, report):
     objects = expected_objects(snapshot)
     mapping = load_map(map_filename, objects) if map_filename else {}
-    report.data["files"].update({"expected": len(objects), "status": "running"})
+    report.data["files"].update({"expected": len(objects), "status": "running", "matchedMediaFingerprints": 0, "unverifiedMedia": 0})
     if not objects:
         report.data["files"]["status"] = "passed"
         return
@@ -141,7 +151,8 @@ def inspect_files(snapshot, directory, map_filename, report):
                     raise CheckFailure("file_mapping_collision", "Two object records select the same file. Use an explicit file map with separate downloads.")
                 seen.add(filename)
                 with folder.open(filename) as source:
-                    checksum = file_fingerprint(source, record["size"])
+                    integrity = media_integrity(record) if kind == "asset" else None
+                    checksum = file_fingerprint(source, record["size"], integrity)
                     if kind == "catalog-copy":
                         if checksum != record["sha256"]:
                             raise CheckFailure("copy_checksum", "A saved catalog copy differs from its recorded SHA-256.")
@@ -150,7 +161,9 @@ def inspect_files(snapshot, directory, map_filename, report):
                         source.seek(0)
                         if file_fingerprint(source, record["size"]) != checksum:
                             raise CheckFailure("file_changed", "A catalog copy changed while its content was checked.")
-                report.data["files"]["objects"].append({"kind": kind, "row": index, "recordSha256": digest(record), "bytes": record["size"], "localSha256": checksum, "matchedRecordedSha256": kind == "catalog-copy"})
+                if kind == "asset":
+                    report.data["files"]["matchedMediaFingerprints" if integrity else "unverifiedMedia"] += 1
+                report.data["files"]["objects"].append({"kind": kind, "row": index, "recordSha256": digest(record), "bytes": record["size"], "localSha256": checksum, "matchedRecordedSha256": kind == "catalog-copy", "matchedUploadFingerprints": bool(integrity)})
                 report.data["files"]["checked"] += 1
             except CheckFailure as failure:
                 error_count += 1

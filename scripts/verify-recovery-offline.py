@@ -107,11 +107,13 @@ same(complete["status"], "passed", "Actual full export plus files passes")
 same(complete["database"]["totalRecords"], sum(len(rows) for rows in original["tables"].values()), "All exported rows are accounted for")
 same(len(complete["database"]["tables"]), 14, "All fourteen datasets are rehearsed")
 same(complete["files"]["checked"], 4, "Three media files and one catalog copy checked")
-same(len(complete["migrations"]), 8, "Immutable current migration history exercised")
+same(len(complete["migrations"]), 9, "Immutable current migration history and appended integrity column exercised")
 same(complete["database"]["exactRows"], "passed", "Exact values survived restore")
 same(complete["database"]["foreignKeys"], "passed", "Declared relations verified")
 same(complete["database"]["temporaryStateExcluded"], True, "No upload credentials or previews recreated")
 same(sum(item["matchedRecordedSha256"] for item in complete["files"]["objects"]), 1, "Only the saved copy has an original recorded file hash")
+same(complete["files"]["matchedMediaFingerprints"], 3, "Every fixture media file matches its recorded upload fingerprints")
+same(complete["files"]["unverifiedMedia"], 0, "A full passing result has no unverified media")
 
 partial = run(options=["--records-only"], expected=2)
 same(partial["status"], "partial", "Full records-only check remains partial")
@@ -137,7 +139,7 @@ changed = copy.deepcopy(original)
 changed["tables"]["assets; DROP TABLE titles"] = []
 failure(changed, "backup_tables")
 
-for change, code in (({"version": True}, "backup_version"), ({"version": 2}, "backup_version"), ({"scope": "accounts"}, "backup_scope"), ({"exportedAt": "2026-99-99T99:99:99.999Z"}, "backup_date"), ({"mediaIncluded": True}, "backup_exclusions"), ({"savedCatalogCopiesIncluded": False}, "backup_exclusions")):
+for change, code in (({"version": True}, "backup_version"), ({"version": 3}, "backup_version"), ({"scope": "accounts"}, "backup_scope"), ({"exportedAt": "2026-99-99T99:99:99.999Z"}, "backup_date"), ({"mediaIncluded": True}, "backup_exclusions"), ({"savedCatalogCopiesIncluded": False}, "backup_exclusions")):
     changed = copy.deepcopy(original)
     changed.update(change)
     failure(changed, code)
@@ -199,13 +201,33 @@ failure(code="file_unavailable", options=["--files-dir", str(altered)])
 video_path.write_bytes(bytes_before[:-1])
 failure(code="file_size", options=["--files-dir", str(altered)])
 video_path.write_bytes(bytes([bytes_before[0] ^ 1]) + bytes_before[1:])
-same_size = run(options=["--files-dir", str(altered)])
-same(same_size["status"], "passed", "Same-size media change cannot be detected without an original hash")
+same_size = failure(code="media_checksum", options=["--files-dir", str(altered)])
+same(same_size["status"], "failed", "Same-size media corruption fails against recorded upload fingerprints")
 video_row = next(index for index, record in enumerate(original["tables"]["assets"], 1) if record["id"] == video["id"])
 video_hash = lambda result: next(item["localSha256"] for item in result["files"]["objects"] if item["kind"] == "asset" and item["row"] == video_row)
-check(video_hash(same_size) != video_hash(complete), "Local hashes record the changed media bytes")
-check(any("no original file hashes" in limit for limit in same_size["limitations"]), "Hash limitation remains explicit")
+legacy = copy.deepcopy(original)
+legacy["version"] = 1
+for record in legacy["tables"]["assets"]:
+    record.pop("integrity")
+legacy_same_size = run(legacy, options=["--files-dir", str(altered)], expected=2)
+same(legacy_same_size["status"], "partial", "An old export with no fingerprints never reports full integrity success")
+same(legacy_same_size["files"]["unverifiedMedia"], 3, "Every unverified legacy file is counted")
+check(any(issue["code"] == "media_fingerprints_missing" for issue in legacy_same_size["issues"]), "Legacy result explains missing fingerprints")
+check(video_hash(legacy_same_size) != video_hash(complete), "Local hashes record the changed legacy bytes without claiming original-byte verification")
+check(any("no original file hashes" in limit for limit in legacy_same_size["limitations"]), "Legacy hash limitation remains explicit")
 video_path.write_bytes(bytes_before)
+legacy_result = run(legacy, expected=2)
+same(legacy_result["database"]["status"], "passed", "Exact old records restore with the explicit unknown-integrity default")
+same(legacy_result["backup"]["version"], 1, "Legacy backup version remains visible")
+changed = copy.deepcopy(original)
+changed["tables"]["assets"][0]["integrity"] = "{}"
+unknown = run(changed, expected=2)
+same(unknown["files"]["unverifiedMedia"], 1, "A missing fingerprint makes a new full export explicitly partial")
+for integrity in ("{", "[]", '{"version":1,"version":1}', json.dumps({"version": 1, "algorithm": "sha256-chunks", "chunkSize": 1, "size": 1, "chunks": []}), "x" * 10001):
+    changed = copy.deepcopy(original)
+    changed["tables"]["assets"][0]["integrity"] = integrity
+    code = "invalid_json" if integrity == "{" else "duplicate_json_key" if "version\":1,\"version" in integrity else "media_integrity"
+    failure(changed, code)
 copy_path = altered / marker["copyName"]
 copy_bytes = copy_path.read_bytes()
 copy_path.write_bytes(bytes([copy_bytes[0] ^ 1]) + copy_bytes[1:])
@@ -313,6 +335,34 @@ with large.open("wb") as target:
         target.write(block)
 with large.open("rb") as source:
     same(files.file_fingerprint(BoundedRead(block * 4, source.fileno()), len(block) * 4), hashlib.sha256(block * 4).hexdigest(), "Multi-block hash matches the exact bytes")
+
+# Recorded upload fingerprints cover every boundary without large reads.
+chunk_size = 8 * 1024 * 1024
+multi_bytes = block * 8 + b"final partial chunk"
+multi = fixture / "fingerprinted-video.mp4"
+multi.write_bytes(multi_bytes)
+integrity = {"version": 1, "algorithm": "sha256-chunks", "chunkSize": chunk_size, "size": len(multi_bytes), "chunks": [hashlib.sha256(multi_bytes[index:index + chunk_size]).hexdigest() for index in range(0, len(multi_bytes), chunk_size)]}
+with multi.open("rb") as source:
+    same(files.file_fingerprint(BoundedRead(multi_bytes, source.fileno()), len(multi_bytes), integrity), hashlib.sha256(multi_bytes).hexdigest(), "Exact multi-chunk bytes match their original fingerprints")
+for offset in (0, chunk_size - 1, chunk_size, len(multi_bytes) - 1):
+    damaged = bytearray(multi_bytes)
+    damaged[offset] ^= 1
+    multi.write_bytes(damaged)
+    with multi.open("rb") as source:
+        try:
+            files.file_fingerprint(BoundedRead(damaged, source.fileno()), len(damaged), integrity)
+            raise AssertionError("Same-size chunk corruption should fail")
+        except reports.CheckFailure as error:
+            same(error.code, "media_checksum", "First, boundary and final bytes are checked against original fingerprints")
+multi.write_bytes(multi_bytes)
+changed = copy.deepcopy(integrity)
+changed["chunks"].reverse()
+with multi.open("rb") as source:
+    try:
+        files.file_fingerprint(BoundedRead(multi_bytes, source.fileno()), len(multi_bytes), changed)
+        raise AssertionError("Reordered fingerprints should fail")
+    except reports.CheckFailure as error:
+        same(error.code, "media_checksum", "Fingerprint order is part of the original byte proof")
 
 tampered = kit / "README.md"
 before = tampered.read_bytes()

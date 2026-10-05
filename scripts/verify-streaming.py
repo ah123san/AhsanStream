@@ -499,7 +499,7 @@ try:
  expect(request('/api/admin/backup'),401)
  expect(request('/api/admin/backup',user=VIEWER),403)
  h,b=expect(request('/api/admin/backup',user=OWNER),200);backup=json.loads(b)
- assert backup['format']=='ahsan-stream-backup' and backup['version']==1 and backup['mediaIncluded'] is False and 'members' not in backup['tables'] and all(key in backup['tables'] for key in ['titles','episodes','assets','settings']);checks+=5
+ assert backup['format']=='ahsan-stream-backup' and backup['version']==2 and backup['mediaIncluded'] is False and 'members' not in backup['tables'] and all(key in backup['tables'] for key in ['titles','episodes','assets','settings']);checks+=5
  assert h['Cache-Control']=='private, no-store' and 'attachment' in h['Content-Disposition'];checks+=2
  expect(request('/api/admin/backup?scope=full',user=OWNER),400)
  _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);assert all(key in json.loads(b)['tables'] for key in ['members','profiles','watch_progress','support_tickets','audit_events']);checks+=1
@@ -528,7 +528,7 @@ try:
  expect(recovery_file(b'not json'),400,'valid Ahsan Stream')
  expect(recovery_file(backup,name='backup.txt'),400,'.json')
  expect(recovery_file({'format':'something-else','version':1,'tables':{}}),400,'supported')
- expect(recovery_file({**backup,'version':2}),400,'supported')
+ expect(recovery_file({**backup,'version':3}),400,'supported')
  expect(recovery_file(b'x'*(5*1024*1024+1)),413)
  _,body=expect(recovery_file(backup),200);preview=json.loads(body);existing_job=preview['redirect'].split('/')[-1]
  assert preview['preview']['titles']==0 and preview['preview']['kept']==len(backup['tables']['titles']);checks+=2
@@ -673,11 +673,11 @@ try:
  incomplete=start_upload(b'WEBVTT\n','excluded-incomplete.vtt','subtitle','text/vtt')
  h,body=expect(request('/api/admin/media-backup',user=OWNER),200);manifest=json.loads(body)
  _,body=expect(request('/api/admin/backup',user=OWNER),200);ready_files=json.loads(body)['tables']['assets']
- assert manifest['format']=='ahsan-stream-media-manifest' and manifest['version']==1 and manifest['mediaIncluded'] is False and manifest['storageVerified'] is False;checks+=4
+ assert manifest['format']=='ahsan-stream-media-manifest' and manifest['version']==2 and manifest['mediaIncluded'] is False and manifest['storageVerified'] is False;checks+=4
  assert 'attachment;' in h['Content-Disposition'] and 'no-store' in h['Cache-Control'] and h['X-Content-Type-Options']=='nosniff';checks+=3
  assert manifest['totalFiles']==len(ready_files) and manifest['totalBytes']==sum(a['size'] for a in ready_files);checks+=2
  assert {f['id'] for f in manifest['files']}=={f['id'] for f in ready_files} and incomplete['id'] not in {f['id'] for f in manifest['files']};checks+=2
- assert all(set(f)=={'id','object_key','name','kind','content_type','size','created_at','download_path'} for f in manifest['files']);checks+=1
+ assert all(set(f)=={'id','object_key','name','kind','content_type','size','integrity','created_at','download_path'} for f in manifest['files']);checks+=1
  file=next(f for f in manifest['files'] if f['id']==vid)
  h,body=expect(request(file['download_path'],user=OWNER),200);assert body==video and 'attachment;' in h['Content-Disposition'];checks+=2
  expect(request(file['download_path'],user=VIEWER),403)
