@@ -2,6 +2,7 @@ import type { ChatGPTUser } from '@/app/chatgpt-auth';
 import { HttpError,safeMediaUrl } from './authorization';
 import { database,row,now } from './storage';
 import type { TitleRow,EpisodeRow } from './catalog';
+import { requireWriteAccess,writePermission } from './write-access';
 
 export const BACKUP_LIMIT=5*1024*1024;
 export const PREVIEW_LIFETIME=30*60;
@@ -72,14 +73,20 @@ export async function planRecovery(data:RecoveryData):Promise<RecoveryPlan>{
  return {titles,episodes,existingSeries,keptTitles,kept:existing.size,keptEpisodes,skippedEpisodes,warnings};
 }
 export async function stageRecovery(user:ChatGPTUser,filename:string,data:RecoveryData){
+ await requireWriteAccess(user,'owner');const access=writePermission(user,'owner');
  const key=crypto.randomUUID(),time=now(),plan=await planRecovery(data);
- await database().batch([database().prepare('DELETE FROM catalog_recoveries WHERE expires_at<?').bind(time),database().prepare('INSERT INTO catalog_recoveries (id,owner_id,filename,payload,created_at,expires_at) VALUES (?,?,?,?,?,?)').bind(key,user.userId,filename.slice(0,120),JSON.stringify(data),time,time+PREVIEW_LIFETIME)]);
- // Keep only the three most recent temporary previews for this owner.
- await database().prepare('DELETE FROM catalog_recoveries WHERE owner_id=? AND id NOT IN (SELECT id FROM catalog_recoveries WHERE owner_id=? ORDER BY created_at DESC,rowid DESC LIMIT 3)').bind(user.userId,user.userId).run();
+ const result=await database().batch([
+  database().prepare(`DELETE FROM catalog_recoveries WHERE expires_at<? AND ${access.clause}`).bind(time,...access.values),
+  database().prepare(`INSERT INTO catalog_recoveries (id,owner_id,filename,payload,created_at,expires_at) SELECT ?,?,?,?,?,? WHERE ${access.clause}`).bind(key,user.userId,filename.slice(0,120),JSON.stringify(data),time,time+PREVIEW_LIFETIME,...access.values),
+  // Keep only the three newest previews, in the same permission-guarded batch.
+  database().prepare(`DELETE FROM catalog_recoveries WHERE owner_id=? AND id NOT IN (SELECT id FROM catalog_recoveries WHERE owner_id=? ORDER BY created_at DESC,rowid DESC LIMIT 3) AND ${access.clause}`).bind(user.userId,user.userId,...access.values)
+ ]);
+ if(result[1].meta.changes!==1){await requireWriteAccess(user,'owner');throw new HttpError('The recovery preview changed. Choose your backup again.',409);}
  return {id:key,plan};
 }
 export const recoveryRow=(key:string,userId:string)=>row<RecoveryRow>('SELECT * FROM catalog_recoveries WHERE id=? AND owner_id=?',key,userId);
 export async function applyRecovery(user:ChatGPTUser,key:string){
+ await requireWriteAccess(user,'owner');const access=writePermission(user,'owner');
  const job=await recoveryRow(key,user.userId);if(!job)throw new HttpError('Preview not found. Choose your backup again.',404);if(job.applied_at)return JSON.parse(job.result) as RecoveryResult;if(job.expires_at<=now())throw new HttpError('This preview expired. Choose your backup again.',410);
  const data=JSON.parse(job.payload) as RecoveryData,plan=await planRecovery(data);if(!plan.titles.length&&!plan.episodes.length){const saved=await recoveryRow(key,user.userId);if(saved?.applied_at)return JSON.parse(saved.result) as RecoveryResult;throw new HttpError('There are no missing catalog records eligible for recovery. Existing records were kept. Set a published series to Draft before recovering its missing episodes.');}
  const usedAssets=new Set<string>();for(const record of [...plan.titles,...plan.episodes]){const media=record as TitleRow;for(const field of ['poster_asset','video_asset','subtitle_asset'] as const)if(media[field])usedAssets.add(media[field]!);for(const field of ['poster_url','video_url'] as const)if(media[field]?.startsWith('/assets/'))usedAssets.add(media[field]!.slice(8));}
@@ -88,10 +95,10 @@ export async function applyRecovery(user:ChatGPTUser,key:string){
  const guard="EXISTS (SELECT 1 FROM catalog_recoveries WHERE id=? AND owner_id=? AND apply_token=?)";
  const insert=(table:string,columns:readonly string[],records:unknown[])=>database().prepare(`INSERT INTO ${table} (${columns.join(',')}) SELECT ${columns.map(column=>`json_extract(r.value,'$.${column}')`).join(',')} FROM json_each(?) AS r WHERE ${guard}`).bind(JSON.stringify(records),key,user.userId,token);
  let results:D1Result[];try{results=await database().batch([
-  database().prepare("UPDATE catalog_recoveries SET applied_at=?,apply_token=?,payload='',result=? WHERE id=? AND owner_id=? AND applied_at=0 AND expires_at>? AND NOT EXISTS (SELECT 1 FROM json_each(?) AS parent LEFT JOIN titles AS t ON t.id=parent.value WHERE t.id IS NULL OR t.type<>'series' OR t.status<>'draft') AND NOT EXISTS (SELECT 1 FROM json_each(?) j LEFT JOIN assets a ON a.id=json_extract(j.value,'$.id') WHERE a.id IS NULL OR a.status!='ready' OR a.kind!=json_extract(j.value,'$.kind') OR a.size!=json_extract(j.value,'$.size') OR a.object_key!=json_extract(j.value,'$.object_key'))").bind(time,token,JSON.stringify(result),key,user.userId,time,JSON.stringify(plan.existingSeries.map(t=>t.id)),JSON.stringify(readyAssets)),
+  database().prepare("UPDATE catalog_recoveries SET applied_at=?,apply_token=?,payload='',result=? WHERE id=? AND owner_id=? AND applied_at=0 AND expires_at>? AND NOT EXISTS (SELECT 1 FROM json_each(?) AS parent LEFT JOIN titles AS t ON t.id=parent.value WHERE t.id IS NULL OR t.type<>'series' OR t.status<>'draft') AND NOT EXISTS (SELECT 1 FROM json_each(?) j LEFT JOIN assets a ON a.id=json_extract(j.value,'$.id') WHERE a.id IS NULL OR a.status!='ready' OR a.kind!=json_extract(j.value,'$.kind') OR a.size!=json_extract(j.value,'$.size') OR a.object_key!=json_extract(j.value,'$.object_key')) AND "+access.clause).bind(time,token,JSON.stringify(result),key,user.userId,time,JSON.stringify(plan.existingSeries.map(t=>t.id)),JSON.stringify(readyAssets),...access.values),
   insert('titles',titleColumns,plan.titles),insert('episodes',episodeColumns,plan.episodes),
   database().prepare(`INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,'catalog.recover',?,?,? WHERE ${guard}`).bind(crypto.randomUUID(),user.userId,user.email,key,JSON.stringify(result),time,key,user.userId,token)
  ]);}catch(error){if(String(error).includes('SQLITE_CONSTRAINT'))throw new HttpError('The catalog changed during recovery. Preview your backup again; existing records were kept.',409);throw error;}
- if(!results[0].meta.changes){const saved=await recoveryRow(key,user.userId);if(saved?.applied_at)return JSON.parse(saved.result) as typeof result;throw new HttpError('This preview changed. Choose your backup again.',409);}
+ if(!results[0].meta.changes){await requireWriteAccess(user,'owner');const saved=await recoveryRow(key,user.userId);if(saved?.applied_at)return JSON.parse(saved.result) as typeof result;throw new HttpError('This preview changed. Choose your backup again.',409);}
  return result;
 }

@@ -54,7 +54,7 @@ try{
  ]);
  class HttpError extends Error{constructor(message,status=400){super(message);this.status=status;}}
  const context=vm.createContext({HttpError,URL,URLSearchParams,JSON,now:()=>3000,row:first,database:()=>({prepare:sql=>wrappedStatement(db.prepare(sql)),batch:statements=>db.batch(statements.map(statement=>statement.actual))})});
- for(const file of ['lib/billing-admin.ts','lib/server/billing-orders.ts']){
+ for(const file of ['lib/server/write-access.ts','lib/billing-admin.ts','lib/server/billing-orders.ts']){
   const source=await readFile(path.join(projectRoot,file),'utf8');
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
   vm.runInContext(code,context,{filename:file});

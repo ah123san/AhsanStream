@@ -26,8 +26,11 @@ export const getAccess=cache(async(user:ChatGPTUser):Promise<Access>=>{
   await database().prepare('UPDATE members SET email=?,name=?,last_seen_at=? WHERE user_id=?').bind(email,name,time,user.userId).run();
  }
  const isOwner=owner?.value===user.userId;
- const role:Role=isOwner?'owner':roles.includes(member?.role as typeof roles[number])?member!.role as Role:'member';
- const status=isOwner?'active':member?.status==='suspended'?'suspended':'active';
+ const knownRole=roles.includes(member?.role as typeof roles[number]);
+ const role:Role=isOwner?'owner':knownRole?member!.role as Role:'member';
+ // Only an explicitly active, recognized account may use viewer/staff access.
+ // Invalid restored/manual values must not silently become active staff.
+ const status=isOwner?'active':member?.status==='active'&&knownRole?'active':'suspended';
  return {role,status,owner:isOwner,staff:status==='active'&&role!=='member',catalog:status==='active'&&['owner','admin','editor'].includes(role),support:status==='active'&&['owner','admin','support'].includes(role),analytics:status==='active'&&['owner','admin'].includes(role)};
 });
 export function permits(access:Access,permission:Permission){return access[permission];}

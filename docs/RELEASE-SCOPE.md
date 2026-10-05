@@ -75,6 +75,20 @@ migrations. Version-3 exports retain durations; exact version-1/2 recovery uses
 the known twelve-month default. This completes the two-plan application work,
 not real merchant onboarding, payment acceptance or practical launch evidence.
 
+Release 39 advances the existing access/security and recovery milestones with
+current-permission enforcement. An opening local Worker reproduced admin page
+access with invalid staff status and a pending staff appointment succeeding
+after a controlled Owner ID change. Both are corrected. Unknown role/status
+records remain restricted; a confirmed Owner can explicitly repair each field
+against the exact old snapshot. Owner settings, staff, recovery, backup and
+payment-review mutations check current permission in their final transaction or
+destructive reservation. Incomplete saved-copy removal has a visible Finish
+removal retry. The pinned dependency tree was audited again; one build-tool
+advisory remains open with no published patch, and production selection has no
+reported findings. These are recorded application/review deliverables, not
+actual new-account sign-in, device, payment or isolated-hosted recovery evidence.
+No milestone, price, audience, schema or dependency change is added.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional

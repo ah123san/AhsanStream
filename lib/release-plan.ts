@@ -30,8 +30,8 @@ export const paidWebReleasePlan = {
     {
       id: 'live-access',
       title: 'Live sign-in and audience access',
-      status: 'Hosted verification required',
-      detail: 'Verify the actual hosted sign-in, a new member account and intended viewing audience separately from staff roles.',
+      status: 'Application permissions verified locally; hosted journeys required',
+      detail: 'Recognized active accounts, explicit Owner repair of invalid account states and current-Owner guards on settings, staff, backups, recovery and sandbox invoices are locally verified. Verify actual hosted sign-in, appointment/revocation and a new member on the intended audience separately.',
       acceptance: [
         'A new viewer can sign in through the supported provider, use their own profile and settings, and cannot open staff pages or another account’s data.',
         'Verify owner appointment/revocation, suspension and sign-out with actual hosted accounts. Record the supported login flow clearly.',

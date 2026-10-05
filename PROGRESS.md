@@ -1,4 +1,21 @@
-# Latest continuation — Owner operating guide and current-record rehearsal, 5 October 2026, release 37
+# Latest continuation — current Owner access and safe saved-copy cleanup, 5 October 2026, release 39
+
+- Continued published version 38 at `c9ffb0c6c00b7e5a8d0d8cb601d007ad73d2c4fa`. Accepted viewer design, free viewing, $1 monthly / $10 yearly draft plans, catalog/media/accounts, native identity/private audience, runtime configuration, dependencies, schema and all ten immutable migration entries are preserved.
+- Reproduced malformed staff access and a delayed Owner form using a stale ownership snapshot in fresh isolated fixtures. Only known roles with explicit active status now receive ordinary permission; stable Owner identity and existing suspended own-data/support exceptions remain.
+- Owner Users & permissions visibly identifies Needs review and repairs each malformed field explicitly against exact old ID/email/role/status. New values stay restricted, old/concurrent snapshots conflict, repeated ambiguous fields refuse, and an invalid other field is never silently activated.
+- Owner staff/settings/operations, recovery, payment review and sandbox reservations now recheck current permission after input and at the actual guarded mutation. Audit and data changes remain atomic. Full/private saved-copy downloads check permission before returning private data.
+- Saved backup publication uses a current-Owner guard; late denied copies cannot become ready. Removal reserves deleting before provider cleanup, exposes Finish removal after storage failure, and retries complete with one success audit. Already authorized provider cleanup can finish consistently after permission loss; issued remote I/O cannot be recalled.
+- Production build, nonincremental TypeScript and all **29 suites / 11,396 recorded local checks** pass once on one unchanged build/source. The new suite contributes 250 checks; unchanged publication/editor race branches recorded one fewer each than release 38. No tests were removed, repeated focused runs are not added, and exact counts/times/fingerprints are in VERIFICATION.md and the machine report.
+- Native prepublication read-only comparison confirms all 15 tables/column lists, six original rows, identity/private audience and empty revision-0 runtime match opening state; postpublication preservation is checked separately. Current pinned-tree audit still has one documented high build-tool advisory and zero production-selection findings. No speculative dependency upgrade or suppressed finding is introduced.
+- These application deliverables advance the existing access/recovery milestones. All four practical launch acceptance milestones still need real merchant events, hosted accounts/audience, devices/accessibility and measured delivery/cost, and actual launch-data isolated recovery/Owner walkthrough. No stage closure, real charge, security certificate or percentage is fabricated.
+
+# Previous continuation — monthly/yearly USD drafts, 5 October 2026, release 38
+
+- Continued published version 37, implementing the Owner-requested $1 USD monthly / $10 USD yearly drafts, paired guarded pricing saves and immutable one-/twelve-month order snapshots through confirmation, manual renewals, refunds, receipts/export and recovery.
+- The tenth migration adds only the known annual duration default; older annual PKR settings/invoices and legacy exports remain supported. Published version 38 preserved all original native rows/identity/private audience and empty runtime. Viewing stayed free with no merchant configured or automatic recurring debit.
+- Production build, nonincremental TypeScript and the full 28-suite / 11,148 recorded-check run passed. Actual merchant/payment/event acceptance and all four practical launch milestones remained open; details are in VERIFICATION.md and BILLING.md.
+
+# Previous continuation — Owner operating guide and current-record rehearsal, 5 October 2026, release 37
 
 - Continued published version 36 at `bd14e6efd02786b2368532625e7b36cc5e246bd9`. Accepted viewer appearance, existing media/catalog/accounts, native identity/private audience, free viewing, dependencies, schema and migrations remain.
 - Completed the 23-topic Roman Urdu operating-guide deliverable: Owner Studio link, permission-protected guide and Markdown download, matching build-generated source manual, current UI button names, five-role reference, result checks, recovery/cutover/rollback procedures and blank fixed-four-milestone acceptance worksheet.

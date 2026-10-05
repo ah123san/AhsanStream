@@ -13,6 +13,14 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
+Release 39 completes the current-permission application corrections: invalid
+account role/status stays restricted, Owner Users & permissions explicitly
+repairs each field, and Owner settings/staff/backups/recovery/payment controls
+check current permission at their write/reservation boundary. Saved-copy cleanup
+can be retried with **Finish removal**. Native sign-in/device/provider acceptance
+remains separate; the current dependency review retains one documented build-tool
+advisory. Prices, free viewing, native identity/audience and existing records remain.
+
 Release 38 implements the owner's requested **$1 USD monthly / $10 USD yearly**
 starting drafts. Membership shows readable pricing cards; Owner billing saves
 both prices together with one currency and a reviewed approval token. Checkout,

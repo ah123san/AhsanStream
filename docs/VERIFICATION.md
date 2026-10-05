@@ -1,5 +1,106 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Current Owner permission and safe saved-copy cleanup, release 39
+
+Continued published version 38, source `c9ffb0c6c00b7e5a8d0d8cb601d007ad73d2c4fa`. Two failures were
+reproduced in fresh loopback fixtures: unknown/blank staff status still opened
+private catalog reads, and an Owner form admitted before a controlled ownership
+change could grant staff access afterward. The ownership change was made in
+isolated fixture storage, not through a discovered public transfer endpoint.
+
+Only recognized roles with explicit active status get ordinary viewer/staff
+access. The verified stable Owner exception and explicitly allowed suspended
+own-data/support paths remain. Users & permissions labels malformed records
+Needs review; the Owner must explicitly repair each field against its exact
+stored snapshot. Verified target ID/email, current ownership, allowed new
+values, stale-form comparison and duplicate-field rejection protect appointment.
+No malformed account is silently activated or rewritten.
+
+Owner samples/settings/operations, staff changes, recovery stage/discard/apply,
+operator payment review and sandbox invoice reservation check current access
+after receiving input and at the actual mutation/reservation. Audit plus
+mutation commits together; a refused final write creates no success event.
+Private full/saved-copy downloads recheck current Owner before returning data.
+Saved-copy ready publication is permission guarded, and removal reserves a
+visible deleting state before issuing storage cleanup. A failed deletion offers
+Finish removal; an authorized retry removes metadata with one success audit.
+Already issued provider I/O cannot be recalled; an authorized destructive
+reservation may finish its consistent cleanup after a later permission change.
+
+The new 250-check suite uses the actual built Worker for delayed form requests
+and actual source helpers with controlled hooks immediately before real D1
+statements/batches or inside R2 calls. It covers invalid access/Owner repair,
+revocation before receiving or committing actions, second-write transaction
+rollback, private export/read denial, cleanup failure/retry, and allowed
+recovery/invoice retries. All identities, records and objects are fresh local
+fixtures; outbound requests are blocked. Existing ordinary routes remain
+covered by the full regression. Native forms remain server rendered, labelled
+and keyed by stable IDs; no new browser dependency or hydration code is added.
+
+Production build, nonincremental TypeScript and the complete
+**29-suite / 11,396 recorded-check** run pass on one unchanged
+source/build. The run was 2026-10-05T15:00:14.092Z to 2026-10-05T15:06:51.840Z UTC.
+Compared with release 38's 11,148, the new suite contributes 250 checks while
+the unchanged publication and editor race scripts recorded 380 and 254
+(previously 381 and 255). Those scripts assert different allowed competing
+outcomes according to the winner; their branch counters can vary. No suite or
+case was removed. Failed runs, focused repetitions, builds and native row
+comparisons are not added. The old streaming test now expects 409 for blank old
+fields that do not match an active account, while real blank legacy fields can
+be repaired; its assertion count stays 765.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1132 |
+| billing-owner | 236 |
+| payment-provider | 379 |
+| billing-ledger | 358 |
+| request-security | 508 |
+| write-access | 307 |
+| owner-access | 250 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2173 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 380 |
+| editors | 254 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `79e79b589d5f8ef4bf5f31676b451fba3c613428979de6954bea85445b323c58`.
+Source SHA-256: `613e48590eebbba3ddcd1dffb0bf6533f161fb3b8ceba3ed068a49a53ef30ac2`.
+`docs/verification/latest-local-checks.json` is the full machine record.
+
+Native read-only prepublication comparison found all 15 tables/column lists and six
+existing rows equal to the opening version; native identity, owner-private
+audience and the empty revision-0 runtime set also matched. Postpublication
+preservation is checked separately. No schema, migration, dependency/lock,
+runtime setting, actual invoice, audience grant or real account change is added.
+The current pinned dependency review has one documented high build/lint advisory
+and zero reported findings in the production selection; see SECURITY.md.
+
+This completes the application corrections within the existing access and
+recovery milestones. All four practical launch acceptance milestones remain
+open: actual merchant/events, hosted accounts/audience, real devices/accessibility
+and measured delivery/cost, and actual launch-media isolated recovery plus Owner
+walkthrough. The prices stay $1 USD monthly / $10 USD yearly drafts, viewing
+stays free, and no real payment, browser/device/capacity proof, full security
+certificate or completion percentage is claimed.
+
 ## 5 October — Monthly/yearly USD membership flow, release 38
 
 Continued published version 37, source `227992a48149f06bfca750f8c05fb51a9cd4491a`.

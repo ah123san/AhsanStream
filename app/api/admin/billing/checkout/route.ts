@@ -7,8 +7,11 @@ import { prepareSafepayOrder,reconcileSafepayOrder } from '@/lib/server/safepay'
 import { row } from '@/lib/server/storage';
 import { annualPlan } from '@/lib/server/billing-plan';
 import { billingPlanId,membershipPlans } from '@/lib/billing';
+import { requireWriteAccess } from '@/lib/server/write-access';
 export async function POST(request:Request){try{
- const owner=await adminRequest(request,'owner'),form=await readForm(request),config=safepayConfig();
+ const owner=await adminRequest(request,'owner'),form=await readForm(request);
+ await requireWriteAccess(owner,'owner');
+ const config=safepayConfig();
  if(config.environment!=='sandbox')throw new HttpError('This control is only for sandbox tests.',409);
  const action=form.get('action'),allowed=action==='start'?['action','plan_id','request_id','expected_plan','confirm_sandbox']:action==='resume'?['action','order_id','expected_plan','confirm_sandbox']:action==='check'?['action','order_id']:[];
  for(const key of form.keys())if(!allowed.includes(key)||form.getAll(key).length!==1)throw new HttpError('Reload the sandbox form before continuing.');
@@ -17,7 +20,9 @@ export async function POST(request:Request){try{
   let selected;try{selected=billingPlanId(form.get('plan_id'));}catch(error){throw new HttpError((error as Error).message);}
   const requestId=form.get('request_id'),token=form.get('expected_plan');
   if(typeof requestId!=='string'||!/^[0-9a-f-]{36}$/.test(requestId)||typeof token!=='string'||!/^[a-f0-9]{64}$/.test(token))throw new HttpError('Reload the sandbox form before continuing.');
-  const order=await prepareSafepayOrder(await createBillingOrder(owner.userId,requestId,'safepay','sandbox',token,selected),config);
+  const savedOrder=await createBillingOrder(owner.userId,requestId,'safepay','sandbox',token,selected,true);
+  await requireWriteAccess(owner,'owner');
+  const order=await prepareSafepayOrder(savedOrder,config);
   return formSuccess(request,'/admin/billing/checkout?id='+encodeURIComponent(order.id));
  }
  if(action==='check'||action==='resume'){
@@ -29,10 +34,10 @@ export async function POST(request:Request){try{
    if(order.status!=='pending')throw new HttpError('This test cannot be prepared again. Review its saved status.',409);
    const saved=await annualPlan(),plan=membershipPlans(saved).find(item=>item.periodMonths===order.period_months);
    if(saved.raw===null||form.get('expected_plan')!==saved.token||!plan||plan.amountMinor!==order.amount_minor||plan.currency!==order.currency)throw new HttpError('The test prices changed. Review this saved order before another attempt.',409);
-   await prepareSafepayOrder(order,config);
+   await requireWriteAccess(owner,'owner');await prepareSafepayOrder(order,config);
    return formSuccess(request,'/admin/billing/checkout?id='+encodeURIComponent(order.id)+'&notice=prepared');
   }
-  const result=await reconcileSafepayOrder(order,config);
+  await requireWriteAccess(owner,'owner');const result=await reconcileSafepayOrder(order,config);
   return formSuccess(request,'/admin/billing/checkout?id='+encodeURIComponent(order.id)+'&notice=checked',{confirmed:result.confirmed});
  }
  throw new HttpError('Choose a sandbox action.');

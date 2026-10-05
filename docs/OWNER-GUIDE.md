@@ -207,6 +207,7 @@ Verified account ID aur email dono compare karein.
 
 - Only Owner staff appoint kar sakta hai. Admin role hosting/domain/merchant ownership transfer nahi karta.
 - Role/status changed ho to open stale forms refresh karein; pending writes bhi current permission check karti hain.
+- Invalid restored role/status par viewing aur staff access restricted hain. Owner Account ID/email verify kare, phir Needs review card se valid role aur Active/Suspended status explicitly select/save kare. Dono fields repair honay tak access assume na kare.
 
 Open: Users & permissions: /admin/users · Permission activity: /admin/activity
 
@@ -304,8 +305,9 @@ Source + database + files teen alag copies hain.
 1. Website & backups → Full account backup mein private-data confirmation karke Download full backup save karein.
 2. Open complete backup list se tamam ready media ki pages aur full manifest download karein; har video/poster/subtitle file separately save karein.
 3. Saved catalog copies mein har Ready saved copy ka JSON separately download karein. Catalog/full record export mein us copy ke bytes nahi hote.
-4. Source repository ki matching commit aur immutable migration files ka independent copy rakhein. Passwords/merchant keys backup guide mein store na karein.
-5. Date, source/schema revision aur expected table/file counts record karein; private copies live website se alag protected jagah rakhein.
+4. Copy removal incomplete ho to Saved backups mein Finish removal ki confirmation/save use karein. Ready copy download/preview karne se pehle current Owner permission aur integrity verify hoti hai.
+5. Source repository ki matching commit aur immutable migration files ka independent copy rakhein. Passwords/merchant keys backup guide mein store na karein.
+6. Date, source/schema revision aur expected table/file counts record karein; private copies live website se alag protected jagah rakhein.
 
 **Result check:** Full JSON ke saath every ready media/copy file, matching source/migrations aur dated record ho.
 

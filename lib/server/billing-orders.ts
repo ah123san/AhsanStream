@@ -3,6 +3,7 @@ import type { BillingAdminState } from '@/lib/billing-admin';
 import { database,row,now } from './storage';
 import { HttpError } from './authorization';
 import type { BillingOrder } from './billing-ledger';
+import { requireWriteAccess,writePermission } from './write-access';
 export type OwnerOrder=BillingOrder&{email:string|null;account_name:string|null;unreviewed:number};
 export type OwnerBillingEvent={id:string;event_id:string;kind:string;fingerprint:string;applied:number;received_at:number;review_id:string|null;review_email:string|null;review_details:string|null;review_created_at:number|null};
 const pendingReview="EXISTS (SELECT 1 FROM billing_events e WHERE e.order_id=o.id AND e.kind='review' AND NOT EXISTS (SELECT 1 FROM audit_events a WHERE a.id='billing-review:'||e.id AND a.action='billing-review-note' AND a.target_id=e.id))";
@@ -34,6 +35,7 @@ export async function ownerBillingEvents(orderId:string,requested=1){
  return {...meta,pages:Math.max(1,Math.ceil(meta.total/25)),items:result[1].results as OwnerBillingEvent[]};
 }
 export async function recordBillingReview(owner:ChatGPTUser,orderId:string,eventId:string,expected:string,note:string){
+ await requireWriteAccess(owner,'owner');const access=writePermission(owner,'owner');
  if(!orderId||orderId.length>180||!eventId||eventId.length>180||!/^[a-f0-9]{64}$/.test(expected)||!note.trim()||note.trim().length>1000||note.includes('\0'))throw new HttpError('Review this event and enter a note of up to 1,000 characters.');
  const event=await row<{fingerprint:string;kind:string}>('SELECT fingerprint,kind FROM billing_events WHERE id=? AND order_id=?',eventId,orderId);
  if(!event)throw new HttpError('Payment event not found.',404);
@@ -43,8 +45,9 @@ export async function recordBillingReview(owner:ChatGPTUser,orderId:string,event
  const previous=()=>row<{action:string;target_id:string;details:string}>('SELECT action,target_id,details FROM audit_events WHERE id=?',id);
  const existing=await previous();
  if(existing){if(existing.action==='billing-review-note'&&existing.target_id===eventId&&existing.details===details)return {changed:false};throw new HttpError('An operator review is already recorded. Reload to read it.',409);}
- const result=await database().prepare("INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,'billing-review-note',?,?,? WHERE EXISTS (SELECT 1 FROM billing_events WHERE id=? AND order_id=? AND kind='review' AND fingerprint=?) ON CONFLICT(id) DO NOTHING").bind(id,owner.userId,owner.email,eventId,details,now(),eventId,orderId,expected).run();
+ const result=await database().prepare("INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,'billing-review-note',?,?,? WHERE EXISTS (SELECT 1 FROM billing_events WHERE id=? AND order_id=? AND kind='review' AND fingerprint=?) AND "+access.clause+" ON CONFLICT(id) DO NOTHING").bind(id,owner.userId,owner.email,eventId,details,now(),eventId,orderId,expected,...access.values).run();
  if(result.meta.changes===1)return {changed:true};
+ await requireWriteAccess(owner,'owner');
  const current=await previous();
  if(current?.action==='billing-review-note'&&current.target_id===eventId&&current.details===details)return {changed:false};
  throw new HttpError('The operator review changed. Reload before continuing.',409);

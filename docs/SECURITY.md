@@ -1,5 +1,63 @@
 # Security review — 5 October 2026 (UTC)
 
+## Release 39 current Owner permission and invalid-account recovery
+
+Continued published version 38, source
+`c9ffb0c6c00b7e5a8d0d8cb601d007ad73d2c4fa`. Fresh loopback fixtures reproduced
+two opening failures: an Editor record with invalid/empty status still opened
+the catalog page, and a staff-role POST admitted before a controlled Owner ID
+change returned success and recorded an Admin grant afterward. The change was
+made directly in isolated fixture storage; this is not evidence of a live
+unprivileged ownership-transfer path or an attack against the hosted Site.
+
+Only a recognized role with explicit `active` status now gets ordinary viewing
+or staff permission. The stable verified Owner exception remains. Malformed
+records are not rewritten automatically. Owner Users & permissions shows Needs
+review and required explicit role/status selections. Repair compares the exact
+old account state, verified email and ID; new values remain restricted to valid
+choices. Repairing one field cannot silently activate an invalid other field.
+Old/stale/concurrent forms and ambiguous repeated fields refuse the change.
+Suspended users retain the existing explicitly allowed own-data/support paths.
+
+Owner settings, sample controls and staff appointment use current ownership
+after receiving the form and within the audit-plus-mutation D1 transaction.
+Recovery staging/discard/apply, operator review notes, sandbox invoice
+reservation and draft-price controls use the same stable-ID permission
+predicate. A refused final mutation produces no false success audit. Complete
+backup downloads also recheck current Owner before returning private records;
+saved-copy downloads check again after reading/verifying their bytes.
+
+Saved-copy slot reservation and ready publication now check current Owner.
+Permission loss during R2 put cannot publish a ready copy or success audit;
+the authorized incomplete reservation remains failed and copied bytes receive
+cleanup. Removal first reserves `deleting` with current Owner permission,
+then issues R2 deletion. Storage failure keeps a visible Finish removal retry.
+Metadata removal and its audit share a transaction; completed retries avoid a
+second successful removal record. Already issued storage I/O cannot be recalled;
+an authorized destructive reservation may finish consistent cleanup afterward.
+This is explicit operation behavior, not instantaneous cancellation of remote I/O.
+
+The focused suite exercises actual built-Worker delayed forms and separate
+source-helper hooks immediately before real D1 statements/batches or inside R2
+calls. It includes malformed account records, safe Owner repair, final-commit
+denials, a failed second settings write with full transaction rollback, private
+export/read denial, storage failure/retry, and allowed recovery/invoice retries.
+All fixture identities and data stay in fresh local stores; external requests
+are blocked. The complete immutable-build result is recorded in VERIFICATION.md.
+No real hosted sign-in, payment acceptance, device playback or security
+certification is inferred from these local results.
+
+Dependency audit rechecked 5 October 2026: complete pinned tree has zero
+critical, one high, zero moderate/low findings; production selection has zero
+reported findings. The sole finding remains braces 3.0.3,
+GHSA-vfj7-8cjw-p6xm, through the two previously documented build/lint paths.
+The primary GitHub advisory still lists no patched version. This is unchanged,
+documented exposure rather than a suppressed finding or fabricated upgrade.
+Pinned dependency inputs remain unchanged for that review; production-only
+selection still cannot substitute for reviewing development tools that build
+the emitted Worker. Reference:
+<https://github.com/advisories/GHSA-vfj7-8cjw-p6xm>.
+
 ## Release 37 handbook and private record rehearsal
 
 The new native Owner guide and Markdown download authorize before serving

@@ -345,9 +345,11 @@ try:
  _,b=expect(request('/profile',user=VIEWER),200,'Account ID');assert VIEWER['oai-authenticated-user-id'].encode() in b and OTHER['oai-authenticated-user-id'].encode() not in b;checks+=2
  expect(request('/admin/users',user=OWNER),200,'How to give someone staff access')
  target={'action':'role','user_id':VIEWER['oai-authenticated-user-id'],'email':VIEWER['oai-authenticated-user-email'],'role':'admin','confirm':'yes'}
- expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''}),400,'Refresh')
+ # Blank old values may be real legacy data. Here they do not match the
+ # active account, so this is a stale snapshot rather than a valid repair.
+ expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''}),409,'Refresh')
  expect(form('/api/admin/members',{**target,'confirm':''}),400,'Confirm')
- h,_=expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''},native=True),400);assert h['Content-Type'].startswith('text/html');checks+=1
+ h,_=expect(form('/api/admin/members',{**target,'expected_role':'','expected_status':''},native=True),409);assert h['Content-Type'].startswith('text/html');checks+=1
  data={**target,**member_snapshot(target['user_id'])}
  expect(request('/api/admin/members','POST',urllib.parse.urlencode(data).encode(),OWNER,{'Content-Type':'application/x-www-form-urlencoded','Origin':'https://outside.example'}),403)
  # A stale page cannot undo a newer role or write a success audit.
