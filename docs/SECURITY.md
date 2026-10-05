@@ -1,5 +1,22 @@
 # Security review — 5 October 2026 (UTC)
 
+## Release 37 handbook and private record rehearsal
+
+The new native Owner guide and Markdown download authorize before serving
+static handbook content. No runtime configuration, recorded account information,
+exported rows or media keys are embedded. Nonowners/anonymous users cannot read
+the download. Native anchors and the existing Studio shell require no new
+client code. No mutation, new dependency, schema or audience access is added.
+
+The actual native record rehearsal is read-only at hosting: complete table pages
+are projected using current export columns and restored only into temporary
+local SQLite. It is not an atomic live snapshot, HTTP export, hosted import,
+permission certificate or completed media recovery. The current catalog/media
+are empty. Raw local identities/records and the private report are removed after
+processing; the committed summary contains only counts/scope/results. Existing
+local regression and new guide-denial checks are separate from native sign-in,
+device/provider/hosted recovery acceptance. The four launch milestones stay open.
+
 ## Release 36 current staff access during delayed writes
 
 Continued published version 35, source

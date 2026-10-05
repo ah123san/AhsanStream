@@ -19,6 +19,7 @@ from app roles and business configuration.
 | `lib/server/media-delivery.ts`, `media-http.ts`, `ranges.ts` | Unbuffered, version-conditional R2 streams, bounded HTTP validators and single-byte intervals after authorization |
 | `lib/server/account*`, `viewer.ts`, `saved-list.ts`, `support-*` | Own-account preferences, list/history, complete support browsing and atomic writes |
 | `lib/server/backup-export.ts`, recovery helpers, `handover.ts` | Bounded complete exports, draft catalog recovery and private launch review |
+| `lib/owner-guide.ts`, Owner guide page/API, `scripts/prepare-owner-guide.mjs` | One static handbook source for permission-protected native reading, Markdown download and build-generated handover document; no user records or live writes |
 | `lib/billing.ts` | Pure amount/calendar-year formatting and validation |
 | `lib/server/billing-plan.ts` | Owner price versions, concurrent draft saves and audit |
 | `lib/server/billing-ledger.ts` | Immutable order binding, retry/quota rules and transactional event/period updates |

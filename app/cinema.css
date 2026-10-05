@@ -755,3 +755,16 @@ html[data-contrast="high"] .hero .hero-meta,html[data-contrast="high"] .hero-syn
 .recovery-result-table th { font-size:.8rem; color:var(--muted-foreground); }
 .recovery-table-scroll { max-width:100%; overflow-x:auto; }
 @media(max-width:45rem) { .recovery-command { font-size:.8rem; padding:1rem; } .recovery-result-table { min-width:34rem; } }
+
+/* Owner handbook uses native anchors and the existing readable Studio surfaces. */
+.owner-guide-topics { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:.65rem; margin-top:1.5rem; }
+.owner-guide-topics a { display:flex; align-items:center; min-height:2.75rem; padding:.8rem 1rem; border:1px solid var(--border); border-radius:.65rem; color:var(--foreground); background:var(--background); line-height:1.6; overflow-wrap:anywhere; }
+.owner-guide-topics a:hover { border-color:var(--primary); }
+.owner-guide-topics a:focus-visible { outline:2px solid var(--ring); outline-offset:3px; }
+.owner-guide-sections { display:grid; gap:1.25rem; }
+.owner-guide-section { scroll-margin-top:1.5rem; min-width:0; }
+.owner-guide-section h2,.owner-guide-section li,.owner-guide-section p { overflow-wrap:anywhere; }
+.owner-guide-section .guide-steps li { line-height:1.9; }
+.owner-guide-notes { margin:1rem 0; padding-left:1.25rem; color:var(--muted-foreground); line-height:1.85; }
+.owner-guide-notes li+li { margin-top:.6rem; }
+@media(max-width:45rem) { .owner-guide-topics { grid-template-columns:1fr; } }

@@ -9,8 +9,18 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 3. Add a movie and its media. Open **Review before publishing**, test playback, then publish. For a series, save a draft, add seasons and episodes, review their videos, then publish.
 4. Hide the sample collection when your own catalog is ready. Search and pagination support larger viewer and admin catalogs.
 5. Review **Activity overview**, **Support inbox**, **Users & permissions** and **Website & backups**. The owner also has an admin activity log and a launch/handover guide.
+6. Open **A–Z operating guide** in Studio for 23 Roman Urdu operating topics, exact button names, result checks, recovery/rollback steps and a downloadable acceptance worksheet. The matching source document is [OWNER-GUIDE.md](docs/OWNER-GUIDE.md).
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
+
+Release 37 completes the operating-guide deliverable within recovery/handover:
+an Owner-only native page, Markdown download and matching build-generated source
+manual, without a new browser dependency or writes to catalog/media/accounts.
+The actual current native records also rehearse offline: 14 export datasets,
+six records, exact rows/relations/integrity passed; overall Partial with no
+media or hosted destination check. The redacted record is
+`docs/verification/current-native-record-rehearsal.json`. All four practical
+launch milestones remain open; no actual full-account hosted import is claimed.
 
 Release 36 protects delayed staff writes after role removal or suspension.
 Catalog, uploaded-media and staff-response saves verify current access after

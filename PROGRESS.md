@@ -1,4 +1,13 @@
-# Latest continuation — current staff-write permission, 5 October 2026, release 36
+# Latest continuation — Owner operating guide and current-record rehearsal, 5 October 2026, release 37
+
+- Continued published version 36 at `bd14e6efd02786b2368532625e7b36cc5e246bd9`. Accepted viewer appearance, existing media/catalog/accounts, native identity/private audience, free viewing, dependencies, schema and migrations remain.
+- Completed the 23-topic Roman Urdu operating-guide deliverable: Owner Studio link, permission-protected guide and Markdown download, matching build-generated source manual, current UI button names, five-role reference, result checks, recovery/cutover/rollback procedures and blank fixed-four-milestone acceptance worksheet.
+- The guide describes supported Sites sign-in, provider Google, manual annual renewal, separate hosting sharing, partial backups, legacy media proof and current platform limits. It never enables payment, sharing or a false launch status. The final A–Z walkthrough remains part of actual acceptance.
+- Complete native read-only pages were projected through the current export field definitions into an offline record rehearsal. All 14 exported datasets / six existing records passed exact-row, foreign-key and SQLite integrity checks in temporary SQLite. Overall Partial: own catalog/media empty, no file/codec/hosted D1/R2/provider/identity recovery performed. Raw private input and local report files were removed; only redacted counts/scope are recorded.
+- React review keeps authorization first, static server content, stable keys, native anchor navigation, named scroll/table regions, scoped responsive styles and no new hydration code. Production build, nonincremental TypeScript and all **28 suites / 10,907 recorded checks** pass once on one unchanged build/source. The increase is 47 existing design/navigation assertions (1,085 to 1,132), including the new route/download and nonowner denials. Builds/repeats and six actual rehearsed records are not added. Exact times/counts/fingerprints are recorded.
+- The fourth stage's operating documentation is complete; its actual-data hosted exercise is blocked on a launch catalog/files, a permitted isolated destination and real account/provider journeys. All four practical acceptance milestones remain open under the unchanged finish rule. No completion percentage is invented.
+
+# Previous continuation — current staff-write permission, 5 October 2026, release 36
 
 - Continued published version 35 at `a2c2d08974e1055b8a005714b8661575a0c64495`. Accepted design, catalog/media/accounts, fingerprints, native identity/private audience, free mode and all dependency/schema/migration choices are preserved.
 - Reproduced a real delayed local upload whose entry-time Editor access was removed through the Owner endpoint before its body finished: the opening Worker still accepted the part. The corrected Worker refuses it with 403 and no accepted part/hash mutation.

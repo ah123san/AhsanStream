@@ -12,6 +12,12 @@ const recoveryKit = spawnSync(process.execPath, [
 if (recoveryKit.error) throw recoveryKit.error;
 if (recoveryKit.status !== 0) process.exit(recoveryKit.status ?? 1);
 
+const ownerGuide = spawnSync(process.execPath, [
+  fileURLToPath(new URL("./prepare-owner-guide.mjs", import.meta.url)),
+], { stdio: "inherit" });
+if (ownerGuide.error) throw ownerGuide.error;
+if (ownerGuide.status !== 0) process.exit(ownerGuide.status ?? 1);
+
 if (managedLinux && command === "build") {
   const result = spawnSync("bash", [
     fileURLToPath(new URL("./build-verified.sh", import.meta.url)), ...args,

@@ -1,5 +1,91 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Owner handbook and current-record rehearsal, release 37
+
+Continued published version 36, source `bd14e6efd02786b2368532625e7b36cc5e246bd9`. Accepted viewer
+appearance, catalog/media/accounts, native identity/private audience, free mode,
+dependencies, schema and immutable migrations are preserved.
+
+The fourth fixed milestone's operating-guide deliverable is complete: 23 Roman
+Urdu topics with current button names, ordered actions, result checks, five-role
+reference, supported login/manual-renewal limits, backup/recovery/cutover/rollback
+instructions and a blank acceptance/Owner-walkthrough worksheet. The native
+Owner page and Markdown API authorize first; they contain static instructions,
+no private records or runtime keys. Studio, Handover and recovery-check links
+reach the guide. The matching source document is generated from the served
+handbook during each build, with no browser dependency/hydration code added.
+
+The existing design suite now renders the actual guide, inspects landmarks,
+labels/IDs/fragments and exercises its exact download/headers. Member, Editor,
+Support, Admin and suspended accounts cannot view/download it; anonymous
+downloads require sign-in. The full generated Markdown equals the served
+download and has no fixture account IDs, email or private request records.
+Existing mobile/desktop sidebar simulation includes the new exact guide route.
+These are rendered local semantics/controller checks, not real browser layout
+or screen-reader acceptance. Condensed React review retains authorization-first
+reads, static content, stable keys, native anchors and scoped responsive styles.
+
+Separately, all 15 complete current native table pages were read without writes.
+Their rows were projected through the actual current full-export field lists:
+14 export datasets and six records passed exact-row, foreign-key and SQLite
+integrity rehearsal using the existing offline checker and new temporary SQLite.
+Overall result is **Partial / exit 2** because only records were rehearsed;
+current own catalog/media are empty. Raw private input/export/report files were
+removed. The redacted counts/scope are recorded in
+`docs/verification/current-native-record-rehearsal.json`. A native-page projection
+is neither an actual HTTP export nor an atomic cross-table snapshot. No actual
+D1/R2 destination, codec, new-account/provider mapping, file recovery or cutover
+was tested. These six actual records are not added to local assertion counters.
+
+Production build, nonincremental TypeScript and the complete
+**28-suite / 10,907 recorded-check** run pass on one unchanged source/build.
+The run was 2026-10-05T11:34:17.625Z to 2026-10-05T11:37:22.813Z UTC.
+The increase from release 36's 10,860 is 47 design/navigation checks
+(1,085 to 1,132). Repeated builds/typechecks are not added; no new suite or
+readiness percentage is inferred.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1132 |
+| billing-owner | 236 |
+| payment-provider | 301 |
+| billing-ledger | 296 |
+| request-security | 506 |
+| write-access | 307 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2074 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `654cca5708333ba85a21d2bbdb9a05b8df656b09f6e44d3aae6771b46e1b0143`.
+Source SHA-256: `ae370cf5ae75e8f625f922b9ecddcf540610d4027df8c61a7ca06f9cea422a0d`.
+`docs/verification/latest-local-checks.json` is the full machine record.
+
+Live tables/schema, native identity/audience and runtime are compared separately
+after publication. The four practical acceptance milestones remain open:
+real merchant/events, hosted accounts/audience, devices/accessibility and
+measured delivery/cost/security, and isolated actual launch-data recovery.
+Final walkthrough remains part of actual Owner acceptance. No fresh dependency
+audit, live payment, added audience or completed hosted recovery is claimed.
+
 ## 5 October — Current staff permission at write time, release 36
 
 Continued published version 35, source `a2c2d08974e1055b8a005714b8661575a0c64495`. Accepted appearance,

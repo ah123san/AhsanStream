@@ -1,5 +1,28 @@
 # Operating Ahsan Stream
 
+## Owner A–Z handbook
+
+Open **Studio → A–Z operating guide** or **Launch & handover → Open A–Z
+operating guide**. Twenty-three Roman Urdu topics use the current button names,
+ordered actions and explicit result checks. They cover sign-in, uploads/resume,
+movies/series, profiles/settings, staff/support, manual annual billing,
+announcements, complete backup sets, offline/catalog/hosted recovery, rollback,
+errors, costs and buyer cutover. Viewer help remains separate.
+
+**Download A–Z guide** includes the same content, role reference and blank
+acceptance/Owner-walkthrough worksheet. Both route and download require Owner;
+the Markdown contains no actual user records or runtime keys. Framework builds
+generate `docs/OWNER-GUIDE.md` from the exact served source. Blank/Pending
+checklists do not close the four fixed milestones.
+
+The 5 October current-record rehearsal uses complete native read-only pages,
+projected with current full-export fields, rather than an actual HTTP export.
+Fourteen datasets and six records match in temporary local SQLite. Overall
+Partial: media/hosted destination/provider/identity are not exercised and the
+current own catalog/media are empty. The native table pages are not a single
+cross-table transaction. `docs/verification/current-native-record-rehearsal.json`
+keeps only redacted scope/counts/results; raw private local inputs are removed.
+
 ## Daily use
 
 **My List** can search a title name, filter Movies/Series and sort Recently saved,
@@ -194,7 +217,7 @@ Preserve the Site project ID and existing audience. Use the native Sites source/
 
 Run actual browser/device checks and measure delivery capacity, concurrent playback and storage/bandwidth costs. Exercise recovery. Confirm the intended hosting audience and domain. Annual billing is now part of the defined next web release: see `docs/RELEASE-SCOPE.md` and the Owner's four open completion milestones in Launch & handover. Billing code, conditional customer/owner checkout, signed confirmation and paid uploaded-media guards are implemented, but no real merchant account/keys, final price or live approval are configured. Follow `docs/BILLING.md`; real provider and hosted-device acceptance remain. Automatic encoding, scheduled backups, native apps and a specific hosting transfer have later releases. A successful deployment alone does not complete any launch milestone.
 
-Review docs/SECURITY.md before changing access or hosting. Complete dependency audit currently retains one unpatched build/lint advisory; the production-only selection is not a substitute for the full tree. Private preview/download responses use no-store; published media in free mode retains its ordinary private five-minute caching; paid video/subtitle delivery checks current entitlement and uses no-store.
+Review docs/SECURITY.md before changing access or hosting. The previous complete dependency audit retains one unpatched build/lint advisory; the production-only selection is not a substitute for the full tree. Private previews/downloads and uploaded video/subtitle responses use no-store in both free and paid mode. Published posters retain private five-minute caching. Current access is checked before media conditions/ranges; already buffered bytes cannot be recalled.
 
 After a build, verify-media-concurrency.mjs exercises bounded loopback bursts with exact media ranges and concurrent own-account saves/exports. It accepts no deployed URL or existing state. Its local timings and assertions do not determine public hosting capacity, browser decoding or delivery cost; use them as regression evidence alongside actual-device and hosted measurements.
 

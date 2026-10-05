@@ -5,7 +5,7 @@ export default async function Handover(){
  const owner=await adminPage('/admin/handover','owner'),review=await handoverReview(owner.userId),catalog=review.catalog,media=review.media,backups=review.backups;
  const videoGaps=Number(catalog.moviesWithoutVideo)+Number(catalog.episodesWithoutVideo)+Number(catalog.seriesWithoutEpisodes);
  return <>
-  <div className="admin-heading"><div><span className="section-kicker">OWNER REVIEW</span><h1>Launch & handover</h1><p>See what is stored now and what still needs a launch or buyer review.</p></div><a className="button secondary" href="/api/admin/handover">Download review</a></div>
+  <div className="admin-heading"><div><span className="section-kicker">OWNER REVIEW</span><h1>Launch & handover</h1><p>See what is stored now and what still needs a launch or buyer review.</p></div><div className="form-actions"><a className="button primary" href="/admin/guide">Open A–Z operating guide</a><a className="button secondary" href="/api/admin/handover">Download review</a></div></div>
   <div className="metrics-grid">
    <section className="admin-panel metric"><span>Your stored catalog</span><strong>{catalog.titles||0} titles</strong><p>{catalog.movies||0} movies · {catalog.series||0} series · {catalog.episodes||0} episodes</p><p>{catalog.published||0} published · {catalog.drafts||0} drafts</p></section>
    <section className="admin-panel metric"><span>Uploaded media</span><strong>{media.readyFiles||0} ready files</strong><p>{(Number(media.readyBytes)/1048576).toFixed(1)} MB · {media.incompleteUploads||0} incomplete uploads</p><p>Storage: {review.storage.media}</p></section>

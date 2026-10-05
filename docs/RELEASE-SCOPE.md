@@ -50,6 +50,16 @@ new milestone or optional product. Already-issued storage I/O is not rolled
 back; denied upload metadata stays unpublished and recoverable. Actual native
 sign-in/audience and practical acceptance remain open.
 
+Release 37 completes the fourth milestone's operating-guide deliverable: 23
+Roman Urdu topics, protected native reading/download, matching source manual,
+Owner walkthrough worksheet and concrete recovery/rollback/cutover steps.
+The actual current native table pages also pass a six-record, 14-dataset local
+SQLite rehearsal; its overall result is Partial, with zero own media and no
+hosted import/identity/provider test. A native-page projection is not an actual
+HTTP export or atomic snapshot. This does not close the hosted recovery stage
+or add a milestone. The remaining inputs are the real launch catalog/files,
+an agreed isolated destination and actual hosted account/provider journeys.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional
