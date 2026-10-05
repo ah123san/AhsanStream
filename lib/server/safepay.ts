@@ -4,11 +4,16 @@ import { HttpError } from './authorization';
 import type { BillingOrder,ConfirmedBillingEvent } from './billing-ledger';
 import { attachPaymentReference,recordConfirmedBillingEvent } from './billing-ledger';
 import { row,now } from './storage';
-import { activeAnnualOffer } from './billing-offer';
+import { activeMembershipOffer } from './billing-offer';
 type Json=Record<string,unknown>;
 export const PAYMENT_BODY_LIMIT=64*1024;
 function object(value:unknown):Json{if(!value||typeof value!=='object'||Array.isArray(value))throw new HttpError('The payment response needs a review.',503);return value as Json;}
 function token(value:unknown,prefix:string){if(typeof value!=='string'||!new RegExp('^'+prefix+'[A-Za-z0-9_-]{16,160}$').test(value))throw new HttpError('Invalid payment identifier.');return value;}
+function verifyOrderMetadata(value:unknown,order:BillingOrder){
+ if(value===undefined)return;
+ const metadata=object(value);
+ if((metadata.order_id!==undefined&&metadata.order_id!==order.id)||(metadata.period_months!==undefined&&metadata.period_months!==order.period_months))throw new HttpError('The provider order reference or duration does not match.',409);
+}
 async function providerRequest(config:SafepayConfig,path:string,method='GET',payload?:Json):Promise<Json>{
  let response:Response;
  try{response=await fetch(config.apiOrigin+path,{method,headers:{Accept:'application/json','X-SFPY-MERCHANT-SECRET':config.secretKey,...(method==='POST'?{'Content-Type':'application/json'}:{})},body:payload?JSON.stringify(payload):undefined,redirect:'manual',signal:AbortSignal.timeout(15000)});}
@@ -24,16 +29,18 @@ function verifiedTracker(result:Json,config:SafepayConfig,order:BillingOrder,exp
  const tracker=object(object(result.data).tracker),quote=object(object(tracker.purchase_totals).quote_amount);
  const reference=token(tracker.token,'track_'),environment=config.environment==='sandbox'?'sandbox':'production';
  if((expectedReference&&reference!==expectedReference)||tracker.client!==config.publicKey||tracker.environment!==environment||quote.amount!==order.amount_minor||quote.currency!==order.currency)throw new HttpError('The provider payment does not match its saved order.',409);
- const metadata=tracker.metadata;if(metadata!==undefined){const saved=object(metadata).order_id;if(saved!==undefined&&saved!==order.id)throw new HttpError('The provider order reference does not match.',409);}
+ verifyOrderMetadata(tracker.metadata,order);
  return {reference,state:typeof tracker.state==='string'?tracker.state:''};
 }
 export async function prepareSafepayOrder(order:BillingOrder,config=safepayConfig()){
  if(order.provider!=='safepay'||order.environment!==config.environment)throw new HttpError('Payment environment does not match this order.',409);
+ if(!['USD','PKR'].includes(order.currency)||![1,12].includes(order.period_months))throw new HttpError('This order price or duration needs an owner review.',409);
  if(order.provider_reference)return order;
  if(config.environment==='live'){
-  const offer=await activeAnnualOffer();if(offer.plan.amountMinor!==order.amount_minor||offer.plan.currency!==order.currency)throw new HttpError('The annual offer changed before checkout. Review your saved order.',409);
+  const offer=await activeMembershipOffer(),plan=offer.plans.find(item=>item.periodMonths===order.period_months);
+  if(!plan||plan.amountMinor!==order.amount_minor||plan.currency!==order.currency)throw new HttpError('The membership offer changed before checkout. Review your saved order.',409);
  }
- const result=await providerRequest(config,'/order/payments/v3/','POST',{merchant_api_key:config.publicKey,intent:'CYBERSOURCE',mode:'payment',entry_mode:'raw',currency:order.currency,amount:order.amount_minor,metadata:{order_id:order.id},include_fees:false});
+ const result=await providerRequest(config,'/order/payments/v3/','POST',{merchant_api_key:config.publicKey,intent:'CYBERSOURCE',mode:'payment',entry_mode:'raw',currency:order.currency,amount:order.amount_minor,metadata:{order_id:order.id,period_months:order.period_months},include_fees:false});
  const tracker=verifiedTracker(result,config,order);if(tracker.state!=='TRACKER_STARTED')throw new HttpError('The new checkout is not ready.',409);
  // Do not expose an unbound tracker URL. If two starts overlap, use the winner.
  try{return await attachPaymentReference(order.id,tracker.reference);}catch(error){
@@ -89,7 +96,7 @@ export async function handleSafepayEvent(request:Request){
  const order=await row<BillingOrder>("SELECT * FROM billing_orders WHERE provider='safepay' AND environment=? AND provider_reference=?",config.environment,reference);
  if(!order)throw new HttpError('The payment event has no matching saved order.',409);
  if(data.intent!=='CYBERSOURCE')throw new HttpError('Unexpected payment intent.',409);
- if(data.metadata!==undefined){let metadata:Json;try{metadata=object(data.metadata);}catch{throw new HttpError('Invalid signed payment metadata.');}if(metadata.order_id!==undefined&&metadata.order_id!==order.id)throw new HttpError('The signed order reference does not match.',409);}
+ verifyOrderMetadata(data.metadata,order);
  const base={provider:'safepay',environment:order.environment,eventId,orderId:order.id,reference,amountMinor:order.amount_minor,currency:order.currency};
  let event:ConfirmedBillingEvent;
  if(envelope.type==='payment.succeeded'){

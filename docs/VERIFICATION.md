@@ -1,5 +1,94 @@
 # Verification record — 2–5 October 2026
 
+## 5 October — Monthly/yearly USD membership flow, release 38
+
+Continued published version 37, source `227992a48149f06bfca750f8c05fb51a9cd4491a`.
+The owner explicitly added monthly pricing to the earlier annual scope and
+requested $1 USD monthly / $10 USD yearly. The four practical milestones remain
+the same; this scope amendment is recorded in `RELEASE-SCOPE.md`.
+
+Both exact starting drafts appear in native English/Roman Urdu pricing cards,
+with manual renewal, a truthful comparison against twelve monthly purchases,
+responsive grid rules and purchase consent when checkout is approved. Free-mode
+preview creates no invoice/setting and has no purchase form. Owner billing saves
+both prices/currency atomically with stale-form and current-Owner guards.
+
+Every order snapshots its amount, USD/PKR currency and one- or twelve-month
+calendar duration before provider preparation. Server confirmation uses this
+snapshot after price changes; request IDs cannot switch durations. Mixed
+renewals append against the guarded paid tail, refunds preserve real coverage
+gaps, and delayed success cannot revive a refunded period. The owner sandbox
+now also explicitly resumes interrupted unbound orders without a second invoice.
+History, own receipts/account exports and Owner order review show duration.
+Version-3 full backups preserve it. Earlier nine SQL files/snapshots/journal
+entries are unchanged; the generated tenth migration adds a constant twelve-month
+default. Exact older version-1/2 exports restore with that known default, while
+current records require their duration. Original media-integrity rules remain.
+
+Focused checks use fresh storage and synthetic gateway responses with external
+network blocked. The final full run includes built-Worker native-form USD
+purchases for both durations, leap-year/month boundaries, signed currency and
+metadata mismatches, legacy annual PKR coexistence, receipts/export/refunds,
+plan/price conflicts, ownership changing immediately before save, sandbox
+recovery and explicit legacy/current offline restore. Rendered semantics checks
+cover the pricing/Owner pages; browser layout/decoding/accessibility acceptance
+has not been performed. Condensed React review retains server rendering,
+authorization before private reads, parallel independent reads, native labelled
+forms, stable plan IDs/keys and scoped responsive/forced-color styling; no new
+browser dependency or billing client state is added.
+
+Production build, nonincremental TypeScript and the complete
+**28-suite / 11,148 recorded-check** run pass on one unchanged source/build.
+The run was 2026-10-05T12:43:11.363Z to 2026-10-05T12:46:12.630Z UTC.
+The change from release 37 is 78 provider checks, 62 billing-ledger checks,
+99 recovery-kit checks and two request-security checks. Failed pre-final runs,
+focused repetitions and repeated builds are not added to the counter. One old
+streaming rejection expected backup version 3 to be unsupported; it now checks
+future version 4, while current version 3 remains accepted.
+
+| Suite | Recorded checks |
+| --- | ---: |
+| streaming | 765 |
+| design-navigation | 1132 |
+| billing-owner | 236 |
+| payment-provider | 379 |
+| billing-ledger | 358 |
+| request-security | 508 |
+| write-access | 307 |
+| media-delivery | 719 |
+| media-integrity | 210 |
+| collections | 461 |
+| series | 202 |
+| restore | 151 |
+| recovery-kit | 2173 |
+| support-threads | 150 |
+| support-writes | 139 |
+| settings | 66 |
+| saved-list | 255 |
+| viewer-support | 206 |
+| publication | 381 |
+| editors | 255 |
+| staff-lists | 158 |
+| media-picker | 278 |
+| media-picker-client | 56 |
+| player | 281 |
+| uploads | 44 |
+| account-export | 50 |
+| backup-export | 74 |
+| media-concurrency | 1154 |
+
+Build SHA-256: `ea6e812d4f46c3c104ddff3f482b684a6259d46cd92eecb18774dcbd4b04acf3`.
+Source SHA-256: `7491c18aa81595be90b247edc02774a56d6ab530f5935e612571aad577e11b21`.
+`docs/verification/latest-local-checks.json` is the full machine record.
+
+Native records/schema, identity/audience and protected runtime are compared
+separately after publication. The draft amounts are owner-requested prices,
+not proven merchant acceptance or profit after fees. Real account setup,
+actual sandbox payments/refunds, callback reachability on this owner-private
+hosting and deliberate protected live activation remain required. No automatic
+recurring debit, real charge, bank settlement, practical-stage closure or fresh
+dependency audit is claimed.
+
 ## 5 October — Owner handbook and current-record rehearsal, release 37
 
 Continued published version 36, source `bd14e6efd02786b2368532625e7b36cc5e246bd9`. Accepted viewer

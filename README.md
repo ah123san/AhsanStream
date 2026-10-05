@@ -13,6 +13,14 @@ A streaming website, currently in free mode, with movies, series, uploaded media
 
 Viewing remains free. No subscription or payment processor is active. Publishing a title does not change the hosted Site's audience; this Site remains owner-private until the owner chooses different platform sharing settings.
 
+Release 38 implements the owner's requested **$1 USD monthly / $10 USD yearly**
+starting drafts. Membership shows readable pricing cards; Owner billing saves
+both prices together with one currency and a reviewed approval token. Checkout,
+confirmation, mixed renewals, refunds, receipts and recovery use immutable
+one- or twelve-month order snapshots. Older annual PKR settings/invoices remain
+intact. Viewing remains free, no automatic debits are configured, and actual
+merchant/sandbox/event-delivery acceptance is still required. See [BILLING.md](docs/BILLING.md).
+
 Release 37 completes the operating-guide deliverable within recovery/handover:
 an Owner-only native page, Markdown download and matching build-generated source
 manual, without a new browser dependency or writes to catalog/media/accounts.
@@ -46,8 +54,8 @@ unfinished checkout at its original approved price without creating a new order.
 
 Release 29 introduced annual draft pricing, private membership/payment records,
 customer checkout, owner sandbox tests, signed Safepay confirmation and uploaded
-video membership checks. Free viewing is unchanged: no merchant keys, final
-annual price or live approval are configured. The owner has **Membership &
+video membership checks. Free viewing is unchanged: no merchant keys or live approval are configured.
+The owner-requested USD starting drafts were added in release 38. The owner has **Membership &
 payments**; viewers have **Membership & payments** in their account navigation.
 New customer purchase controls appear only with protected release/price approval
 and protected catalog delivery. Records include manual renewals, expiry, refunds
@@ -127,9 +135,9 @@ The Owner's **complete media backup list** provides filename/type filters, 25-fi
 
 The owner can also store up to 10 catalog copies in private object storage, 5 MiB each, with a timestamp/counts and SHA-256/size verification before download or preview. Save retries use the same request ID; copies are not automatically removed. Confirmed removal affects only that copy. Keep downloaded copies separately because website storage shares the same hosting. Backups are manual; scheduled backups and full-account import are not implemented. Owner-only catalog recovery previews a JSON backup, keeps existing titles/current episodes, and adds missing titles as drafts or missing episodes into existing draft series. Published series must explicitly be set to Draft before recovering episodes. Occupied episode numbers are skipped and cross-series ID conflicts are rejected. Matching ready-media references are reused; missing references are cleared with warnings. Temporary previews expire after 30 minutes and only the latest three are kept. Full hosting/account recovery needs an isolated migration.
 
-Confirmed full exports also include **ready saved catalog-copy records**, including their original IDs, owner/object mappings, byte sizes and SHA-256 values. Download those JSON files separately from **Manage saved catalog copies**; their contents are not embedded in the full export or media-file list. Interrupted copies and temporary recovery-preview payload/tokens are excluded explicitly. Catalog-only exports remain free of account and saved-copy records. New exports use backup format version 2 to preserve upload fingerprints. Catalog recovery and the offline kit also accept the exact earlier version-1 export; missing original fingerprints remain explicitly unverified.
+Confirmed full exports also include **ready saved catalog-copy records**, including their original IDs, owner/object mappings, byte sizes and SHA-256 values. Download those JSON files separately from **Manage saved catalog copies**; their contents are not embedded in the full export or media-file list. Interrupted copies and temporary recovery-preview payload/tokens are excluded explicitly. Catalog-only exports remain free of account and saved-copy records. New exports use backup format version 3 to preserve upload fingerprints and purchased membership durations. Catalog recovery and the offline kit also accept the exact earlier version-1/2 exports; financial records use the known twelve-month default, and missing original fingerprints remain explicitly unverified.
 
-New completed uploads keep server-computed SHA-256 fingerprints for every 8 MiB part, including the final partial part, in a separate credential-free integrity record. The complete media list and file details distinguish recorded fingerprints from older unknown files. Version-2 database/file manifests preserve this evidence. The Owner's recovery kit compares every downloaded byte and rejects same-size corruption; older files with no original fingerprints produce an explicit Partial result. File-list row/byte admission happens inside D1 before large integrity payloads reach the Worker. Protect the export as well as the downloads; fingerprints are not a codec test or signed certificate. See [RECOVERY-CHECK.md](docs/RECOVERY-CHECK.md).
+New completed uploads keep server-computed SHA-256 fingerprints for every 8 MiB part, including the final partial part, in a separate credential-free integrity record. The complete media list and file details distinguish recorded fingerprints from older unknown files. Version-2 file manifests and version-2/3 database exports preserve this evidence. The Owner's recovery kit compares every downloaded byte and rejects same-size corruption; older files with no original fingerprints produce an explicit Partial result. File-list row/byte admission happens inside D1 before large integrity payloads reach the Worker. Protect the export as well as the downloads; fingerprints are not a codec test or signed certificate. See [RECOVERY-CHECK.md](docs/RECOVERY-CHECK.md).
 
 The activity overview uses saved progress and member activity. It does not claim anonymous audience totals, a count of every video play or revenue. Clearing viewer history changes progress-based figures.
 
@@ -207,15 +215,16 @@ node scripts/verify-payment-provider.mjs
 node scripts/verify-billing-admin.mjs
 ```
 
-The release 30 full-run evidence is recorded in [VERIFICATION.md](docs/VERIFICATION.md)
+The current full-run evidence is recorded in [VERIFICATION.md](docs/VERIFICATION.md)
 and the JSON report above, separate from older partial/historical records.
-Coverage includes annual billing, signed confirmation, customer/owner checkout,
+Coverage includes monthly/yearly billing, signed confirmation, customer/owner checkout,
 review notes, private records, protected delivery and preserved free-mode flows.
 Provider responses are
 local fixtures with external network blocked, not real merchant sandbox results.
-All eight released migrations/snapshots, schema, journal, Site identity/bindings
-and dependency selections remain unchanged in release 30. The package scripts
-add the full-check command without a dependency or lockfile change.
+Earlier migration SQL/snapshots/journal entries remain immutable; the new
+duration column is appended after the prior nine migrations. Site identity,
+storage bindings, free viewing, native audience and dependency selections are
+preserved. No dependency or lockfile change is needed for dual-plan support.
 The previous unpatched build/lint advisory remains recorded in
 [SECURITY.md](docs/SECURITY.md); this continuation claims no fresh dependency
 audit. Actual browser decoding, hosted sign-in, production delivery/cost and

@@ -16,7 +16,7 @@ const columns={
  support_messages:'id,ticket_id,user_id,message,staff,created_at',
  audit_events:'id,actor_id,actor_email,action,target_id,details,created_at',
  catalog_backups:'id,owner_id,object_key,filename,status,size,sha256,title_count,episode_count,created_at',
- billing_orders:'id,user_id,request_id,provider,environment,provider_reference,amount_minor,currency,status,created_at,updated_at,paid_at,period_start,period_end',
+ billing_orders:'id,user_id,request_id,provider,environment,provider_reference,amount_minor,currency,period_months,status,created_at,updated_at,paid_at,period_start,period_end',
  billing_events:'id,provider,environment,event_id,order_id,kind,fingerprint,applied,received_at'
 } as const;
 type BackupTable=keyof typeof columns;
@@ -47,9 +47,9 @@ export async function exportBackup(full=false,maxBytes=BACKUP_EXPORT_LIMIT){
   if(!size||rows.length!==size.row_count)throw new Error('Backup export snapshot was incomplete.');
   data[set.table]=rows;
  });
- const notes=['This JSON includes database records and a media manifest, not video or image bytes.','Download each ready media file separately. A copy on different hosting needs new storage bindings and authentication mapping.','Version 2 preserves server-verified SHA-256 chunk fingerprints for completed uploads that have them. Empty integrity records mark older/unverified media; they do not prove original bytes.'];
+ const notes=['This JSON includes database records and a media manifest, not video or image bytes.','Download each ready media file separately. A copy on different hosting needs new storage bindings and authentication mapping.','Version 3 preserves purchased membership durations as well as server-verified SHA-256 chunk fingerprints for completed uploads that have them. Empty integrity records mark older/unverified media; they do not prove original bytes.'];
  if(full)notes.push('Ready saved catalog-copy records are included. Download their JSON files separately from Saved backups. Interrupted copies and temporary recovery previews are excluded.','Billing orders and event deduplication records are included. Protect this financial data and map account IDs when recovering on other hosting. Provider credentials are not included.');
- const exportedAt=new Date().toISOString(),payload={format:'ahsan-stream-backup',version:2,exportedAt,scope:full?'full':'catalog',mediaIncluded:false,incompleteUploadsIncluded:false,savedCatalogCopiesIncluded:full,incompleteCatalogCopiesIncluded:false,temporaryRecoveryPreviewsIncluded:false,notes,tables:data};
+ const exportedAt=new Date().toISOString(),payload={format:'ahsan-stream-backup',version:3,exportedAt,scope:full?'full':'catalog',mediaIncluded:false,incompleteUploadsIncluded:false,savedCatalogCopiesIncluded:full,incompleteCatalogCopiesIncluded:false,temporaryRecoveryPreviewsIncluded:false,notes,tables:data};
  const content=JSON.stringify(payload,null,2),bytes=new TextEncoder().encode(content);if(bytes.length>maxBytes)throw large();
  return {content,bytes,payload};
 }

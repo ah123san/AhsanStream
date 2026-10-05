@@ -38,15 +38,15 @@ async function request(route,{user=OWNER,method='GET',data,raw,headers:extra={},
  const text=(await response.text()).replaceAll('<!-- -->','');
  return {status:response.status,headers:response.headers,text,json:()=>JSON.parse(text)};
 }
-function fixtureTracker(reference){const item=trackers.get(reference);if(!item)throw new Error('An unseeded local provider tracker was requested.');return {token:reference,client:synthetic.SAFEPAY_PUBLIC_KEY,environment:item.environment,state:item.state,metadata:{order_id:item.id},purchase_totals:{quote_amount:{amount:item.amount,currency:'PKR'}}};}
+function fixtureTracker(reference){const item=trackers.get(reference);if(!item)throw new Error('An unseeded local provider tracker was requested.');return {token:reference,client:synthetic.SAFEPAY_PUBLIC_KEY,environment:item.environment,state:item.state,metadata:{order_id:item.id},purchase_totals:{quote_amount:{amount:item.amount,currency:item.currency||'PKR'}}};}
 function providerMock(){
  return async request=>{
   const url=new URL(request.url),route=url.pathname,method=request.method;
   if(!['https://sandbox.api.getsafepay.com','https://api.getsafepay.com'].includes(url.origin))throw new Error('External networking is blocked by the local provider fixture.');
   if(route==='/order/payments/v3/'&&method==='POST'){
-   const data=await request.json();calls.push({path:route,method,amount:data.amount,orderId:data.metadata.order_id});
+   const data=await request.json();calls.push({path:route,method,amount:data.amount,currency:data.currency,periodMonths:data.metadata.period_months,orderId:data.metadata.order_id});
    if(setupUnavailable){setupUnavailable=false;return Response.json({error:'fixture setup unavailable'},{status:503});}
-   const reference='track_'+randomUUID();trackers.set(reference,{id:data.metadata.order_id,amount:data.amount,environment:url.hostname.startsWith('sandbox.')?'sandbox':'production',state:'TRACKER_STARTED'});
+   const reference='track_'+randomUUID();trackers.set(reference,{id:data.metadata.order_id,amount:data.amount,currency:data.currency,environment:url.hostname.startsWith('sandbox.')?'sandbox':'production',state:'TRACKER_STARTED'});
    const tracker=fixtureTracker(reference);if(setupOverride){Object.assign(tracker,setupOverride);setupOverride=null;}
    return Response.json({data:{tracker},status:{errors:[],message:'success'}});
   }
@@ -76,23 +76,23 @@ async function savePrice(price='125.00'){
  const token=(await request('/admin/billing')).text.match(/name="expected_plan"[^>]*value="([^"]+)"/)[1];
  same((await request('/api/admin/billing',{method:'POST',data:{annual_price:price,expected_plan:token,confirm_draft:'yes'}})).status,200,'The owner saves a draft price without enabling a checkout.');
 }
-const purchase=(requestId=randomUUID())=>({action:'start',request_id:requestId,expected_plan:approvedHash,confirm_purchase:'yes'});
-async function newLive(user=VIEWER,{native=false,requestId=randomUUID()}={}){
- const result=await request('/api/membership/checkout',{user,method:'POST',native,data:purchase(requestId)});
+const purchase=(requestId=randomUUID(),planId='yearly',token=approvedHash)=>({action:'start',plan_id:planId,request_id:requestId,expected_plan:token,confirm_purchase:'yes'});
+async function newLive(user=VIEWER,{native=false,requestId=randomUUID(),planId='yearly',token=approvedHash}={}){
+ const result=await request('/api/membership/checkout',{user,method:'POST',native,data:purchase(requestId,planId,token)});
  same(result.status,native?303:200,'A reviewed own live checkout uses the native/enhanced form contract.');
  const location=native?result.headers.get('Location'):result.json().redirect;
  const id=new URL(location,'https://fixture.test').searchParams.get('id'),order=await first('SELECT * FROM billing_orders WHERE id=?',id);
  same(order.user_id,userId(user),'The checkout derives account ownership from trusted sign-in.');return order;
 }
-async function newTest(){
+async function newTest(planId='yearly'){
  const page=await request('/admin/billing');same(page.status,200,'The sandbox control renders for the owner.');
  const token=page.text.match(/name="expected_plan"[^>]*value="([^"]+)"/)?.[1];check(token,'The saved price review token is rendered.');
- const response=await request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',request_id:randomUUID(),expected_plan:token,confirm_sandbox:'yes'}});
+ const response=await request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',plan_id:planId,request_id:randomUUID(),expected_plan:token,confirm_sandbox:'yes'}});
  same(response.status,200,'A confirmed owner sandbox order starts: '+response.text+'; local transport calls: '+calls.length);return first('SELECT * FROM billing_orders WHERE id=?',new URL(response.json().redirect,'https://fixture.test').searchParams.get('id'));
 }
 function payload(order,type='payment.succeeded',changes={}){
  return {token:'evt_'+randomUUID(),version:'2.0.0',merchant_api_key:synthetic.SAFEPAY_PUBLIC_KEY,type,
-  data:{tracker:order.provider_reference,intent:'CYBERSOURCE',state:'TRACKER_ENDED',amount:order.amount_minor,currency:'PKR',metadata:{order_id:order.id},charged_at:{seconds:Math.floor(Date.now()/1000),nanos:0},...changes}};
+  data:{tracker:order.provider_reference,intent:'CYBERSOURCE',state:'TRACKER_ENDED',amount:order.amount_minor,currency:order.currency,metadata:{order_id:order.id},charged_at:{seconds:Math.floor(Date.now()/1000),nanos:0},...changes}};
 }
 async function event(value,{key=synthetic.SAFEPAY_WEBHOOK_SECRET,raw=JSON.stringify(value),...options}={}){
  const signature=createHmac('sha512',key).update(raw).digest('hex');
@@ -136,12 +136,12 @@ try{
  same((await request('/admin/billing/checkout?id='+order.id,{user:VIEWER})).status,404,'Viewers cannot open owner test records.');
  same((await request('/api/admin/billing/checkout',{method:'POST',data:{action:'check',order_id:randomUUID()}})).status,404,'A test status check cannot use an unknown order.');
  const retryToken=(await request('/admin/billing')).text.match(/name="expected_plan"[^>]*value="([^"]+)"/)[1],retryId=randomUUID();
- const retries=await Promise.all(Array.from({length:8},()=>request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',request_id:retryId,expected_plan:retryToken,confirm_sandbox:'yes'}})));
+ const retries=await Promise.all(Array.from({length:8},()=>request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',plan_id:'yearly',request_id:retryId,expected_plan:retryToken,confirm_sandbox:'yes'}})));
  check(retries.every(value=>value.status===200),'Concurrent sandbox starts converge on a bound saved order.');
  same(new Set(retries.map(value=>value.json().redirect)).size,1,'No second checkout order is exposed across retries.');
  same((await first('SELECT COUNT(*) AS n FROM billing_orders WHERE user_id=? AND request_id=?',userId(OWNER),retryId)).n,1,'Concurrent starts persist one owner request.');
  setupOverride={purchase_totals:{quote_amount:{amount:1,currency:'PKR'}}};
- const badStart=await request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',request_id:randomUUID(),expected_plan:retryToken,confirm_sandbox:'yes'}});
+ const badStart=await request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',plan_id:'yearly',request_id:randomUUID(),expected_plan:retryToken,confirm_sandbox:'yes'}});
  same(badStart.status,409,'Wrong provider amounts cannot expose a hosted checkout URL.');
  same((await query("SELECT * FROM billing_orders WHERE provider_reference IS NULL")).length,1,'A mismatched provider response stays unbound and unpaid.');
  passportOverride={private:'unexpected'};
@@ -226,7 +226,7 @@ try{
  const display=language=>({section:'display',language,theme:'dark',textSize:'standard',contrast:'standard',cardSize:'comfortable'});
  same((await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('ur-Latn')})).status,200,'Customer language changes use the existing preferences route.');
  const urMembership=await request('/membership',{user:VIEWER}),urCheckout=await request('/membership/checkout?id='+live.id,{user:VIEWER});
- check(urMembership.text.includes('annual price aur manual renewal')&&urMembership.text.includes('Aap ke payment records'),'Roman Urdu explains purchase terms and own payment records.');
+ check(urMembership.text.includes('manual renewal ki terms samajhta hoon')&&urMembership.text.includes('Aap ke payment records'),'Roman Urdu explains purchase terms and own payment records.');
  check(urCheckout.text.includes('Safepay checkout kholein')&&urCheckout.text.includes('Payment status check karein'),'Roman Urdu checkout retains actionable provider and status controls.');
  same((await request('/api/account/preferences',{user:VIEWER,method:'POST',data:display('en')})).status,200,'Customer display preferences can return to English.');
  console.log('Checking interrupted live checkout recovery without a new order or price rewrite.');
@@ -250,7 +250,7 @@ try{
  const resumed=await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:resume,native:true});same(resumed.status,303,'Interrupted checkout resumes with a native HTML form.');
  same(resumed.headers.get('Location'),'/membership/checkout?id='+interrupted.id+'&notice=prepared','The retry returns to the same saved order.');
  const recovered=await first('SELECT * FROM billing_orders WHERE id=?',interrupted.id);
- for(const key of ['id','user_id','request_id','amount_minor','currency','created_at','status','paid_at','period_start','period_end'])same(recovered[key],interrupted[key],'Preparing a retry preserves saved ownership, price and financial state.');
+ for(const key of ['id','user_id','request_id','amount_minor','currency','period_months','created_at','status','paid_at','period_start','period_end'])same(recovered[key],interrupted[key],'Preparing a retry preserves saved ownership, price and financial state.');
  check(!!recovered.provider_reference,'The recovered order stores a verified provider reference.');
  same((await first('SELECT COUNT(*) AS n FROM billing_orders WHERE user_id=? AND request_id=?',userId(VIEWER),interruptedRequest)).n,1,'Recovery cannot add a second order for the interrupted request.');
  const preparedCalls=calls.filter(item=>item.path==='/order/payments/v3/').length;
@@ -353,5 +353,48 @@ try{
  same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase()})).status,503,'Missing release approval blocks the customer purchase flow as well.');
  await close();await open({...approvedLive,STREAM_ACTIVE_PLAN_HASH:''});await savePrice();
  const hashState=await state();same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase()})).status,503,'Live runtime keys alone cannot approve an annual price.');same(await state(),hashState,'A missing price approval cannot write a new customer order.');same(calls.length,0,'A missing price approval cannot contact the provider.');
+
+ {
+ console.log('Checking both USD plan purchases, saved duration, renewals and legacy invoice coexistence.');
+ const dualRaw=JSON.stringify({version:2,monthlyAmountMinor:100,annualAmountMinor:1000,currency:'USD',renewal:'manual',status:'draft'}),dualHash=createHash('sha256').update(dualRaw).digest('hex');
+ await close();await open({...approvedLive,STREAM_ACTIVE_PLAN_HASH:dualHash});
+ const initialDual=(await request('/admin/billing')).text.match(/name="expected_plan"[^>]*value="([^"]+)"/)[1];
+ same((await request('/api/admin/billing',{method:'POST',native:true,data:{monthly_price:'1.00',annual_price:'10.00',currency:'USD',expected_plan:initialDual,confirm_draft:'yes'}})).status,303,'Both dollar prices save without client JavaScript.');
+ same((await first("SELECT value FROM settings WHERE key='annual_membership_plan'")).value,dualRaw,'The reviewed runtime hash identifies the exact two-price draft.');
+ const dualPage=await request('/membership',{user:VIEWER});
+ for(const [id,price] of [['monthly','$1.00 USD'],['yearly','$10.00 USD']])check(dualPage.text.includes('data-membership-plan="'+id+'"')&&dualPage.text.includes('name="plan_id" value="'+id+'"')&&dualPage.text.includes(price),'Each actual purchase card has a named plan and exact USD price.');
+ check(dualPage.text.includes('Save $2.00 USD compared with 12 monthly purchases')&&dualPage.text.includes('No automatic future charges'),'Price comparison and manual renewal are clear before purchase.');
+ const invalidDual=await state(),invalidCalls=calls.length;
+ for(const data of [{...purchase(randomUUID(),'weekly',dualHash)},{...purchase(randomUUID(),'monthly',dualHash),period_months:'12'},{...purchase(randomUUID(),'monthly',dualHash),currency:'PKR'},{...purchase(randomUUID(),'monthly',dualHash),amount_minor:'1000'},new URLSearchParams([...Object.entries(purchase(randomUUID(),'monthly',dualHash)),['plan_id','yearly']])])same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data})).status,400,'A browser cannot supply currency, amount, duration or ambiguous plan selection.');
+ const missingPlan=purchase(randomUUID(),'monthly',dualHash);delete missingPlan.plan_id;same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:missingPlan})).status,400,'A purchase requires an explicit valid plan.');
+ same(await state(),invalidDual,'Invalid dual-plan forms preserve all records.');same(calls.length,invalidCalls,'Invalid plan selection makes no provider request.');
+ const sharedRequest=randomUUID(),monthly=await newLive(VIEWER,{native:true,planId:'monthly',token:dualHash,requestId:sharedRequest});
+ same([monthly.amount_minor,monthly.currency,monthly.period_months],[100,'USD',1],'The actual adapter snapshots one dollar and one month.');
+ same([calls.find(call=>call.orderId===monthly.id).amount,calls.find(call=>call.orderId===monthly.id).currency,calls.find(call=>call.orderId===monthly.id).periodMonths],[100,'USD',1],'The provider receives exact minor units and matching server duration metadata.');
+ const switchState=await state(),switchCalls=calls.length;same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase(sharedRequest,'yearly',dualHash)})).status,409,'A saved monthly request cannot be reused as a yearly checkout.');same(await state(),switchState,'A request-plan mismatch cannot rewrite a monthly order.');same(calls.length,switchCalls,'A request-plan mismatch cannot create another provider tracker.');
+ const monthlyPage=await request('/membership/checkout?id='+monthly.id,{user:VIEWER});check(monthlyPage.text.includes('$1.00 USD')&&monthlyPage.text.includes('one month')&&!monthlyPage.text.includes('one year</h2>'),'The checkout reviews the purchased monthly duration.');
+ const monthlyCapture=payload(monthly),calendarStart=Date.parse('2024-01-31T12:13:14Z')/1000;
+ await db.prepare('UPDATE billing_orders SET created_at=?,updated_at=? WHERE id=?').bind(calendarStart,calendarStart,monthly.id).run();monthlyCapture.data.charged_at.seconds=calendarStart;
+ trackers.get(monthly.provider_reference).state='TRACKER_ENDED';
+ const signatureState=await state();same((await event({...monthlyCapture,token:'evt_'+randomUUID(),data:{...monthlyCapture.data,currency:'PKR'}})).status,409,'A signed PKR notification cannot settle a USD order.');same((await event({...monthlyCapture,token:'evt_'+randomUUID(),data:{...monthlyCapture.data,metadata:{order_id:monthly.id,period_months:12}}})).status,409,'Signed metadata cannot change a purchased month into a year.');same(await state(),signatureState,'Mismatched currency and duration metadata preserve the saved payment.');
+ same((await event(monthlyCapture)).status,200,'An exactly matched signed dollar capture confirms.');
+ const paidMonth=await first('SELECT * FROM billing_orders WHERE id=?',monthly.id);same(paidMonth.period_end,Date.parse('2024-02-29T12:13:14Z')/1000,'The built Worker grants the purchased calendar month across a leap-year January boundary.');
+ const monthReceipt=await request('/api/membership/receipt?id='+monthly.id,{user:VIEWER});same([monthReceipt.json().payment.amount_minor,monthReceipt.json().payment.currency,monthReceipt.json().payment.period_months],[100,'USD',1],'The own receipt keeps the exact USD monthly quote.');
+ const monthExport=await request('/api/account/export',{user:VIEWER});same(monthExport.json().paymentRecords.find(order=>order.id===monthly.id).period_months,1,'Own-account downloads include the purchased month.');
+ const yearly=await newLive(VIEWER,{planId:'yearly',token:dualHash});same([yearly.amount_minor,yearly.currency,yearly.period_months],[1000,'USD',12],'The yearly purchase snapshots ten dollars for one year.');
+ await db.prepare('UPDATE billing_orders SET created_at=?,updated_at=? WHERE id=?').bind(calendarStart,calendarStart,yearly.id).run();const yearlyCapture=payload(yearly);yearlyCapture.data.charged_at.seconds=calendarStart;trackers.get(yearly.provider_reference).state='TRACKER_ENDED';same((await event(yearlyCapture)).status,200,'A yearly renewal can follow a monthly purchase.');const paidYear=await first('SELECT * FROM billing_orders WHERE id=?',yearly.id);same([paidYear.period_start,paidYear.period_end],[paidMonth.period_end,Date.parse('2025-02-28T12:13:14Z')/1000],'The built Worker appends a year after the paid month with leap-day clamping.');
+ const fullDuration=await request('/api/admin/backup?scope=full&confirm=yes');same(fullDuration.json().version,3,'The actual full export declares duration-aware records.');same(fullDuration.json().tables.billing_orders.find(order=>order.id===monthly.id).period_months,1,'Financial backups retain monthly duration.');
+ const oldInvoice=await seedOrder('legacy-after-dollar-plans',OTHER,{state:'TRACKER_ENDED'});same((await request('/api/membership/checkout',{user:OTHER,method:'POST',data:{action:'check',order_id:oldInvoice.id}})).status,200,'A previously bound annual PKR invoice still confirms beside the new USD plans.');const oldPaid=await first('SELECT * FROM billing_orders WHERE id=?',oldInvoice.id);same([oldPaid.currency,oldPaid.amount_minor,oldPaid.period_months],['PKR',12500,12],'Legacy currency, price and duration remain intact.');
+ trackers.get(monthly.provider_reference).state='TRACKER_REFUNDED';same((await event(payload(monthly,'payment.refunded',{state:'TRACKER_REFUNDED',refund_amount:100,balance:0}))).status,200,'A confirmed full dollar-month refund is applied.');same((await event(monthlyCapture)).status,200,'A historical success remains acknowledged after the monthly refund.');same((await first('SELECT status FROM billing_orders WHERE id=?',monthly.id)).status,'refunded','Refunded USD membership cannot be revived by a replay.');
+ const priceBefore=await state(),oldQuote=await first('SELECT * FROM billing_orders WHERE id=?',yearly.id);same((await request('/api/admin/billing',{method:'POST',data:{monthly_price:'2.00',annual_price:'20.00',currency:'USD',expected_plan:dualHash,confirm_draft:'yes'}})).status,200,'An owner changes both dollar drafts without changing paid records.');same(await first('SELECT * FROM billing_orders WHERE id=?',yearly.id),oldQuote,'The purchased yearly record retains its original quote and duration.');const changedPriceState=await state(),changedPriceCalls=calls.length;same((await request('/api/membership/checkout',{user:VIEWER,method:'POST',data:purchase(randomUUID(),'monthly',dualHash)})).status,503,'Changing either plan requires a new exact price approval.');same(await state(),changedPriceState,'An outdated two-price approval cannot create a new order.');same(calls.length,changedPriceCalls,'An outdated two-price approval makes no provider call.');check(priceBefore[0].length===changedPriceState[0].length,'Saving drafts does not invent payments.');
+ await close();await open(synthetic);
+ const sandboxInitial=(await request('/admin/billing')).text.match(/name="expected_plan"[^>]*value="([^"]+)"/)[1];same((await request('/api/admin/billing',{method:'POST',data:{monthly_price:'1.00',annual_price:'10.00',currency:'USD',expected_plan:sandboxInitial,confirm_draft:'yes'}})).status,200,'Both owner sandbox choices use the saved dollar draft.');
+ const monthTest=await newTest('monthly'),yearTest=await newTest('yearly');same([monthTest.amount_minor,monthTest.period_months,yearTest.amount_minor,yearTest.period_months],[100,1,1000,12],'Owner tests use each selected duration and quote separately.');
+ setupUnavailable=true;const interruptedId=randomUUID(),interruptedResult=await request('/api/admin/billing/checkout',{method:'POST',data:{action:'start',plan_id:'monthly',request_id:interruptedId,expected_plan:dualHash,confirm_sandbox:'yes'}});same(interruptedResult.status,503,'A provider interruption leaves an unpaid, recoverable owner test.');const interruptedTest=await first('SELECT * FROM billing_orders WHERE user_id=? AND request_id=?',userId(OWNER),interruptedId);check(interruptedTest&&!interruptedTest.provider_reference&&interruptedTest.period_months===1,'The interrupted sandbox month keeps its original saved order.');const interruptedPage=await request('/admin/billing/checkout?id='+interruptedTest.id);check(interruptedPage.text.includes('Retry this test checkout')&&!interruptedPage.text.includes('>Check with Safepay</button>'),'An unbound test offers preparation rather than a nonfunctional status check.');
+ const testResume={action:'resume',order_id:interruptedTest.id,expected_plan:dualHash,confirm_sandbox:'yes'};same((await request('/api/admin/billing/checkout',{method:'POST',native:true,data:testResume})).status,303,'The owner resumes the same interrupted test without JavaScript.');const recoveredTest=await first('SELECT * FROM billing_orders WHERE id=?',interruptedTest.id);check(!!recoveredTest.provider_reference,'Recovered owner test is bound to a provider tracker.');same([recoveredTest.id,recoveredTest.amount_minor,recoveredTest.currency,recoveredTest.period_months,recoveredTest.status],[interruptedTest.id,100,'USD',1,'pending'],'Owner test recovery preserves identity, quote, duration and unpaid state.');same((await first('SELECT COUNT(*) AS n FROM billing_orders WHERE user_id=? AND request_id=?',userId(OWNER),interruptedId)).n,1,'Owner test recovery creates no second invoice.');
+ for(const order of [monthTest,yearTest]){trackers.get(order.provider_reference).state='TRACKER_ENDED';same((await event(payload(order))).status,200,'Each selected sandbox duration can confirm through the signed fixture.');}
+ same((await request('/api/membership')).json().membership.status,'none','Monthly and yearly sandbox successes never grant live access.');
+ check(!(await query('PRAGMA foreign_key_check')).length,'Both dollar durations and recovery leave no orphan references.');
+ }
 }finally{try{await close();}finally{await rm(temporary,{recursive:true,force:true});}}
 console.log('PASS: '+checks+' isolated provider-contract, exact-HMAC, owner checkout, return, refund, paid-delivery and preservation checks. No real gateway/device acceptance is implied.');

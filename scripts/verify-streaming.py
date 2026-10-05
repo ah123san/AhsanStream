@@ -499,7 +499,7 @@ try:
  expect(request('/api/admin/backup'),401)
  expect(request('/api/admin/backup',user=VIEWER),403)
  h,b=expect(request('/api/admin/backup',user=OWNER),200);backup=json.loads(b)
- assert backup['format']=='ahsan-stream-backup' and backup['version']==2 and backup['mediaIncluded'] is False and 'members' not in backup['tables'] and all(key in backup['tables'] for key in ['titles','episodes','assets','settings']);checks+=5
+ assert backup['format']=='ahsan-stream-backup' and backup['version']==3 and backup['mediaIncluded'] is False and 'members' not in backup['tables'] and all(key in backup['tables'] for key in ['titles','episodes','assets','settings']);checks+=5
  assert h['Cache-Control']=='private, no-store' and 'attachment' in h['Content-Disposition'];checks+=2
  expect(request('/api/admin/backup?scope=full',user=OWNER),400)
  _,b=expect(request('/api/admin/backup?scope=full&confirm=yes',user=OWNER),200);assert all(key in json.loads(b)['tables'] for key in ['members','profiles','watch_progress','support_tickets','audit_events']);checks+=1
@@ -528,7 +528,7 @@ try:
  expect(recovery_file(b'not json'),400,'valid Ahsan Stream')
  expect(recovery_file(backup,name='backup.txt'),400,'.json')
  expect(recovery_file({'format':'something-else','version':1,'tables':{}}),400,'supported')
- expect(recovery_file({**backup,'version':3}),400,'supported')
+ expect(recovery_file({**backup,'version':4}),400,'supported')
  expect(recovery_file(b'x'*(5*1024*1024+1)),413)
  _,body=expect(recovery_file(backup),200);preview=json.loads(body);existing_job=preview['redirect'].split('/')[-1]
  assert preview['preview']['titles']==0 and preview['preview']['kept']==len(backup['tables']['titles']);checks+=2

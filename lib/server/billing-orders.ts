@@ -11,7 +11,7 @@ export async function ownerBillingOrders(state:BillingAdminState){
  const clauses=['o.environment=?'],values:(string|number)[]=[state.environment],size=25;
  if(state.status==='review')clauses.push(pendingReview);else if(state.status){clauses.push('o.status=?');values.push(state.status);}
  if(state.q){clauses.push("instr(lower(o.id||char(10)||o.user_id||char(10)||COALESCE(m.email,'')||char(10)||COALESCE(o.provider_reference,'')),lower(?))>0");values.push(state.q);}
- const matched="SELECT o.id,o.user_id,o.request_id,o.provider,o.environment,o.provider_reference,o.amount_minor,o.currency,o.status,o.created_at,o.updated_at,o.paid_at,o.period_start,o.period_end,m.email,m.name AS account_name,"+reviewCount+" AS unreviewed FROM billing_orders o LEFT JOIN members m ON m.user_id=o.user_id WHERE "+clauses.join(' AND ');
+ const matched="SELECT o.id,o.user_id,o.request_id,o.provider,o.environment,o.provider_reference,o.amount_minor,o.currency,o.period_months,o.status,o.created_at,o.updated_at,o.paid_at,o.period_start,o.period_end,m.email,m.name AS account_name,"+reviewCount+" AS unreviewed FROM billing_orders o LEFT JOIN members m ON m.user_id=o.user_id WHERE "+clauses.join(' AND ');
  const prefix='WITH matched AS ('+matched+'),totals AS (SELECT COUNT(*) AS total FROM matched),paging AS (SELECT total,MAX(1,MIN(?,CAST((total+24)/25 AS INTEGER))) AS page FROM totals) ';
  const result=await database().batch([
   database().prepare(prefix+'SELECT total,page FROM paging').bind(...values,state.page),

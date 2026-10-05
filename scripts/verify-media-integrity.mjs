@@ -117,7 +117,7 @@ try{
   same((await db.prepare('SELECT integrity FROM assets WHERE id=?').bind(lockedId).first()).integrity,proof,'Interrupted finalization keeps original hashes or explicit legacy unknown state.');
   same((await request('/assets/'+lockedId+'?download=1')).bytes,legacyBytes,'Interrupted finalization returns original accepted bytes.');
  }
- const full=await request('/api/admin/backup?scope=full&confirm=yes');same(full.status,200,'Complete full export remains available.');same(full.json().version,2,'New database backup declares its format.');
+ const full=await request('/api/admin/backup?scope=full&confirm=yes');same(full.status,200,'Complete full export remains available.');same(full.json().version,3,'New database backup declares its format.');
  for(const asset of assets)same(full.json().tables.assets.find(row=>row.id===asset.id)?.integrity,asset.integrity,'Full export retains exact original hash evidence.');
  check(!full.text.includes('upload_id')&&!full.text.includes('"parts"')&&!full.text.includes('PRIVATE-R2-PART-ETAG'),'Full backups exclude temporary credentials rather than using part records.');
  for(const user of [null,VIEWER,SUPPORT,SUSPENDED]){

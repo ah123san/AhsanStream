@@ -1,8 +1,8 @@
 import { database,row,now } from './storage';
 import { HttpError } from './authorization';
 import { viewingConfigurationSummary } from './billing-config';
-export const PAYMENT_RECORD_FIELDS='id,provider,amount_minor,currency,status,created_at,paid_at,period_start,period_end';
-export type PaymentRecord={id:string;provider:string;amount_minor:number;currency:string;status:string;created_at:number;paid_at:number;period_start:number;period_end:number};
+export const PAYMENT_RECORD_FIELDS='id,provider,amount_minor,currency,period_months,status,created_at,paid_at,period_start,period_end';
+export type PaymentRecord={id:string;provider:string;amount_minor:number;currency:string;period_months:1|12;status:string;created_at:number;paid_at:number;period_start:number;period_end:number};
 export async function ownMembership(userId:string,requestedPage=1){
  if(!Number.isSafeInteger(requestedPage)||requestedPage<1)throw new HttpError('Choose a valid payment-history page.');
  const db=database(),time=now(),pageSize=20,where="user_id=?1 AND environment='live'";

@@ -17,7 +17,7 @@ Roman Urdu guide. Button names match the existing website. This guide does not a
 - [9. Profile, settings, lists aur history](#viewers)
 - [10. Kisi ko staff/admin banayein ya access hataein](#staff)
 - [11. Viewer support aur staff replies](#support)
-- [12. Free viewing aur annual paid plan](#free-paid)
+- [12. Free viewing aur monthly/yearly paid plans](#free-paid)
 - [13. Payment orders, receipts aur review](#orders)
 - [14. Announcement aur playback pause](#availability)
 - [15. Rozana aur release ke waqt routine](#daily)
@@ -228,20 +228,21 @@ Issue ka context aur confirmation saath rakhein.
 Open: Support inbox: /admin/support · Viewer support: /support
 
 <a id="free-paid"></a>
-## 12. Free viewing aur annual paid plan
+## 12. Free viewing aur monthly/yearly paid plans
 
-Draft price aur live activation alag steps hain.
+Draft prices aur live activation alag steps hain.
 
-1. Filhaal Viewing Free rakhein. Membership & payments mein intended Annual price (PKR) fill karke draft confirmation aur Save annual draft use karein.
+1. Filhaal Viewing Free rakhein. Starting drafts $1 USD aik mahina aur $10 USD aik saal hain. Membership & payments mein Currency, Monthly price aur Yearly price review karke draft confirmation aur Save both plan drafts use karein.
 2. Draft price charge nahi karta. Gateway Not connected / checkout closed ho to merchant onboarding aur protected sandbox configuration complete karni hogi.
-3. Approved account/sandbox ke saath Start test checkout se real success/failure/cancellation, confirmation, duplicate events, expiry/renewal/refund cases record karein.
-4. Exact saved annual price, manual renewal policy, reachable verified payment events aur private uploaded-video access accept hone ke baad hi protected runtime settings se live activation karein.
-5. Price badalne par naya approval required hai; existing invoices apna saved price retain karti hain. Customer ko clear annual amount aur renewal terms checkout se pehle dikhni chahiyein.
+3. Approved account/sandbox ke saath Test monthly checkout aur Test yearly checkout alag use karein. Real success/failure/cancellation, duplicate events, monthly/yearly expiry, plan switch, renewal/refund cases record karein.
+4. Gateway jab exact saved prices/currency accept kare, manual renewal policy, reachable verified payment events aur private uploaded-video access verify hon, tab protected runtime settings se live activation karein.
+5. Dono prices ka reviewed token approve hota hai. Aik bhi price/currency badalne par naya approval required hai; existing invoices apna saved price, currency aur duration retain karti hain. Customer ko monthly ya yearly choice, poori amount aur renewal terms checkout se pehle dikhni chahiyein.
 
 **Result check:** Real provider test aur saved order/membership match hon; failed/duplicate/foreign events paid access na dein. Free mode bina unintended charge ke chale.
 
 - Merchant/webhook keys source, browser form, backup ya chat mein paste na karein; native protected hosting secrets use karein.
-- Current annual purchases manual renewal hain; automatic recurring debits implemented nahi.
+- Current monthly/yearly purchases manual renewal hain; automatic recurring debits implemented nahi. Calendar month UTC mein count hota hai; January 31 ka next period February ke last valid din tak hota hai.
+- Purane annual PKR records preserve rehte hain. Legacy draft ko upgrade karte waqt monthly amount aur currency explicitly review karein; existing invoices convert nahi hoti.
 - Private hosting payment callback ko block kar sakti hai. Verified reachability ke liye bypass token share ya audience silently change na karein.
 
 Open: Membership & payments: /admin/billing · Viewer membership: /membership
@@ -252,7 +253,7 @@ Open: Membership & payments: /admin/billing · Viewer membership: /membership
 Provider-confirmed state ko records se compare karein.
 
 1. Review all payment orders mein account/email/order/provider reference aur live/sandbox/status filters use karein.
-2. Order khol kar saved annual amount, status, events aur review note dekhein. Valid provider status reconciliation supported control se check karein.
+2. Order khol kar saved amount, currency, purchased duration, status, events aur review note dekhein. Valid provider status reconciliation supported control se check karein.
 3. Unbound pending customer checkout par Retry this checkout current approved offer ke saath wahi invoice reuse kar sakta hai.
 4. Review acknowledgment ke liye current event fingerprint aur consent zaroori hai. Is se payment status manually Paid nahi hota.
 5. Viewer apni receipt/history se amount, expiry aur confirmed status verify kare. Refund/reversal actual provider state aur recorded membership se compare karein.
@@ -442,17 +443,17 @@ Fill this after actual tests. A blank/Pending result does not close a milestone.
 
 | Milestone | Date and tester | Actual account / device / destination | Expected and actual result | Evidence reference | Pending / Passed / Failed / Blocked | Blocker / next action |
 | --- | --- | --- | --- | --- | --- | --- |
-| Annual membership and payments |  |  |  |  | Pending | Annual price and renewal policy; Approved payment-provider account and sandbox access |
+| Monthly/yearly membership and payments |  |  |  |  | Pending | Provider acceptance of the requested USD prices and manual renewal policy; Approved payment-provider account and sandbox access |
 | Live sign-in and audience access |  |  |  |  | Pending | Intended launch audience/domain; Actual test accounts |
 | Devices, delivery and security |  |  |  |  | Pending | Owned or licensed launch catalog; Expected first-launch audience and cost budget |
 | Recovery and final acceptance |  |  |  |  | Pending | A real recovery dataset and separate destination; Final acceptance review |
 
-### Annual membership and payments
+### Monthly/yearly membership and payments
 
 - [ ] Sandbox success, failure, cancellation and uncertain payment results are verified against the saved order; a browser return alone never grants access.
-- [ ] Duplicate or reordered events cannot grant access twice. Test wrong accounts, amounts, currencies, invalid signatures, expiry, renewals, refunds and payment reversals.
+- [ ] Duplicate or reordered events cannot grant access twice. Test both durations, mixed renewals, calendar-month boundaries, wrong accounts/amounts/currencies, invalid signatures, expiry, refunds and reversals.
 - [ ] Membership checks protect website playback and uploaded video delivery on the server; staff preview and owner backups retain their permissions.
-- [ ] An approved merchant account, confirmed annual price and renewal terms, runtime secrets and a reachable verified event endpoint are configured before live activation.
+- [ ] An approved merchant account accepts both reviewed prices/currency and manual renewal terms; runtime secrets and a reachable verified event endpoint are configured before live activation.
 
 ### Live sign-in and audience access
 
@@ -485,7 +486,7 @@ Fill this after actual tests. A blank/Pending result does not close a milestone.
 - [ ] 9. Profile, settings, lists aur history — record the actual result: Reload par preferences/list/history apne account ki hon; doosray viewer ki information nazar na aaye.
 - [ ] 10. Kisi ko staff/admin banayein ya access hataein — record the actual result: Naya role next load par sahi ho aur unauthorized page/API refused ho. Hosting access separately review ho.
 - [ ] 11. Viewer support aur staff replies — record the actual result: Viewer sirf apni request/replies dekhe; staff reply aik dafa save ho aur correct status nazar aaye.
-- [ ] 12. Free viewing aur annual paid plan — record the actual result: Real provider test aur saved order/membership match hon; failed/duplicate/foreign events paid access na dein. Free mode bina unintended charge ke chale.
+- [ ] 12. Free viewing aur monthly/yearly paid plans — record the actual result: Real provider test aur saved order/membership match hon; failed/duplicate/foreign events paid access na dein. Free mode bina unintended charge ke chale.
 - [ ] 13. Payment orders, receipts aur review — record the actual result: Live aur sandbox records alag hon; browser success return se akelay paid access na mile.
 - [ ] 14. Announcement aur playback pause — record the actual result: Saved notice/pause intended state ho aur new viewer playback us ke mutabiq chale.
 - [ ] 15. Rozana aur release ke waqt routine — record the actual result: Dated operating log mein issue, responsible person, result aur next action clear ho.

@@ -107,7 +107,7 @@ same(complete["status"], "passed", "Actual full export plus files passes")
 same(complete["database"]["totalRecords"], sum(len(rows) for rows in original["tables"].values()), "All exported rows are accounted for")
 same(len(complete["database"]["tables"]), 14, "All fourteen datasets are rehearsed")
 same(complete["files"]["checked"], 4, "Three media files and one catalog copy checked")
-same(len(complete["migrations"]), 9, "Immutable current migration history and appended integrity column exercised")
+same(len(complete["migrations"]), 10, "Immutable migration history and appended membership duration exercised")
 same(complete["database"]["exactRows"], "passed", "Exact values survived restore")
 same(complete["database"]["foreignKeys"], "passed", "Declared relations verified")
 same(complete["database"]["temporaryStateExcluded"], True, "No upload credentials or previews recreated")
@@ -139,7 +139,7 @@ changed = copy.deepcopy(original)
 changed["tables"]["assets; DROP TABLE titles"] = []
 failure(changed, "backup_tables")
 
-for change, code in (({"version": True}, "backup_version"), ({"version": 3}, "backup_version"), ({"scope": "accounts"}, "backup_scope"), ({"exportedAt": "2026-99-99T99:99:99.999Z"}, "backup_date"), ({"mediaIncluded": True}, "backup_exclusions"), ({"savedCatalogCopiesIncluded": False}, "backup_exclusions")):
+for change, code in (({"version": True}, "backup_version"), ({"version": 4}, "backup_version"), ({"scope": "accounts"}, "backup_scope"), ({"exportedAt": "2026-99-99T99:99:99.999Z"}, "backup_date"), ({"mediaIncluded": True}, "backup_exclusions"), ({"savedCatalogCopiesIncluded": False}, "backup_exclusions")):
     changed = copy.deepcopy(original)
     changed.update(change)
     failure(changed, code)
@@ -209,6 +209,8 @@ legacy = copy.deepcopy(original)
 legacy["version"] = 1
 for record in legacy["tables"]["assets"]:
     record.pop("integrity")
+for record in legacy["tables"]["billing_orders"]:
+    record.pop("period_months")
 legacy_same_size = run(legacy, options=["--files-dir", str(altered)], expected=2)
 same(legacy_same_size["status"], "partial", "An old export with no fingerprints never reports full integrity success")
 same(legacy_same_size["files"]["unverifiedMedia"], 3, "Every unverified legacy file is counted")
@@ -219,6 +221,24 @@ video_path.write_bytes(bytes_before)
 legacy_result = run(legacy, expected=2)
 same(legacy_result["database"]["status"], "passed", "Exact old records restore with the explicit unknown-integrity default")
 same(legacy_result["backup"]["version"], 1, "Legacy backup version remains visible")
+previous = copy.deepcopy(original)
+previous["version"] = 2
+for record in previous["tables"]["billing_orders"]:
+    record.pop("period_months")
+previous_result = run(previous)
+same(previous_result["database"]["exactRows"], "passed", "Exact version-two records restore with the explicit annual-duration default")
+same(previous_result["backup"]["version"], 2, "Version-two provenance remains visible")
+changed = copy.deepcopy(original)
+changed["tables"]["billing_orders"][0].pop("period_months")
+failure(changed, "record_columns")
+changed = copy.deepcopy(original)
+changed["tables"]["billing_orders"][0]["period_months"] = 3
+failure(changed, "record_semantics")
+changed = copy.deepcopy(original)
+changed["tables"]["billing_orders"][0].update({"currency": "USD", "amount_minor": 100, "period_months": 1})
+same(run(changed)["database"]["exactRows"], "passed", "A version-three dollar month keeps its exact quote and duration")
+changed["tables"]["billing_orders"][0]["currency"] = "EUR"
+failure(changed, "record_semantics")
 changed = copy.deepcopy(original)
 changed["tables"]["assets"][0]["integrity"] = "{}"
 unknown = run(changed, expected=2)

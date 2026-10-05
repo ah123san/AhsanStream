@@ -197,7 +197,7 @@ After a successful current-source build, run `npm run verify:release` for the
 complete local check. It runs TypeScript and all 28 fixed suites once, with a
 five-minute bound per command and at most two independent fixture processes.
 Streaming uses an exclusive slot and a fresh temporary D1/R2 store; no manual
-development-state migration is required for this suite. All nine immutable
+development-state migration is required for this suite. All ten immutable
 migrations initialize only new fixture stores.
 
 Read `docs/verification/latest-local-checks.json` and `docs/VERIFICATION.md`.

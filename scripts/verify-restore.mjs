@@ -86,7 +86,7 @@ async function empty(db){
 async function restoreFixture(snapshot,media,runtime){
  const db=await runtime.getD1Database('DB');
  await empty(db);
- assert.equal(snapshot.format,'ahsan-stream-backup');assert.equal(snapshot.version,2);assert.equal(snapshot.scope,'full');
+ assert.equal(snapshot.format,'ahsan-stream-backup');assert.equal(snapshot.version,3);assert.equal(snapshot.scope,'full');
  assert.deepEqual(Object.keys(snapshot.tables).sort(),[...TABLES].sort());
  const prepared=[];
  for(const table of TABLES){

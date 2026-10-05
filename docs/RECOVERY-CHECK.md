@@ -22,9 +22,12 @@ financial or licensed-media data.
    download names. Browser suffixes such as `(1)` need explicit mapping below.
 3. Download and extract **Recovery check kit** from the Owner's recovery-check
    page. Keep its scripts, migration files and metadata together. Use the kit
-   with the current migrations. Version-2 exports preserve upload fingerprints.
-   The exact earlier version-1 field set is supported with an explicit empty
-   integrity default; it cannot prove original media bytes. Other missing
+   with the current migrations. Version-3 exports also preserve each purchased
+   membership duration. Exact version-1/2 financial records use the known
+   twelve-month migration default; they do not acquire monthly entitlements.
+   Version-2/3 exports preserve upload fingerprints. The exact earlier version-1
+   field set uses an explicit empty integrity default and cannot prove original
+   media bytes. Other missing
    tables/columns are refused rather than silently dropped.
 4. Make a second copy of the source/export/files in an independent secure
    location. Running a check does not create that independent backup.
@@ -101,7 +104,7 @@ recovery previews stay excluded. A saved catalog copy must match its recorded
 size, SHA-256, catalog scope and title/episode counts.
 
 **New completed uploads preserve server-computed SHA-256 fingerprints for each
-8 MiB upload chunk, including the exact final partial chunk.** Version-2 exports
+8 MiB upload chunk, including the exact final partial chunk.** Version-2/3 exports
 include a separate integrity record without multipart IDs or etags. The kit
 compares every downloaded byte with these fingerprints using bounded reads.
 Wrong bytes, including same-sized changes and swapped chunks, fail with

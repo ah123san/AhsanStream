@@ -768,3 +768,34 @@ html[data-contrast="high"] .hero .hero-meta,html[data-contrast="high"] .hero-syn
 .owner-guide-notes { margin:1rem 0; padding-left:1.25rem; color:var(--muted-foreground); line-height:1.85; }
 .owner-guide-notes li+li { margin-top:.6rem; }
 @media(max-width:45rem) { .owner-guide-topics { grid-template-columns:1fr; } }
+
+.membership-section-heading { display:flex; align-items:start; justify-content:space-between; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
+.membership-section-heading h2 { margin:.35rem 0 0; }
+.membership-section-heading .section-kicker { font-size:.7rem; letter-spacing:.14em; }
+.membership-plan-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:1rem; margin-top:1.5rem; }
+.membership-plan { display:flex; flex-direction:column; min-width:0; padding:1.5rem; border:1px solid var(--border); border-radius:1rem; background:var(--background); }
+.membership-plan-value { border-color:var(--primary); background:linear-gradient(150deg,var(--accent),var(--background) 70%); }
+.membership-plan-heading { display:flex; align-items:center; gap:.65rem; flex-wrap:wrap; }
+.membership-plan-heading h3 { margin:0; font-size:1.1rem; }
+.membership-plan-icon { display:inline-flex; align-items:center; justify-content:center; width:2.3rem; height:2.3rem; border-radius:.6rem; color:var(--primary); background:var(--accent); }
+.membership-plan-badge { display:inline-block; margin-left:auto; border:1px solid var(--primary); border-radius:2rem; padding:.25rem .6rem; color:var(--primary); font-size:.75rem; line-height:1.5; font-weight:700; }
+.membership-plan-price { margin:1.5rem 0 1rem; }
+.membership-plan-price strong { display:block; font-size:clamp(1.65rem,3vw,2.2rem); letter-spacing:-.045em; line-height:1.25; overflow-wrap:anywhere; }
+.membership-plan-price span { display:block; margin-top:.45rem; color:var(--muted-foreground); font-size:.85rem; }
+.membership-plan-description,.membership-plan-saving { font-size:.875rem; line-height:1.7; margin-bottom:1rem; }
+.membership-plan-description { color:var(--muted-foreground); }
+.membership-plan-saving { color:var(--primary); font-weight:600; }
+.membership-plan-features { list-style:none; margin:0 0 1.5rem; padding:0; display:grid; gap:.65rem; }
+.membership-plan-features li { display:flex; align-items:start; gap:.6rem; font-size:.85rem; line-height:1.65; }
+.membership-plan-features svg { margin-top:.2rem; color:var(--primary); }
+.membership-plan-state { margin:auto 0 0; padding-top:1rem; border-top:1px solid var(--border); color:var(--muted-foreground); font-size:.85rem; }
+.membership-plan form { display:grid; gap:1rem; margin-top:auto; padding-top:1rem; border-top:1px solid var(--border); }
+.membership-plan form .check-field { line-height:1.7; font-size:.85rem; align-items:start; }
+.membership-plan form .check-field input { flex-shrink:0; margin-top:.25rem; }
+.membership-plan form .button { width:100%; min-height:2.875rem; }
+.membership-payment-terms { margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--border); color:var(--muted-foreground); font-size:.875rem; }
+.membership-price-fields { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; margin:1rem 0; }
+.membership-plan p,.membership-plan li,.membership-price-fields .admin-field { overflow-wrap:anywhere; }
+@media(max-width:65rem) { .membership-plans-section .membership-plan-grid { grid-template-columns:minmax(0,1fr); } }
+@media(max-width:45rem) { .membership-plan-grid,.membership-price-fields { grid-template-columns:minmax(0,1fr); }.membership-plan { padding:1.25rem; }.membership-plan-badge { margin-left:0; } }
+@media(forced-colors:active) { .membership-plan,.membership-plan-badge { border-color:ButtonText; }.membership-plan-value { background:Canvas; }.membership-plan-icon,.membership-plan-saving { color:CanvasText; } }

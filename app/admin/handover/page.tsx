@@ -40,7 +40,7 @@ export default async function Handover(){
   </section>
   <section className="admin-panel">
    <h2>Website features available</h2><p>Catalog editing, movies and episodes, uploads, MP4 and hosted HLS playback, saved lists, profiles, preferences, staff permissions, support, recorded activity, membership/payment records, conditional checkout, data exports, saved catalog copies, catalog recovery and storage checks.</p>
-   <p>{review.viewing.access==='free'?'Viewing remains free':review.viewing.access==='paid'?'Viewing requires a current membership':'Viewing configuration needs review'}{review.viewing.playbackPaused?' and new viewer playback is currently paused':''}. Annual memberships and payments belong to the defined web release. Their practical launch acceptance remains open in the milestones above.</p>
+   <p>{review.viewing.access==='free'?'Viewing remains free':review.viewing.access==='paid'?'Viewing requires a current membership':'Viewing configuration needs review'}{review.viewing.playbackPaused?' and new viewer playback is currently paused':''}. Monthly/yearly memberships and payments belong to the defined web release. Their practical launch acceptance remains open in the milestones above.</p>
    <div className="form-actions"><a className="button primary" href="/admin/operations">Backups and website settings</a><a className="button secondary" href="/admin/dashboard">Recorded activity</a></div>
   </section>
   <section className="admin-panel">

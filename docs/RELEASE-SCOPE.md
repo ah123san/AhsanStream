@@ -1,19 +1,24 @@
-# Defined paid web release — scope set 4 October 2026
+# Defined paid web release — scope set 4 October, amended 5 October 2026
 
-The owner has added annual paid memberships and a payment gateway to the web
+The owner has added paid memberships and a payment gateway to the web
 release. Existing viewing must stay free until the owner deliberately activates
 the finished, verified paid mode. Release 29 implements annual draft pricing,
 the order/event ledger, own payment history/export, customer checkout, owner
 sandbox tests, a Safepay adapter, exact signatures, reconciliation and protected
 uploaded-video access. These are locally verified application features. No
-merchant account, real runtime keys, final annual price or live release approval
-is configured. Actual provider and hosted/device acceptance remain open.
+merchant account, real runtime keys or live release approval is configured.
+On 5 October the owner explicitly requested $1 USD monthly and $10 USD yearly,
+so release 38 implements both manual-renewal drafts throughout checkout, ledger,
+expiry, receipts and recovery. Actual provider acceptance of these prices and
+hosted/device acceptance remain open.
 
 ## Scope and finish rule
 
 Finish the responsive web product with its current movie/series, profile,
 preferences, own lists/history, staff, upload, support and backup capabilities,
-plus **one annual membership plan and one suitable payment provider**. Preserve
+plus **monthly and yearly manual-renewal plans and one suitable payment provider**.
+The second duration is an explicit owner-requested scope amendment, not an
+extra completion milestone. Preserve
 the existing records, free mode, immutable migrations, verified identity and
 native audience throughout development.
 
@@ -23,7 +28,7 @@ remain open. Existing seven buyer/launch requirements remain compatible.
 
 | Milestone | Current state | Closure evidence |
 | --- | --- | --- |
-| Annual membership and payments | Application/adapter implemented and locally verified; merchant, price and live configuration unconfirmed | Real sandbox checkout/events/refunds, reachable verified delivery, price/renewal approval and protected live configuration review |
+| Monthly/yearly membership and payments | Both owner-requested USD drafts and duration snapshots implemented and locally verified; actual merchant/price acceptance and live configuration unconfirmed | Real sandbox checkout for each duration, mixed renewals/events/refunds, reachable verified delivery, price/renewal approval and protected live configuration review |
 | Live sign-in and viewer audience | Supported Sites sign-in in source; hosted journeys unverified | Actual new-member, owner/staff/revocation/suspension and own-data checks; intended audience/domain and payment-event reachability |
 | Devices, delivery and security | Local checks recorded; practical launch evidence outstanding | Real device and accessibility journeys, measured launch traffic/cost target, dependency and permission review |
 | Recovery and final acceptance | Local fixture recovery, original-upload fingerprints and an Owner offline recovery-check kit are available; actual hosted dataset exercise outstanding | Isolated real-data recovery, matching files/accounts/billing, dated journey results, operating and rollback instructions |
@@ -60,6 +65,16 @@ HTTP export or atomic snapshot. This does not close the hosted recovery stage
 or add a milestone. The remaining inputs are the real launch catalog/files,
 an agreed isolated destination and actual hosted account/provider journeys.
 
+Release 38 implements the owner's 5 October monthly/yearly scope amendment.
+The requested $1/$10 USD drafts are shown in accessible native pricing cards;
+viewing remains free. Each order snapshots its original currency, amount and
+one- or twelve-month duration. Signed confirmation, mixed renewals, retries,
+receipts/exports, full refunds and recovery preserve that snapshot. The new
+constant-default duration migration is appended after the earlier nine immutable
+migrations. Version-3 exports retain durations; exact version-1/2 recovery uses
+the known twelve-month default. This completes the two-plan application work,
+not real merchant onboarding, payment acceptance or practical launch evidence.
+
 A milestone closes only with recorded evidence and no unresolved blocking
 failures. Code changes and test counts alone do not close practical checks.
 Once all four pass, call this **defined web release complete** and move optional
@@ -68,7 +83,7 @@ remaining work or change the finish rule without recording an owner-requested
 scope change. Corrections needed to meet these criteria remain in scope.
 
 Native mobile/desktop apps, automatic encoding/DRM, scheduled backup services,
-additional gateways/plans/coupons/analytics and a specific buyer's migration are
+additional gateways/other plans/automatic debits/coupons/analytics and a specific buyer's migration are
 later releases. They are not blockers for this web release. Direct app-owned
 password/Google authentication is also not silently substituted for the current
 Sites-managed login; document the supported flow and resolve any independent
@@ -84,24 +99,26 @@ approval and owner decisions can add elapsed time; they do not mean continuous
 development is running in the background. Re-estimate from actual results and
 name any concrete blocker instead of reporting an invented completion percent.
 
-## Annual billing implementation and remaining acceptance
+## Membership billing implementation and remaining acceptance
 
 This release prioritizes billing rather than more optional list/UI polish.
 Provider-specific transport is separate from orders and membership rules; free
 mode remains the default. Customer checkout is closed without approved live
-configuration, the exact annual-plan approval token and protected catalog
+configuration, the exact saved-prices approval token and protected catalog
 delivery. Raw card details are not collected. See `BILLING.md` for configuration,
 implemented behavior, review cases, limits, recovery and rollback.
 
 Acceptance includes:
 
-- One clearly priced annual plan, with period/renewal terms and cancellation
-  behavior visible before checkout. Confirm the actual price, currency and
-  renewal policy with the owner; do not invent a price or enable recurring
+- Two clearly priced plans, with calendar duration, renewal terms and
+  cancellation behavior visible before checkout. The owner requested $1/$10
+  USD drafts; confirm actual provider acceptance, fees and the manual policy.
+  Do not convert old invoices or enable recurring
   charges without the customer's informed consent.
 - Server-created orders tied to the verified Site-scoped account, integer
   currency amounts and immutable price/period snapshots. No client-supplied
-  email, amount, plan or return status can grant membership.
+  email, amount, duration or return status can grant membership. The browser
+  only selects an available named server plan.
 - Provider-hosted checkout and distinct pending, paid, failed, cancelled and
   uncertain states. A successful redirect is informational until a verified
   event or server reconciliation confirms the saved order.
@@ -135,8 +152,9 @@ and requires onboarding/KYC approval before real payments. Stripe's current
 merchant availability page does not list Pakistan as a supported payments
 country; do not assume that a Pakistan-based owner can use a standard local
 Stripe merchant account. Confirm the actual merchant eligibility and supported
-annual renewal flow before activating the implemented adapter. The code supports
-one-time calendar-year purchases with manual renewal; recurring debits are not
+monthly/yearly purchase flow before activating the implemented adapter. The
+code supports one-time calendar-month/year purchases with manual renewal;
+recurring debits are not
 implemented or offered. Protocol verification uses primary documentation and
 the official SDK URL contract, with synthetic local responses rather than a
 real merchant account.
@@ -148,8 +166,12 @@ Primary references checked on 4 October 2026:
 - <https://safepay-docs.netlify.app/>
 - <https://stripe.com/global>
 
-Needed owner inputs: the annual price/currency and renewal policy, an approved
-merchant account with sandbox access, intended launch audience/domain and a
+USD cents on `/order/payments/v3/` were checked against the official Express
+Checkout guide on 5 October 2026. That protocol documentation does not establish
+merchant eligibility, successful $1/$10 payments or profitability after fees.
+
+Needed owner inputs: an approved merchant account with sandbox access and
+actual acceptance of the requested USD prices/manual renewal, intended launch audience/domain and a
 first-launch viewer/cost target. These inputs should not block independent
 schema, entitlement, UI and negative-test implementation. Do not ask the owner
 to paste secrets into a public form, source file or this document.

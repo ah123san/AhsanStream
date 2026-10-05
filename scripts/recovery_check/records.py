@@ -75,7 +75,7 @@ def read_json(filename, maximum=MAX_BACKUP_BYTES):
 def validate_envelope(snapshot):
     if not isinstance(snapshot, dict) or set(snapshot) != ENVELOPE:
         raise CheckFailure("backup_envelope", "Choose a current Ahsan Stream database export; unexpected or missing metadata is not accepted.")
-    if snapshot["format"] != "ahsan-stream-backup" or type(snapshot["version"]) is not int or snapshot["version"] not in (1, 2):
+    if snapshot["format"] != "ahsan-stream-backup" or type(snapshot["version"]) is not int or snapshot["version"] not in (1, 2, 3):
         raise CheckFailure("backup_version", "This backup format/version is unsupported.")
     if snapshot["scope"] not in ("full", "catalog"):
         raise CheckFailure("backup_scope", "The backup must declare full or catalog scope.")
@@ -144,7 +144,9 @@ def validate_records(connection, snapshot, tables):
         # Version 1 predates integrity storage. Its exact earlier field set is
         # restored with the migration's explicit empty-integrity default.
         excluded = ("upload_id", "parts", "integrity") if snapshot["version"] == 1 else ("upload_id", "parts")
-        schema = [column for column in columns(connection, table) if table != "assets" or column["name"] not in excluded]
+        schema = [column for column in columns(connection, table)
+                  if (table != "assets" or column["name"] not in excluded)
+                  and (table != "billing_orders" or snapshot["version"] >= 3 or column["name"] != "period_months")]
         names = [column["name"] for column in schema]
         selected[table] = names
         for index, record in enumerate(snapshot["tables"][table], 1):
@@ -212,7 +214,7 @@ def semantic_checks(connection, snapshot, report):
         ("catalog_backups", "size<1 OR size>5242880 OR length(sha256)<>64 OR sha256 GLOB '*[^0-9a-f]*' OR title_count<0 OR episode_count<0"),
         ("members", "role NOT IN ('member','editor','support','admin') OR status NOT IN ('active','suspended')"),
         ("support_messages", "staff NOT IN (0,1)"),
-        ("billing_orders", "environment NOT IN ('live','sandbox') OR status NOT IN ('pending','paid','failed','cancelled','expired','refunded','reversed') OR amount_minor<1 OR currency<>'PKR' OR paid_at<0 OR period_start<0 OR period_end<0 OR (status='paid' AND (paid_at<1 OR period_start<paid_at OR period_end<=period_start))"),
+        ("billing_orders", "environment NOT IN ('live','sandbox') OR status NOT IN ('pending','paid','failed','cancelled','expired','refunded','reversed') OR amount_minor<1 OR currency NOT IN ('PKR','USD') OR period_months NOT IN (1,12) OR paid_at<0 OR period_start<0 OR period_end<0 OR (status='paid' AND (paid_at<1 OR period_start<paid_at OR period_end<=period_start))"),
         ("billing_events", "environment NOT IN ('live','sandbox') OR kind NOT IN ('paid','failed','refunded','reversed','cancelled','expired','review') OR applied NOT IN (0,1) OR NOT EXISTS (SELECT 1 FROM billing_orders WHERE id=order_id AND billing_orders.provider=billing_events.provider AND billing_orders.environment=billing_events.environment)"),
     ]
     for table, condition in checks:

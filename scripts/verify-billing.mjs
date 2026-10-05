@@ -32,6 +32,7 @@ const query=(sql,...values)=>db.prepare(sql).bind(...values).all().then(result=>
 const first=(sql,...values)=>db.prepare(sql).bind(...values).first();
 async function financialState(){return Promise.all(['billing_orders','billing_events','audit_events','settings'].map(table=>query('SELECT * FROM '+table+' ORDER BY rowid')));}
 function planForm(price,token){const value=new FormData();value.set('annual_price',price);value.set('expected_plan',token);value.set('confirm_draft','yes');return value;}
+function dualPlanForm(token,{monthly='1.00',yearly='10.00',currency='USD'}={}){const form=planForm(yearly,token);form.set('monthly_price',monthly);form.set('currency',currency);return form;}
 try{
  runtime=await createVerificationRuntime({persistRoot:path.join(temporary,'v3'),name:'ahsan-stream-billing-fixture'});db=await runtime.getD1Database('DB');
  check(!(await query("SELECT name FROM sqlite_master WHERE name='titles'")).length,'Only fresh fixture storage is initialized.');
@@ -42,14 +43,14 @@ try{
  await db.prepare("UPDATE members SET role='editor' WHERE user_id=?").bind(actor(EDITOR).userId).run();
  class HttpError extends Error{constructor(message,status=400){super(message);this.status=status;}}
  const context=vm.createContext({env:{},HttpError,TextEncoder,Date,FormData,crypto:webcrypto,cache:fn=>fn,now:()=>clock,row:first,rows:query,database:()=>({prepare:sql=>db.prepare(sql),batch:async statements=>{const hook=beforeBatch;beforeBatch=null;if(hook)await hook();return db.batch(statements);}})});
- for(const file of ['lib/billing.ts','lib/server/billing-plan.ts','lib/server/billing-ledger.ts','lib/server/billing-config.ts','lib/server/membership.ts']){
+ for(const file of ['lib/billing.ts','lib/server/write-access.ts','lib/server/billing-plan.ts','lib/server/billing-ledger.ts','lib/server/billing-config.ts','lib/server/membership.ts']){
   const source=await readFile(path.join(projectRoot,file),'utf8');
   const code=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[\s\S]*?;\n/gm,'').replace(/^export\s+/gm,'');
   vm.runInContext(code,context,{filename:file});
  }
- const helper=vm.runInContext('({priceMinor,priceInput,annualEnd,billingPage,annualPlan,saveAnnualPlan,createBillingOrder,attachPaymentReference,recordConfirmedBillingEvent,ownMembership,ownPaymentRecord,billingCounts})',context);
- async function order({user=VIEWER,environment='live',provider='fixture',requestId=randomUUID()}={}){
-  const saved=await helper.createBillingOrder(actor(user).userId,requestId,provider,environment,(await helper.annualPlan()).token);
+ const helper=vm.runInContext('({priceMinor,priceInput,annualEnd,membershipEnd,membershipPlans,annualSaving,billingPlanId,periodLabel,billingPage,annualPlan,saveAnnualPlan,createBillingOrder,attachPaymentReference,recordConfirmedBillingEvent,ownMembership,ownPaymentRecord,billingCounts})',context);
+ async function order({user=VIEWER,environment='live',provider='fixture',requestId=randomUUID(),planId='yearly'}={}){
+  const saved=await helper.createBillingOrder(actor(user).userId,requestId,provider,environment,(await helper.annualPlan()).token,planId);
   return helper.attachPaymentReference(saved.id,'track-'+saved.id);
  }
  const event=(order,kind='paid',changes={})=>({provider:order.provider,environment:order.environment,eventId:randomUUID(),orderId:order.id,reference:order.provider_reference,kind,amountMinor:order.amount_minor,currency:order.currency,...changes});
@@ -67,6 +68,10 @@ try{
  same((await request('/api/membership',{user:null})).status,401,'Anonymous payment history is protected.');
  for(const user of [VIEWER,EDITOR])same((await request('/admin/billing',{user})).status,404,'Billing settings are owner-only.');
  const initial=await helper.annualPlan(),emptyState=await financialState();
+ same(plain(initial.plan),{amountMinor:1000,currency:'USD',renewal:'manual',status:'draft'},'The requested yearly starting draft is exactly ten US dollars.');
+ same(plain(initial.monthlyPlan),{amountMinor:100,currency:'USD',renewal:'manual',status:'draft'},'The requested monthly starting draft is exactly one US dollar.');
+ const freePreview=await request('/membership');check(freePreview.text.includes('$1.00 USD')&&freePreview.text.includes('$10.00 USD')&&freePreview.text.includes('Draft price')&&!freePreview.text.includes('name="confirm_purchase"'),'Free viewers can read both draft prices without a purchase control.');
+ same(await financialState(),emptyState,'Reading the starting drafts does not create a setting or a financial record.');
  await rejected(helper.createBillingOrder(actor(VIEWER).userId,randomUUID(),'fixture','live',initial.token),409,'No order opens before a price is configured.');
  for(const [user,sourceOrigin,status] of [[null,undefined,401],[VIEWER,undefined,403],[EDITOR,undefined,403],[OWNER,'https://foreign.example',403],[OWNER,null,403]]){
   same((await request('/api/admin/billing',{user,method:'POST',sourceOrigin,data:{annual_price:'1200',expected_plan:initial.token,confirm_draft:'yes'}})).status,status,'Identity and origin are checked before a price write.');
@@ -80,6 +85,8 @@ try{
  const saved=await request('/api/admin/billing',{user:OWNER,method:'POST',data:{annual_price:'1250.50',expected_plan:initial.token,confirm_draft:'yes'},native:true});
  same(saved.status,303,'The native price form works without client JavaScript.');same(saved.headers.get('Location'),'/admin/billing?notice=saved','Native save returns an explicit notice.');
  let plan=await helper.annualPlan();same(plan.plan.amountMinor,125050,'Only the exact saved server amount configures an order.');
+ same(plan.monthlyPlan,null,'An earlier annual-only PKR draft does not invent a monthly price.');
+ await rejected(helper.createBillingOrder(actor(VIEWER).userId,randomUUID(),'fixture','live',plan.token,'monthly'),409,'An annual-only legacy draft cannot create a monthly invoice.');
  const unchangedState=await financialState();await helper.saveAnnualPlan(actor(OWNER),planForm('1250.50',plan.token));same(await financialState(),unchangedState,'Identical draft saves do not append audit records.');
  await rejected(helper.saveAnnualPlan(actor(OWNER),planForm('1300',initial.token)),409,'Stale forms cannot overwrite the current price.');
  const overlapping=await Promise.allSettled(['1300','1400'].map(price=>helper.saveAnnualPlan(actor(OWNER),planForm(price,plan.token))));
@@ -168,7 +175,7 @@ try{
  for(let page=1;page<=pages;page++){
   const response=await request('/api/membership?page='+page+'&user_id='+actor(OTHER).userId);same(response.status,200,'Payment history has a working bounded page.');
   const data=response.json();same(data.total,expectedTotal,'A forged user_id cannot change the history owner.');check(data.records.length<=20,'Each payment page returns at most twenty records.');
-  for(const record of data.records){same(Object.keys(record).sort(),['id','provider','amount_minor','currency','status','created_at','paid_at','period_start','period_end'].sort(),'Only safe own record fields are returned.');allIds.push(record.id);}
+  for(const record of data.records){same(Object.keys(record).sort(),['id','provider','amount_minor','currency','period_months','status','created_at','paid_at','period_start','period_end'].sort(),'Only safe own record fields are returned.');allIds.push(record.id);}
   check(/no-store/.test(response.headers.get('Cache-Control')||''),'Payment history is private and no-store.');
  }
  same(new Set(allIds).size,expectedTotal,'Every own live order is reachable exactly once through stable pages.');
@@ -201,6 +208,49 @@ try{
  same((await request('/api/account/export')).status,200,'Suspended users can export their own payment history.');
  const counts=await helper.billingCounts();same(counts.liveOrders,(await first("SELECT COUNT(*) AS n FROM billing_orders WHERE environment='live'")).n,'Owner live totals are separate from sandbox records.');
  same(counts.sandboxOrders,2,'Sandbox activity is counted separately and is not live income.');
+
+ console.log('Checking monthly/yearly USD snapshots, calendar boundaries and mixed renewals.');
+ for(const [start,end] of [['2027-01-31T12:13:14Z','2027-02-28T12:13:14Z'],['2028-01-31T01:02:03Z','2028-02-29T01:02:03Z'],['2026-12-31T23:59:59Z','2027-01-31T23:59:59Z'],['2028-02-29T12:00:00Z','2028-03-29T12:00:00Z'],['2026-04-30T00:00:00Z','2026-05-30T00:00:00Z']])same(helper.membershipEnd(Date.parse(start)/1000,1),Date.parse(end)/1000,'Monthly expiry preserves UTC time and clamps to the target calendar month.');
+ for(const duration of [0,2,6,24,1.5,'1',NaN]){assert.throws(()=>helper.membershipEnd(clock,duration));checks++;}
+ for(const value of [null,'annual','weekly','Monthly',1]){assert.throws(()=>helper.billingPlanId(value));checks++;}
+ const legacyState=await query('SELECT * FROM billing_orders ORDER BY id'),previousPlan=await helper.annualPlan();
+ const dualSave=await request('/api/admin/billing',{user:OWNER,method:'POST',data:dualPlanForm(previousPlan.token)});
+ same(dualSave.status,200,'Owner saves both reviewed dollar prices through the actual route.');
+ let dual=await helper.annualPlan();same(plain(helper.membershipPlans(dual)).map(({id,amountMinor,currency,periodMonths})=>({id,amountMinor,currency,periodMonths})),[{id:'monthly',amountMinor:100,currency:'USD',periodMonths:1},{id:'yearly',amountMinor:1000,currency:'USD',periodMonths:12}],'Both real order choices have exact prices and explicit calendar durations.');
+ same(helper.annualSaving(helper.membershipPlans(dual)),200,'Yearly savings compare exactly against twelve monthly purchases.');
+ same(await query('SELECT * FROM billing_orders ORDER BY id'),legacyState,'Adding dollar plans preserves every original PKR invoice and annual period.');
+ const unchangedDual=await financialState();await helper.saveAnnualPlan(actor(OWNER),dualPlanForm(dual.token));same(await financialState(),unchangedDual,'An identical two-price draft save does not append another audit.');
+ for(const form of [dualPlanForm(dual.token,{monthly:'0'}),dualPlanForm(dual.token,{yearly:'1.001'}),dualPlanForm(dual.token,{currency:'EUR'}),planForm('10',dual.token)])await assert.rejects(helper.saveAnnualPlan(actor(OWNER),form)).then(()=>checks++);
+ same(await financialState(),unchangedDual,'Malformed prices, unsupported currency and old annual-only forms cannot erase either configured plan.');
+ const monthlyId=randomUUID(),overlap=await Promise.allSettled(['monthly','yearly'].map(planId=>helper.createBillingOrder(actor(OTHER).userId,monthlyId,'fixture','live',dual.token,planId)));
+ same(overlap.filter(result=>result.status==='fulfilled').length,1,'The same request ID cannot become both a monthly and yearly order.');
+ same(overlap.find(result=>result.status==='rejected').reason.status,409,'A concurrent plan switch gets a conflict instead of a mismatched duration.');
+ const monthly=await order({user:OTHER,planId:'monthly'}),yearly=await order({user:OTHER,planId:'yearly'});
+ same([monthly.amount_minor,monthly.currency,monthly.period_months],[100,'USD',1],'A monthly order snapshots one dollar and one calendar month.');
+ same([yearly.amount_minor,yearly.currency,yearly.period_months],[1000,'USD',12],'A yearly order snapshots ten dollars and twelve calendar months.');
+ await helper.saveAnnualPlan(actor(OWNER),dualPlanForm(dual.token,{monthly:'2.00',yearly:'20.00'}));
+ await helper.recordConfirmedBillingEvent(event(monthly));
+ const paidMonthly=await getOrder(monthly.id);same(paidMonthly.period_end,helper.membershipEnd(paidMonthly.period_start,1),'Confirmation uses the purchased month despite a later price change.');
+ same([paidMonthly.amount_minor,paidMonthly.currency,paidMonthly.period_months],[100,'USD',1],'Price changes cannot rewrite a paid monthly quote.');
+ await helper.recordConfirmedBillingEvent(event(yearly));
+ const paidYearly=await getOrder(yearly.id);same(paidYearly.period_start,paidMonthly.period_end,'Switching to yearly starts after the paid monthly period.');same(paidYearly.period_end,helper.annualEnd(paidYearly.period_start),'The purchased yearly quote still grants twelve calendar months.');
+ const receiptMonth=await request('/api/membership/receipt?id='+monthly.id,{user:OTHER});same(receiptMonth.status,200,'An own confirmed monthly receipt downloads through the built Worker.');same([receiptMonth.json().version,receiptMonth.json().payment.period_months,receiptMonth.json().payment.amount_minor,receiptMonth.json().payment.currency],[2,1,100,'USD'],'A receipt records the purchased month and original dollar quote.');
+ const monthlyExport=await request('/api/account/export',{user:OTHER});same(monthlyExport.json().paymentRecords.find(record=>record.id===monthly.id).period_months,1,'Own-account exports preserve monthly duration.');
+ const preservedReceipt=await request('/api/membership/receipt?id='+bound.id);same(preservedReceipt.json().payment.period_months,12,'Earlier annual PKR records retain the explicit twelve-month migration default.');
+ const mixed=await Promise.all(['monthly','yearly','monthly','yearly'].map(planId=>order({user:OTHER,planId})));
+ check((await Promise.allSettled(mixed.map(value=>helper.recordConfirmedBillingEvent(event(value))))).every(result=>result.status==='fulfilled'),'Concurrent mixed-duration renewals confirm against the same protected tail.');
+ const mixedPeriods=await query('SELECT * FROM billing_orders WHERE id IN (SELECT value FROM json_each(?)) ORDER BY period_start',JSON.stringify(mixed.map(value=>value.id)));
+ for(let i=0;i<mixedPeriods.length;i++){same(mixedPeriods[i].period_end,helper.membershipEnd(mixedPeriods[i].period_start,mixedPeriods[i].period_months),'Each mixed renewal retains its own calendar duration.');if(i>0)same(mixedPeriods[i].period_start,mixedPeriods[i-1].period_end,'Mixed renewals are contiguous without overlapping grants.');}
+ const monthlyRefund=event(monthly,'refunded');await helper.recordConfirmedBillingEvent(monthlyRefund);await helper.recordConfirmedBillingEvent(event(monthly));same((await getOrder(monthly.id)).status,'refunded','A historical success cannot revive a refunded dollar month.');
+ const invalidDuration=await order({user:OTHER,planId:'monthly'});await db.prepare('UPDATE billing_orders SET period_months=3 WHERE id=?').bind(invalidDuration.id).run();const invalidPeriodState=await financialState();await rejected(helper.recordConfirmedBillingEvent(event(invalidDuration)),409,'An unsupported stored duration requires review rather than a grant.');same(await financialState(),invalidPeriodState,'Invalid duration cannot create events or change financial state.');await db.prepare('UPDATE billing_orders SET period_months=1 WHERE id=?').bind(invalidDuration.id).run();
+ const dualFull=await request('/api/admin/backup?scope=full&confirm=yes',{user:OWNER});same(dualFull.json().version,3,'Financial backups explicitly declare the duration-aware version.');const backedMonthly=dualFull.json().tables.billing_orders.find(record=>record.id===monthly.id);same([backedMonthly.period_months,backedMonthly.amount_minor,backedMonthly.currency],[1,100,'USD'],'Full backup retains the original monthly quote and duration after refund.');
+ const ownerDraft=await helper.annualPlan(),ownerRace=await financialState();
+ beforeBatch=()=>db.prepare("UPDATE settings SET value=? WHERE key='owner_user_id'").bind(actor(OTHER).userId).run();
+ await rejected(helper.saveAnnualPlan(actor(OWNER),dualPlanForm(ownerDraft.token,{monthly:'3.00'})),403,'Ownership changing immediately before commit refuses the old owner’s draft write.');
+ same((await first("SELECT value FROM settings WHERE key='annual_membership_plan'")).value,ownerDraft.raw,'A lost owner permission cannot change either membership price.');
+ same((await query("SELECT * FROM audit_events ORDER BY rowid")),ownerRace[2],'A denied price mutation creates no billing audit.');
+ await db.prepare("UPDATE settings SET value=? WHERE key='owner_user_id'").bind(actor(OWNER).userId).run();
+ same(await financialState(),ownerRace,'The denied transaction preserves all financial data after restoring the fixture owner.');
  check(!(await query('PRAGMA foreign_key_check')).length,'Billing fixtures leave no orphan references.');
 }finally{try{if(runtime)await runtime.dispose();}finally{await rm(temporary,{recursive:true,force:true});}}
 console.log('PASS: '+checks+' isolated billing amount, concurrency, renewal, refund, privacy, recovery and preservation checks. Real gateway sandbox acceptance remains required.');

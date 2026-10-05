@@ -1,0 +1,1 @@
+ALTER TABLE `billing_orders` ADD `period_months` integer DEFAULT 12 NOT NULL;
