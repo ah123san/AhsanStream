@@ -1,4 +1,39 @@
-# Verification record — 2–5 October 2026
+# Verification record — 2–7 October 2026
+
+## Release 41 — bounded media preparation; unchanged result rechecked 7 October
+
+Continued published Release 40 at `e98878418782a93cb2b79d11890682417cd3c466`.
+The opening source helpers reproduced an aborted request still returning 200
+after two storage calls and never-settling metadata/body/cancellation waits.
+All reproductions were isolated, with no hosted data or merchant input.
+
+Metadata and body use one shared 30-second preparation allowance. Tests cover
+pre-abort, abort during both phases, stalled operations, delayed timer/value races,
+remaining shared budget, late object/rejection cleanup, stalled/rejected stream
+cancellation, no escaped bytes/private keys, timer/listener cleanup, ordinary
+storage failures and a returned stream consumed after the preparation deadline.
+Production deadlines are not shortened for the tests. Actual built-Worker
+conditional/range/HEAD/caption and permission/preservation checks are retained.
+Player tests confirm status/code agreement and explicit recovery actions.
+
+Production build, nonincremental TypeScript and all **30 suites / 11,815 recorded
+checks** passed once from `2026-10-05T19:07:13.715Z` to
+`2026-10-05T19:10:26.697Z`. On 7 October both fingerprints still matched:
+
+- Build: `e7e62a5e399284e19f774df4608955d72b7b0e8682ec4d3c2516155088c22f2c`
+- Source: `221b277c66505a22baee9eeb570ec223a2223f782209002854baa40dc812d575`
+
+Only two recorded suite counters changed from Release 40: media delivery
+719→873 (+154), player 281→295 (+14). Total increase: 168. All other suites/cases
+remain; no repeated focused checks, reproductions, builds or native row counts
+are added. The exact immutable-run report is `verification/latest-local-checks.json`.
+
+Hosting/migration/dependency files compare unchanged. Owner billing and the
+matching 23-topic operating manual clarify the current Sites transaction limit;
+no keys or payments are enabled. Real browser/device, native sign-in/audience,
+merchant events, measured delivery/cost and actual-data isolated hosted recovery
+are not claimed. All four fixed milestones remain open; tests are not files or
+a measured project-completion percentage. No fresh dependency audit is claimed.
 
 ## 5 October — Current viewer writes, privacy and customer checkout, release 40
 

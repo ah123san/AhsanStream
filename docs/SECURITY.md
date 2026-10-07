@@ -1,4 +1,39 @@
-# Security review — 5 October 2026 (UTC)
+# Security review — release 41, source/build rechecked 7 October 2026 (UTC)
+
+## Release 41 bounded media preparation
+
+On the opening Release 40 helper, isolated requests reproduced ignored aborts
+(200 after two storage reads), never-settling head/get responses and a metadata
+mismatch whose body cancellation prevented the 503 from returning. No hosted
+storage fault or real account was used.
+
+`media-preparation.ts` bounds metadata and body preparation by one 30-second
+deadline. It refuses an already aborted request before provider work, listens
+only while a read is pending, and clears listeners/timers on every resolution,
+rejection, deadline or abort. It cannot cancel an already issued R2 operation;
+late body results are discarded without buffering or awaiting cancellation.
+Cleanup failures and late storage rejections are consumed. A mismatched object
+still fails closed before bytes, even when its cancellation itself stalls.
+
+503/storage-timeout replies include private no-store guidance and a short retry;
+408/request-aborted replies disclose no representation metadata. HEAD remains
+bodyless. Existing route visibility, entitlement, pause, download permissions,
+ETag preconditions, byte-range/version checks and ordinary storage error boundary
+are preserved. Returned movie streams have no imposed 30-second duration limit.
+The player trusts only matching same-origin HEAD status/diagnosis pairs and
+retains immediate native recovery guidance, explicit retry and lifecycle guards.
+
+Controlled-clock tests invoke the actual source helpers without changing their
+production limit; the immutable local Worker separately verifies normal
+streaming, range/validator and permission precedence. They do not establish real
+device rendering/codec playback or hosted request-signal/provider behavior.
+Exact complete-run evidence is in VERIFICATION.md and the machine report.
+
+Owner billing and the guide now explain the official Sites financial-transaction
+restriction. Runtime remains empty/free; no provider key, paid activation or
+audience change is made. See CURRENT-PLATFORM-LIMITS.md. Dependencies are unchanged;
+this release does not claim a fresh full audit or resolve the documented build/lint
+advisory. All four practical acceptance milestones remain open.
 
 ## Release 40 current viewer writes and privacy snapshots
 

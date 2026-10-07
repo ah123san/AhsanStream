@@ -36,6 +36,8 @@
   'storage-mismatch':['This video needs attention','The stored video needs an owner review. Report this video or choose another title.','Ye video check karni hai','Is video ko owner ke check karne ki zaroorat hai. Masla report karein ya doosri video dekhein.'],
   'file-changed':['Video changed while loading','Press Retry, then Play. If this keeps happening, report the video.','Loading ke dauran video badal gayi','Retry, phir Play dabaein. Masla baar baar aaye to video report karein.'],
   'storage-unavailable':['Video is temporarily unavailable','Retry in a moment. If it still fails, report this video.','Video filhal available nahi hai','Kuch dair baad dobara try karein. Masla rahe to video report karein.'],
+  'storage-timeout':['Video loading timed out','Press Retry, then Play. If storage is still slow, wait a moment and retry.','Video ki loading ka waqt khatam ho gaya','Retry, phir Play dabaein. Loading phir bhi sust ho to kuch dair baad dobara try karein.'],
+  'request-aborted':['Video loading was cancelled','Press Retry, then Play when you are ready.','Video ki loading cancel ho gayi','Jab tayyar hon to Retry, phir Play dabaein.'],
   'invalid-request':['Video could not load','Press Retry, then Play. Report this video if it still fails.','Video load nahi ho saki','Retry, phir Play dabaein. Masla rahe to video report karein.'],
   'stale-version':['Video has changed','Press Retry to load the current video, then Play.','Video badal gayi hai','Nayi video load karne ke liye Retry, phir Play dabaein.']
  };
@@ -63,7 +65,7 @@
   try{
    const response=await fetch(src,{method:'HEAD',credentials:'same-origin',mode:'same-origin',cache:'no-store',redirect:'manual',signal:controller.signal});
    if(away||mediaProbe!==probe||generation!==mediaProbeGeneration||src!==video.dataset.videoSrc)return;
-   const code=response.headers?.get('X-Stream-Media-Error'),expected={'signed-out':401,membership:403,restricted:403,paused:503,unavailable:404,'storage-mismatch':503,'file-changed':503,'storage-unavailable':503,'invalid-request':400,'stale-version':412};
+   const code=response.headers?.get('X-Stream-Media-Error'),expected={'signed-out':401,membership:403,restricted:403,paused:503,unavailable:404,'storage-mismatch':503,'file-changed':503,'storage-unavailable':503,'storage-timeout':503,'request-aborted':408,'invalid-request':400,'stale-version':412};
    if(Object.hasOwn(expected,code)&&response.status===expected[code])showProblem(code);
   }catch{ /* The immediate native error stays useful if diagnosis is unconfirmed. */ }
   finally{if(mediaProbe===probe){clearTimeout(probe.timer);mediaProbe=null}}

@@ -14,8 +14,8 @@ let checks=0,runtime,db;
 const same=(actual,expected,label)=>{assert.deepEqual(actual,expected,label);checks++;};
 const check=(value,label)=>{assert.ok(value,label);checks++;};
 class HttpError extends Error{constructor(message,status=400){super(message);this.status=status;}}
-const context=vm.createContext({HttpError,Headers,Request,Response,Date,ReadableStream,Number,BigInt,Uint8Array});
-for(const file of ['ranges','media-http','media-delivery']){
+const context=vm.createContext({HttpError,Headers,Request,Response,Date,ReadableStream,Number,BigInt,Uint8Array,setTimeout,clearTimeout});
+for(const file of ['ranges','media-http','media-preparation','media-delivery']){
  const source=await readFile(path.join(projectRoot,'lib/server',file+'.ts'),'utf8');
  const compiled=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/^import[^\n]*\n/gm,'').replace(/^export\s+/gm,'');
  vm.runInContext(compiled,context,{filename:file+'.ts'});
@@ -93,6 +93,98 @@ for(const [settings,candidate,cache] of [[{},asset,'private, no-store'],[{}, {..
 same(helpers.mediaDownloadName({...asset,name:'a"\r\nUnsafe.mp4'}),'file-id-a___Unsafe.mp4','Attachment names cannot inject a response header.');
 same(helpers.mediaDownloadName({...asset,name:'Unicode 🐱 file.mp4'}),'file-id-Unicode __ file.mp4','Attachment naming preserves the existing UTF-16 sanitizer contract.');
 check(helpers.mediaDownloadName({...asset,id:'x'.repeat(100),name:'n'.repeat(300)+'.mp4'}).length<=180,'The existing bounded attachment name remains bounded.');
+
+// Run the real preparation helper with a controlled clock, without waiting
+// 30 seconds per failure or replacing its production deadline in source.
+console.log('Checking interrupted/stalled storage and late-body cleanup.');
+let clock=1000,timerId=0;
+const preparationTimers=new Map();
+class PreparationDate extends Date{static now(){return clock;}}
+context.Date=PreparationDate;
+context.setTimeout=(fn,delay)=>{const id=++timerId;preparationTimers.set(id,{fn,at:clock+delay,delay});return id;};
+context.clearTimeout=id=>preparationTimers.delete(id);
+const flushPreparation=()=>new Promise(resolve=>setImmediate(resolve));
+const advancePreparation=async milliseconds=>{clock+=milliseconds;for(const [id,item] of [...preparationTimers])if(item.at<=clock&&preparationTimers.delete(id))item.fn();await flushPreparation();};
+function preparationRequest(method='GET'){
+ const controller=new AbortController(),request=new Request('http://127.0.0.1/assets/file-id',{method,signal:controller.signal}),listeners=new Set();
+ const add=request.signal.addEventListener.bind(request.signal),remove=request.signal.removeEventListener.bind(request.signal);
+ request.signal.addEventListener=(type,fn,options)=>{if(type==='abort')listeners.add(fn);return add(type,fn,options);};
+ request.signal.removeEventListener=(type,fn,options)=>{if(type==='abort')listeners.delete(fn);return remove(type,fn,options);};
+ return {controller,request,listeners};
+}
+function deferredPreparation(){let resolve,reject;const promise=new Promise((yes,no)=>{resolve=yes;reject=no});return {promise,resolve,reject};}
+function preparationBody({stalledCancel=false,rejectedCancel=false}={}){
+ const state={pulls:0,cancels:0};
+ const body=new ReadableStream({pull(controller){state.pulls++;controller.enqueue(new Uint8Array(16).fill(42));controller.close();},cancel(){state.cancels++;if(stalledCancel)return new Promise(()=>{});if(rejectedCancel)return Promise.reject(new Error('isolated cancellation failure'));}},{highWaterMark:0});
+ return {value:{...meta,body},state};
+}
+function prepareWith(request,storage){return helpers.deliverMedia(request,asset,storage,{head:request.method==='HEAD',visible:true,download:false,paid:false});}
+function preparationReleased(fixture){same(preparationTimers.size,0,'Preparation leaves no timeout behind.');same(fixture.listeners.size,0,'Preparation removes its abort listener.');}
+for(const method of ['GET','HEAD']){
+ const fixture=preparationRequest(method);fixture.controller.abort();let reads=0;
+ const refused=await prepareWith(fixture.request,{head:async()=>{reads++;return meta},get:async()=>{reads++;return null}});
+ same(refused.status,408,'An already cancelled media request is refused.');same(refused.headers.get('X-Stream-Media-Error'),'request-aborted','Cancellation has a bounded safe diagnosis.');same(reads,0,'Cancellation before preparation starts no storage request.');
+ same(refused.headers.get('Cache-Control'),'private, no-store','Cancelled media does not become a cached reply.');
+ if(method==='HEAD')same(await refused.text(),'','Cancelled HEAD remains bodyless.');else await refused.body.cancel();
+ preparationReleased(fixture);
+}
+for(const phase of ['head','get'])for(const outcome of ['abort','timeout','expired-before-timer']){
+ const fixture=preparationRequest(),pending=deferredPreparation(),lateBody=preparationBody({stalledCancel:true});let headReads=0,bodyReads=0;
+ const task=prepareWith(fixture.request,{head:()=>{headReads++;return phase==='head'?pending.promise:Promise.resolve(meta)},get:()=>{bodyReads++;return pending.promise}});
+ await flushPreparation();
+ same(headReads,1,'Preparation requests metadata once.');same(bodyReads,phase==='get'?1:0,'A stalled metadata read never starts a body read.');
+ if(outcome==='abort')fixture.controller.abort();
+ else if(outcome==='timeout')await advancePreparation(30_000);
+ else{clock+=30_000;pending.resolve(phase==='head'?meta:lateBody.value);}
+ const failed=await task;
+ same(failed.status,outcome==='abort'?408:503,'Stalled/interrupted storage returns the finite failure.');
+ same(failed.headers.get('X-Stream-Media-Error'),outcome==='abort'?'request-aborted':'storage-timeout','Abort and timeout cannot be confused with a missing movie.');
+ same(failed.headers.get('Retry-After'),outcome==='abort'?null:'3','Only a storage timeout suggests the short explicit retry.');
+ for(const header of ['ETag','Content-Range','Content-Length','Last-Modified'])same(failed.headers.get(header),null,'A failed preparation does not expose representation metadata.');
+ same(failed.headers.get('Cache-Control'),'private, no-store','A preparation failure remains private and uncached.');
+ check(!(await failed.text()).includes(asset.object_key),'Preparation guidance exposes no private storage key.');
+ preparationReleased(fixture);
+ if(outcome!=='expired-before-timer')pending.resolve(phase==='head'?meta:lateBody.value);
+ await flushPreparation();
+ same(bodyReads,phase==='get'?1:0,'Late metadata cannot resume an expired or cancelled request.');
+ same(lateBody.state.pulls,0,'No late body bytes are consumed.');same(lateBody.state.cancels,phase==='get'?1:0,'A late body is discarded without waiting for its stalled cancellation.');
+ preparationReleased(fixture);
+}
+// Head and body share one allowance, rather than each receiving 30 seconds.
+{
+ const fixture=preparationRequest(),headWait=deferredPreparation(),bodyWait=deferredPreparation(),late=preparationBody({rejectedCancel:true});
+ const task=prepareWith(fixture.request,{head:()=>headWait.promise,get:()=>bodyWait.promise});
+ await advancePreparation(20_000);headWait.resolve(meta);await flushPreparation();
+ same([...preparationTimers.values()].map(item=>item.delay),[10_000],'Body preparation uses only the original remaining allowance.');
+ let settled=false;task.then(()=>{settled=true;});await advancePreparation(9_000);same(settled,false,'A pending read remains allowed before the shared deadline.');
+ await advancePreparation(1_000);const failed=await task;same(failed.status,503,'The shared deadline bounds the entire storage preparation.');preparationReleased(fixture);
+ bodyWait.resolve(late.value);await flushPreparation();same(late.state.cancels,1,'A late cancellation rejection is consumed.');same(late.state.pulls,0,'Late failed-body cleanup never reads bytes.');
+}
+for(const lateReject of [false,true]){
+ const fixture=preparationRequest(),pending=deferredPreparation();
+ const task=prepareWith(fixture.request,{head:()=>pending.promise,get:async()=>null});fixture.controller.abort();same((await task).status,408,'Abort releases a pending read immediately.');
+ if(lateReject)pending.reject(new Error('isolated late storage rejection'));else pending.resolve(null);
+ await flushPreparation();preparationReleased(fixture);
+}
+for(const cancelled of [false,true]){
+ const fixture=preparationRequest(),body=preparationBody({stalledCancel:true}),pending=deferredPreparation();
+ const task=prepareWith(fixture.request,{head:async()=>meta,get:()=>pending.promise});await flushPreparation();
+ if(cancelled)fixture.controller.abort();
+ pending.resolve({...body.value,version:'different-version'});
+ const failed=await task;same(failed.status,cancelled?408:503,'Mismatch/cancellation returns without waiting for underlying body cleanup.');
+ await flushPreparation();same(body.state.cancels,1,'A discarded object receives one cleanup attempt.');same(body.state.pulls,0,'Discarded objects expose no bytes.');preparationReleased(fixture);await failed.body.cancel();
+}
+{
+ const fixture=preparationRequest(),body=preparationBody();
+ const success=await prepareWith(fixture.request,{head:async()=>meta,get:async()=>body.value});same(success.status,200,'Normal preparation still returns a streaming body.');
+ preparationReleased(fixture);await advancePreparation(60_000);same(Buffer.from(await success.arrayBuffer()),Buffer.alloc(16,42),'The preparation limit never truncates an already returned playback stream.');
+}
+for(const phase of ['head','get']){
+ const fixture=preparationRequest();let expected;
+ try{await prepareWith(fixture.request,{head:()=>{if(phase==='head')throw new Error('isolated storage failure');return Promise.resolve(meta)},get:async()=>{throw new Error('isolated storage failure');}});}catch(error){expected=error.message;}
+ same(expected,'isolated storage failure','Ordinary storage errors keep the existing route failure boundary.');preparationReleased(fixture);
+}
+context.Date=Date;context.setTimeout=setTimeout;context.clearTimeout=clearTimeout;
 
 const identity=(id,email)=>({'oai-authenticated-user-id':'delivery-fixture-'+id,'oai-authenticated-user-email':email});
 const OWNER=identity('owner','ahsanhameed451@gmail.com'),VIEWER=identity('viewer','delivery-viewer@example.test'),OTHER=identity('other','delivery-other@example.test'),EDITOR=identity('editor','delivery-editor@example.test'),SUPPORT=identity('support','delivery-support@example.test'),SUSPENDED=identity('suspended','delivery-suspended@example.test');

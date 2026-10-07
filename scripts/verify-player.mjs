@@ -124,7 +124,7 @@ const fatalPreparation=setup({streamType:'hls'});await fatalPreparation.flush();
 // A protected-upload failure may be diagnosed by one bounded, same-origin HEAD.
 // Never follow an old result across Retry, source changes, success or departure.
 for(const [code,status,heading,href] of [
- ['signed-out',401,'Sign in','/signin?return_to='],['membership',403,'membership','/membership'],['restricted',403,'Account access','/profile'],['paused',503,'paused','/playback-paused'],['unavailable',404,'unavailable',null],['storage-mismatch',503,'attention',null],['file-changed',503,'changed',null],['storage-unavailable',503,'temporarily',null],['invalid-request',400,'could not load',null],['stale-version',412,'changed',null]
+ ['signed-out',401,'Sign in','/signin?return_to='],['membership',403,'membership','/membership'],['restricted',403,'Account access','/profile'],['paused',503,'paused','/playback-paused'],['unavailable',404,'unavailable',null],['storage-mismatch',503,'attention',null],['file-changed',503,'changed',null],['storage-unavailable',503,'temporarily',null],['storage-timeout',503,'timed out',null],['request-aborted',408,'cancelled',null],['invalid-request',400,'could not load',null],['stale-version',412,'changed',null]
 ]){
  const diagnosed=setup({videoSrc:'/assets/owned-video',diagnosticStatus:status,diagnosticCode:code});diagnosed.video.error={code:2};diagnosed.video.emit('error');
  check(!diagnosed.elements.get('video-error').hidden,'A diagnostic never delays the immediate native error');await diagnosed.flush();

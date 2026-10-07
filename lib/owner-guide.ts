@@ -86,7 +86,7 @@ export const ownerGuideSections:GuideSection[]=[
  ],verify:'Viewer sirf apni request/replies dekhe; staff reply aik dafa save ho aur correct status nazar aaye.',notes:['Current limits: viewer ke five new requests per day aur conversation mein 100 replies. Full conversation par nayi request ka supported link use karein.'],links:[{label:'Support inbox',href:'/admin/support'},{label:'Viewer support',href:'/support'}]},
  {id:'free-paid',title:'12. Free viewing aur monthly/yearly paid plans',summary:'Draft prices aur live activation alag steps hain.',steps:[
   'Filhaal Viewing Free rakhein. Starting drafts $1 USD aik mahina aur $10 USD aik saal hain. Membership & payments mein Currency, Monthly price aur Yearly price review karke draft confirmation aur Save both plan drafts use karein.',
-  'Draft price charge nahi karta. Gateway Not connected / checkout closed ho to merchant onboarding aur protected sandbox configuration complete karni hogi.',
+  'Draft price charge nahi karta. Current ChatGPT Sites hosting financial transactions support nahi karti. Yahan viewing free aur checkout closed rakhein; provider sandbox/live tests ke liye pehle permitted hosting aur verified identity/data migration tayyar karein.',
   'Approved account/sandbox ke saath Test monthly checkout aur Test yearly checkout alag use karein. Real success/failure/cancellation, duplicate events, monthly/yearly expiry, plan switch, renewal/refund cases record karein.',
   'Gateway jab exact saved prices/currency accept kare, manual renewal policy, reachable verified payment events aur private uploaded-video access verify hon, tab protected runtime settings se live activation karein.',
   'Dono prices ka reviewed token approve hota hai. Aik bhi price/currency badalne par naya approval required hai; existing invoices apna saved price, currency aur duration retain karti hain. Customer ko monthly ya yearly choice, poori amount aur renewal terms checkout se pehle dikhni chahiyein.',
@@ -154,6 +154,7 @@ export const ownerGuideSections:GuideSection[]=[
   '408/body timeout ya network interruption: connection check karein, response/status review karein aur supported same upload/session retry karein.',
   '413/size limit: displayed file/export limit check karein; incomplete or truncated backup ko complete na label karein.',
   '503/storage unavailable: storage connection aur relevant file check karein; destructive removal ya replacement se pehle issue preserve/report karein.',
+  'Uploaded media ki storage preparation 30 seconds mein ready na ho to retryable timeout milta hai. Retry, phir Play karein. Ye limit chalti hui movie ki duration par nahi; cancelled request ki late file bytes serve nahi hoti.',
   'Video failed: displayed player guidance, Try again aur exact file check use karein; actual device codec/CORS/external host aur permissions separately review karein. Systematic issue mein playback pause/support context use karein.',
  ],verify:'Retry ke baad saved result check ho; duplicate invoice/reply/upload ya lost edits create na hon.',links:[{label:'Viewer help',href:'/help'},{label:'Catalog/file checks',href:'/admin/checks'},{label:'Support inbox',href:'/admin/support'}]},
  {id:'sale',title:'22. Hosting, domain, cost aur buyer handover',summary:'App Admin aur business ownership aik cheez nahi.',steps:[

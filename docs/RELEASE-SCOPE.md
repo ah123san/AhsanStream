@@ -123,6 +123,16 @@ authentication requirement explicitly before calling that requirement met.
 
 ## Planning estimate
 
+### Current hosting boundary, checked 5 October 2026
+
+Official Sites documentation lists financial transactions as unsupported.
+Keep this Site free and do not connect merchant keys or enable paid checkout
+here. The preserved provider/ledger implementation requires permitted hosting
+and verified identity/data/event mapping for real sandbox/live acceptance.
+This is a concrete deployment boundary within the existing payment milestone,
+not an extra feature or a fifth milestone. See
+<https://learn.chatgpt.com/docs/sites> and `CURRENT-PLATFORM-LIMITS.md`.
+
 An initial planning allowance is about **5–10 focused engineering/testing days**
 for the remaining defined web release after the needed merchant, hosting, test
 accounts and device/recovery inputs are available. This is an estimate rather
