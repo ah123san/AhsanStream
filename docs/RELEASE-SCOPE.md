@@ -123,7 +123,7 @@ authentication requirement explicitly before calling that requirement met.
 
 ## Planning estimate
 
-### Current hosting boundary, checked 5 October 2026
+### Current hosting boundary, checked 7 October 2026
 
 Official Sites documentation lists financial transactions as unsupported.
 Keep this Site free and do not connect merchant keys or enable paid checkout
@@ -133,13 +133,20 @@ This is a concrete deployment boundary within the existing payment milestone,
 not an extra feature or a fifth milestone. See
 <https://learn.chatgpt.com/docs/sites> and `CURRENT-PLATFORM-LIMITS.md`.
 
-An initial planning allowance is about **5–10 focused engineering/testing days**
-for the remaining defined web release after the needed merchant, hosting, test
-accounts and device/recovery inputs are available. This is an estimate rather
-than measured remaining effort or a guaranteed calendar deadline. Provider
-approval and owner decisions can add elapsed time; they do not mean continuous
-development is running in the background. Re-estimate from actual results and
-name any concrete blocker instead of reporting an invented completion percent.
+On 7 October the owner requested final wrap-up and explicitly selected paid
+launch in this same release. Do not silently defer or remove real paid
+acceptance. Freeze optional additions and
+use `WRAP-UP.md` plus the Owner operating sequence to finish this release.
+The current internal deliverables are the existing feature implementation,
+verified fixes, operating/recovery instructions and preserved source/data
+handover. The four actual acceptance milestones above remain unchanged.
+
+No elapsed-time guarantee or completion percentage is inferred from check
+counts. The concrete dependencies are permitted payment hosting/merchant access,
+real test accounts and intended audience, actual launch media/devices/traffic
+and isolated hosted recovery. If an input is unavailable, record Blocked and
+its exact input. Do not extend the work with optional features or repeat tests
+against unchanged inputs solely to fill another session.
 
 ## Membership billing implementation and remaining acceptance
 

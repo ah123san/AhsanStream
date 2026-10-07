@@ -1,7 +1,7 @@
 import { paidWebReleasePlan } from './release-plan';
 
 export type GuideSection={id:string;title:string;summary:string;steps:string[];verify:string;notes?:string[];links:{label:string;href:string}[];command?:string};
-export const ownerGuideEdition='Web operating guide · 5 October 2026';
+export const ownerGuideEdition='Web operating guide · 7 October 2026';
 export const ownerGuideRoles=[
  ['Member','Video dekhna aur apna profile, settings, list/history aur support manage karna.'],
  ['Editor','Movies, series, episodes aur media manage karna.'],
@@ -15,6 +15,7 @@ export const ownerGuideSections:GuideSection[]=[
   'Profile mein website role Owner check karein. Manage website se Studio kholein. Sirf email ya display name milne se kisi account ko Owner access nahi milta.',
   'Studio mein Catalog, Media uploads, Users & permissions, Website & backups, Membership & payments aur Handover ke links dekhein.',
   'Website & backups mein Viewing aur storage status dekhein. Launch & handover mein apne stored titles aur files ki counts dekhein; sample films in counts mein shamil nahi.',
+  'Launch & handover ke Run your free website steps follow karein: upload, draft, staff preview, publish, separate viewer check aur complete backup. Pehle apni aik movie ka poora flow karein; series ke liye episodes add karein.',
  ],verify:'Profile mein Owner aur Studio mein Owner controls nazar aayein. Apne asal catalog ki counts samajh aa jayein.',notes:['Current login ChatGPT / Sites manage karta hai. Direct website email/password ya app-owned Google signup available nahi.','Private hosting audience aur website roles alag hain. Public viewers ka access sirf publish karne se khud open nahi hota.'],links:[{label:'Profile',href:'/profile'},{label:'Launch & handover',href:'/admin/handover'}]},
  {id:'login',title:'2. Viewer signup, Google aur sign out',summary:'Supported sign-in flow aur account ki pehchaan.',steps:[
   'Viewer pehle hosting ki allowed audience mein ho. Phir Sign up / Sign in se Continue with ChatGPT use kare.',
@@ -154,6 +155,7 @@ export const ownerGuideSections:GuideSection[]=[
   '408/body timeout ya network interruption: connection check karein, response/status review karein aur supported same upload/session retry karein.',
   '413/size limit: displayed file/export limit check karein; incomplete or truncated backup ko complete na label karein.',
   '503/storage unavailable: storage connection aur relevant file check karein; destructive removal ya replacement se pehle issue preserve/report karein.',
+  'Website & backups ya Launch & handover ka storage connection check five seconds ke baad Check timed out dikhaye to page refresh karke dobara check karein. Is status se files missing ya backup complete hone ka faisla nahi hota; current catalog data preserve rehta hai.',
   'Uploaded media ki storage preparation 30 seconds mein ready na ho to retryable timeout milta hai. Retry, phir Play karein. Ye limit chalti hui movie ki duration par nahi; cancelled request ki late file bytes serve nahi hoti.',
   'Video failed: displayed player guidance, Try again aur exact file check use karein; actual device codec/CORS/external host aur permissions separately review karein. Systematic issue mein playback pause/support context use karein.',
  ],verify:'Retry ke baad saved result check ho; duplicate invoice/reply/upload ya lost edits create na hon.',links:[{label:'Viewer help',href:'/help'},{label:'Catalog/file checks',href:'/admin/checks'},{label:'Support inbox',href:'/admin/support'}]},

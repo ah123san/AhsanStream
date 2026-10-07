@@ -1,4 +1,4 @@
-# Current hosting boundary — checked 5 October 2026
+# Current hosting boundary — checked 7 October 2026
 
 The official Sites documentation lists financial transactions as unsupported:
 <https://learn.chatgpt.com/docs/sites>.

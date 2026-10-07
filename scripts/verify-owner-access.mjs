@@ -71,6 +71,36 @@ async function helpers(files,exports,{hooks={},bucket=storage}={}){
  return vm.runInContext('({'+exports.join(',')+'})',context);
 }
 function formRequest(route,data){return new Request(origin.origin+route,{method:'POST',headers:{Origin:origin.origin,Accept:'application/json','Content-Type':'application/x-www-form-urlencoded'},body:new URLSearchParams(data)});}
+// Run the actual connection probe with a controlled clock. No native storage
+// or waiting five seconds per case; late provider settlements stay consumed.
+console.log('Checking finite Owner storage probes and late provider results.');
+{
+ let clock=1000,nextTimer=0;const timers=new Map();
+ class ProbeDate extends Date{static now(){return clock;}}
+ const exported={exports:{}},context=vm.createContext({module:exported,exports:exported.exports,Date:ProbeDate,Promise,
+  setTimeout:(fn,delay)=>{const id=++nextTimer;timers.set(id,{fn,at:clock+delay});return id;},clearTimeout:id=>timers.delete(id)});
+ vm.runInContext(ts.transpileModule(await readFile(path.join(projectRoot,'lib/server/storage-health.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.CommonJS,target:ts.ScriptTarget.ES2022}}).outputText,context);
+ const probe=exported.exports.mediaStorageHealth,flush=()=>new Promise(resolve=>setImmediate(resolve));
+ const cleanup=()=>same(timers.size,0,'An Owner probe clears its deadline.');
+ same(exported.exports.STORAGE_HEALTH_MS,5000,'The storage probe has a five-second allowance.');
+ let calls=0;same(await probe(async()=>{calls++;return {objects:[{key:'PRIVATE OBJECT KEY'}]}}),'connected','A successful probe exposes only connection status.');same(calls,1,'One connection probe starts one storage call.');cleanup();
+ same(await probe(()=>{throw new Error('PRIVATE PROVIDER FAILURE')}),'unavailable','A synchronous provider failure is safe.');cleanup();
+ same(await probe(()=>Promise.reject(new Error('PRIVATE PROVIDER FAILURE'))),'unavailable','A rejected provider failure is safe.');cleanup();
+ for(const late of ['success','rejection','never']){
+  let resolve,reject;const pending=new Promise((yes,no)=>{resolve=yes;reject=no});
+  const task=probe(()=>pending);await flush();same(timers.size,1,'A stalled probe has one deadline.');
+  clock+=5000;for(const [id,timer] of [...timers])if(timer.at<=clock&&timers.delete(id))timer.fn();
+  same(await task,'timed_out','A stalled probe releases the Owner response at its deadline.');cleanup();
+  if(late==='success')resolve({objects:[{key:'PRIVATE LATE KEY'}]});if(late==='rejection')reject(new Error('PRIVATE LATE FAILURE'));
+  await flush();cleanup();
+ }
+ for(const late of ['success','rejection']){
+  let resolve,reject;const pending=new Promise((yes,no)=>{resolve=yes;reject=no});
+  const task=probe(()=>pending);await flush();clock+=5000;
+  if(late==='success')resolve({objects:[]});else reject(new Error('PRIVATE LATE FAILURE'));
+  same(await task,'timed_out','A late settlement cannot report connected/unavailable before a delayed timer fires.');cleanup();
+ }
+}
 try{
  runtime=await createVerificationRuntime({persistRoot:path.join(temp,'v3'),name:'ahsan-owner-access',runtimeBindings:{SAFEPAY_ENVIRONMENT:'sandbox',SAFEPAY_PUBLIC_KEY:'sec_owner_access_fixture_123456',SAFEPAY_SECRET_KEY:'owner_access_fixture_secret_not_real',SAFEPAY_WEBHOOK_SECRET:'owner_access_fixture_signing_not_real',STREAM_BILLING_ORIGIN:'https://owner-access.example'},outboundService:()=>{externalCalls++;throw new Error('Owner access verification blocks external calls.');}});
  origin=new URL(await runtime.ready);db=await runtime.getD1Database('DB');storage=await runtime.getR2Bucket('BUCKET');

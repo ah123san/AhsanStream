@@ -77,6 +77,12 @@ try{
  for(const action of ['clear-history','clear-list','reset-settings','delete-data'])await page('/settings/manage?action='+action,VIEWER);
  const studio=['/admin','/admin/new','/admin/design-movie','/admin/design-series','/admin/design-movie/review','/admin/design-movie/delete','/admin/media','/admin/media/design-video','/admin/media/design-video/details','/admin/media/pick?kind=video&field=title_video_asset&return_to=%2Fadmin%2Fnew','/admin/dashboard','/admin/users','/admin/operations','/admin/backups','/admin/media-backup','/admin/recovery','/admin/recovery-check','/admin/recovery/design-preview','/admin/recovery/design-expired','/admin/recovery/design-complete','/admin/checks','/admin/billing','/admin/billing/orders','/admin/billing/orders/design-live-order','/admin/billing/checkout?id=design-test-order','/admin/activity','/admin/support','/admin/support/design-ticket','/admin/guide','/admin/handover'];
  for(const route of studio)await page(route,OWNER,{studio:true});
+ const launch=await request('/admin/handover',{user:OWNER});
+ check(launch.html.includes('Run your free website')&&launch.html.includes('free-launch-heading'),'The Owner sees the free operating sequence.');
+ check(launch.html.includes('Financial transactions are unsupported on this Sites hosting')&&launch.html.includes('$1 monthly / $10 yearly'),'The launch review explains preserved price drafts and permitted-hosting acceptance.');
+ for(const user of [VIEWER,EDITOR,SUPPORT,ADMIN,SUSPENDED]){
+  const blocked=await request('/admin/handover',{user});same(blocked.status,404,'Nonowners cannot open the launch review');check(!blocked.html.includes('Run your free website'),'Denied accounts see no Owner operating content');
+ }
  const handbook=await request('/api/admin/guide',{user:OWNER});same(handbook.status,200,'Owner can download the operating guide');
  same(handbook.headers.get('content-type'),'text/markdown; charset=utf-8','Guide download declares Markdown UTF-8');same(handbook.headers.get('content-disposition'),'attachment; filename="ahsan-stream-owner-guide.md"','Guide download has a safe filename');
  check(handbook.headers.get('cache-control').includes('no-store'),'Private guide download is not cached');same(handbook.headers.get('x-content-type-options'),'nosniff','Guide content type is not guessed');

@@ -1,0 +1,227 @@
+{
+  "format": "ahsan-stream-dependency-patch-review",
+  "version": 1,
+  "before": {
+    "checkedAt": "2026-10-07T16:25:12.366835+00:00",
+    "lockSha256": "18d2d141c0885b83e6cca720f4f818d35661f1f30b0ebfd1c575d6e0dc968599",
+    "fullTree": {
+      "exitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 3,
+        "critical": 0
+      },
+      "advisories": [
+        {
+          "module_name": "braces",
+          "severity": "high",
+          "vulnerable_versions": "<=3.0.3",
+          "patched_versions": null,
+          "github_advisory_id": "GHSA-vfj7-8cjw-p6xm",
+          "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+          "findings": [
+            {
+              "version": "3.0.3",
+              "paths": [
+                ".>eslint-config-next>@next/eslint-plugin-next>fast-glob>micromatch>braces",
+                ".>vinext>vite-plugin-commonjs>vite-plugin-dynamic-import>fast-glob>micromatch>braces"
+              ],
+              "dev": true,
+              "optional": false,
+              "bundled": false
+            }
+          ]
+        },
+        {
+          "module_name": "source-map-js",
+          "severity": "high",
+          "vulnerable_versions": ">=1.0.0 <1.2.2",
+          "patched_versions": ">=1.2.2",
+          "github_advisory_id": "GHSA-68fv-2mgg-jv7q",
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+          "findings": [
+            {
+              "version": "1.2.1",
+              "paths": [
+                ".>next>postcss>source-map-js",
+                ".>@cloudflare/vite-plugin>vite>postcss>source-map-js",
+                ".>@tailwindcss/postcss>@tailwindcss/node>source-map-js",
+                ".>@tailwindcss/postcss>postcss>source-map-js",
+                ".>@vitejs/plugin-react>vite>postcss>source-map-js",
+                ".>@vitejs/plugin-rsc>vite>postcss>source-map-js",
+                ".>@vitejs/plugin-rsc>vitefu>vite>postcss>source-map-js",
+                ".>@vitejs/plugin-rsc>react-server-dom-webpack>webpack>terser-webpack-plugin>postcss>source-map-js",
+                ".>react-server-dom-webpack>webpack>terser-webpack-plugin>postcss>source-map-js",
+                ".>vinext>@unpic/react>next>postcss>source-map-js",
+                ".>vinext>@vitejs/plugin-react>vite>postcss>source-map-js",
+                ".>vinext>vite>postcss>source-map-js",
+                ".>vinext>@vitejs/plugin-rsc>vite>postcss>source-map-js",
+                ".>vinext>@vitejs/plugin-rsc>vitefu>vite>postcss>source-map-js",
+                ".>vinext>@vitejs/plugin-rsc>react-server-dom-webpack>webpack>terser-webpack-plugin>postcss>source-map-js",
+                ".>vinext>react-server-dom-webpack>webpack>terser-webpack-plugin>postcss>source-map-js",
+                ".>vite>postcss>source-map-js"
+              ],
+              "dev": false,
+              "optional": false,
+              "bundled": false
+            }
+          ]
+        },
+        {
+          "module_name": "sharp",
+          "severity": "high",
+          "vulnerable_versions": "<0.35.5",
+          "patched_versions": ">=0.35.5",
+          "github_advisory_id": "GHSA-wq5f-xc86-pv6w",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+          "findings": [
+            {
+              "version": "0.35.4",
+              "paths": [
+                ".>next>sharp",
+                ".>@cloudflare/vite-plugin>miniflare>sharp",
+                ".>@cloudflare/vite-plugin>wrangler>miniflare>sharp",
+                ".>vinext>@unpic/react>next>sharp",
+                ".>wrangler>miniflare>sharp"
+              ],
+              "dev": false,
+              "optional": false,
+              "bundled": false
+            }
+          ]
+        }
+      ]
+    },
+    "productionSelection": {
+      "exitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 2,
+        "critical": 0
+      },
+      "advisories": [
+        {
+          "module_name": "source-map-js",
+          "severity": "high",
+          "vulnerable_versions": ">=1.0.0 <1.2.2",
+          "patched_versions": ">=1.2.2",
+          "github_advisory_id": "GHSA-68fv-2mgg-jv7q",
+          "url": "https://github.com/advisories/GHSA-68fv-2mgg-jv7q",
+          "findings": [
+            {
+              "version": "1.2.1",
+              "paths": [
+                ".>next>postcss>source-map-js"
+              ],
+              "dev": false,
+              "optional": false,
+              "bundled": false
+            }
+          ]
+        },
+        {
+          "module_name": "sharp",
+          "severity": "high",
+          "vulnerable_versions": "<0.35.5",
+          "patched_versions": ">=0.35.5",
+          "github_advisory_id": "GHSA-wq5f-xc86-pv6w",
+          "url": "https://github.com/advisories/GHSA-wq5f-xc86-pv6w",
+          "findings": [
+            {
+              "version": "0.35.4",
+              "paths": [
+                ".>next>sharp"
+              ],
+              "dev": false,
+              "optional": true,
+              "bundled": false
+            }
+          ]
+        }
+      ]
+    }
+  },
+  "after": {
+    "checkedAt": "2026-10-07T16:32:23.490165+00:00",
+    "lockSha256": "fcfc4b2f3475e5b4e58fdf12a91f99109c70926849cbde6a21fc3eef2994b1b2",
+    "fullTree": {
+      "exitCode": 1,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 1,
+        "critical": 0
+      },
+      "advisories": [
+        {
+          "module_name": "braces",
+          "severity": "high",
+          "vulnerable_versions": "<=3.0.3",
+          "patched_versions": null,
+          "github_advisory_id": "GHSA-vfj7-8cjw-p6xm",
+          "url": "https://github.com/advisories/GHSA-vfj7-8cjw-p6xm",
+          "findings": [
+            {
+              "version": "3.0.3",
+              "paths": [
+                ".>eslint-config-next>@next/eslint-plugin-next>fast-glob>micromatch>braces",
+                ".>vinext>vite-plugin-commonjs>vite-plugin-dynamic-import>fast-glob>micromatch>braces"
+              ],
+              "dev": true,
+              "optional": false,
+              "bundled": false
+            }
+          ]
+        }
+      ]
+    },
+    "productionSelection": {
+      "exitCode": 0,
+      "counts": {
+        "info": 0,
+        "low": 0,
+        "moderate": 0,
+        "high": 0,
+        "critical": 0
+      },
+      "advisories": []
+    }
+  },
+  "patchedPackages": {
+    "sharp": {
+      "from": "0.35.4",
+      "to": "0.35.5",
+      "requiredPrebuiltPackagesUpdated": true
+    },
+    "source-map-js": {
+      "from": "1.2.1",
+      "to": "1.2.2"
+    }
+  },
+  "directDependencyDeclarationsUnchanged": true,
+  "unrelatedLockMetadataAndResolutionsPreserved": true,
+  "frozenInstallMarkerMatchesLock": true,
+  "minimumReleaseAgeMinutes": 10080,
+  "exactAgeExceptions": [
+    "sharp@0.35.5",
+    "source-map-js@1.2.2"
+  ],
+  "limits": [
+    "Production selection is not a claim about all deployed bundle reachability.",
+    "One unpatched high build/lint braces advisory remains visible; audit is not suppressed.",
+    "This registry review is not an independent security certificate or real-device test."
+  ],
+  "installedCompatibilitySmoke": {
+    "checkedAt": "2026-10-07T16:41:22.494Z",
+    "sharp": "0.35.5",
+    "sourceMapJs": "1.2.2",
+    "librsvg": "2.63.2",
+    "posterDecodeResizePassed": true,
+    "hostedDeviceProof": false
+  }
+}

@@ -1,3 +1,33 @@
+# Latest security wrap-up — 7 October 2026, release 42
+
+The dated full and production-selection audits are in
+`verification/dependency-audit-release42.json`. Opening counts were three high
+full-tree findings and two high production-selection findings, with zero
+critical findings. Targeted reviewed patches update sharp 0.35.4 → 0.35.5 and
+source-map-js 1.2.1 → 1.2.2, including required sharp prebuilt/libvips packages.
+Direct dependency declarations, framework versions and unrelated lock metadata/
+resolutions stay unchanged. Frozen installation succeeds and its marker matches
+the final lockfile.
+
+After patching the production selection reports zero findings; the full tree
+has one high braces build/lint finding, GHSA-vfj7-8cjw-p6xm. The primary GitHub
+record checked today still lists no patched version. Keep it visible, restrict
+build/lint inputs to trusted source and do not call this a clean full-tree audit
+or independent security certificate. The seven-day dependency age policy stays
+active; only the two exact reviewed patch versions are exempted. Build-script
+allowlisting and lockfile distrust stay enabled.
+
+Primary patch records checked 7 October:
+- https://github.com/advisories/GHSA-68fv-2mgg-jv7q
+- https://github.com/advisories/GHSA-wq5f-xc86-pv6w
+- https://github.com/advisories/GHSA-vfj7-8cjw-p6xm
+
+Owner backup/launch storage checks have a five-second probe deadline and safe
+connection states. Provider failure details/object keys are not exposed. Late
+success or rejection cannot turn an expired probe into a success; timers are
+cleared. Issued provider work cannot be recalled. Actual account/device/load,
+merchant and isolated hosted recovery evidence remain separate launch checks.
+
 # Security review — release 41, source/build rechecked 7 October 2026 (UTC)
 
 ## Release 41 bounded media preparation

@@ -1,3 +1,31 @@
+# Latest wrap-up verification — 7 October 2026, release 42
+
+One unchanged final build and source passed nonincremental TypeScript and all
+30 existing local suites: **11,851 recorded checks**. The increase from Release
+41 is exactly 36 (Owner probes +24; launch rendering/role privacy +12). No
+existing suite is removed. Installation/audit/smoke/native comparisons are
+separate evidence, not added counters. The complete machine report records:
+
+- Start: 2026-10-07T16:33:09.704Z
+- Complete: 2026-10-07T16:36:25.766Z
+- Source fingerprint: `272d39f61db68e93cae6bc22d2704a4611e8b1bdc91b6763980a0100fd874d0d`
+- Build fingerprint: `737ae5a38a0847373d11cbdac661f1f011522ecc4f6b7e8d06b48db78665cbb4`
+
+Owner probe tests execute the actual helper with a controlled clock: connected,
+synchronous/async failures, indefinitely pending reads, late success/rejection,
+expired-before-timer settlement and timer cleanup. Rendered Worker checks verify
+the free operating sequence, draft/hosting copy, accessible structure and denial
+for Member/Editor/Support/Admin/suspended accounts. Existing streaming, account,
+catalog, support, payment, recovery and permission flows still pass.
+
+Fresh before/after audits, exact versions and installed-poster decode/resize
+are recorded in `verification/dependency-audit-release42.json`. Production
+selection is zero after patching; the full tree retains the unpatched high
+braces build/lint advisory. No audit finding is suppressed. No actual browser/
+device, hosted second-account, merchant, production capacity or full hosted
+restore acceptance is inferred. All four paid-release acceptance milestones
+remain open; the Owner explicitly retained paid launch on 7 October.
+
 # Verification record — 2–7 October 2026
 
 ## Release 41 — bounded media preparation; unchanged result rechecked 7 October

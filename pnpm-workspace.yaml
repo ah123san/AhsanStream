@@ -1,6 +1,10 @@
 # Copied Sites are standalone projects and cannot inherit the monorepo policy.
 minimumReleaseAge: 10080
 minimumReleaseAgeIgnoreMissingTime: false
+# Exact reviewed security patches: GHSA-68fv-2mgg-jv7q / GHSA-wq5f-xc86-pv6w.
+minimumReleaseAgeExclude:
+  - 'source-map-js@1.2.2'
+  - 'sharp@0.35.5'
 trustLockfile: false
 strictDepBuilds: true
 allowBuilds:
@@ -18,7 +22,7 @@ packageImportMethod: auto
 verifyDepsBeforeRun: false
 optimisticRepeatInstall: false
 overrides:
-  miniflare>sharp: 0.35.4
+  miniflare>sharp: 0.35.5
   'react@19.2.7': 19.2.8
   'react-dom@19.2.7': 19.2.8
   'react-server-dom-webpack@19.2.7': 19.2.8
@@ -35,3 +39,5 @@ overrides:
   'baseline-browser-mapping@>=2.0.0 <2.11.0': 2.11.0
   'image-size@>=1.2.0 <2.0.3': 2.0.3
   'fast-uri@>=3.0.0 <3.1.8': 3.1.8
+  'source-map-js@>=1.0.0 <1.2.2': 1.2.2
+  'sharp@<0.35.5': 0.35.5

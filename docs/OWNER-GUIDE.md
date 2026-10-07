@@ -1,6 +1,6 @@
 # Ahsan Stream — Owner A–Z operating guide
 
-Web operating guide · 5 October 2026
+Web operating guide · 7 October 2026
 
 Roman Urdu guide. Button names match the existing website. This guide does not activate payments, change hosting access or certify launch readiness.
 
@@ -49,6 +49,7 @@ Website kholne se le kar Studio tak.
 2. Profile mein website role Owner check karein. Manage website se Studio kholein. Sirf email ya display name milne se kisi account ko Owner access nahi milta.
 3. Studio mein Catalog, Media uploads, Users & permissions, Website & backups, Membership & payments aur Handover ke links dekhein.
 4. Website & backups mein Viewing aur storage status dekhein. Launch & handover mein apne stored titles aur files ki counts dekhein; sample films in counts mein shamil nahi.
+5. Launch & handover ke Run your free website steps follow karein: upload, draft, staff preview, publish, separate viewer check aur complete backup. Pehle apni aik movie ka poora flow karein; series ke liye episodes add karein.
 
 **Result check:** Profile mein Owner aur Studio mein Owner controls nazar aayein. Apne asal catalog ki counts samajh aa jayein.
 
@@ -409,8 +410,9 @@ Error ke mutabiq safe next step.
 3. 408/body timeout ya network interruption: connection check karein, response/status review karein aur supported same upload/session retry karein.
 4. 413/size limit: displayed file/export limit check karein; incomplete or truncated backup ko complete na label karein.
 5. 503/storage unavailable: storage connection aur relevant file check karein; destructive removal ya replacement se pehle issue preserve/report karein.
-6. Uploaded media ki storage preparation 30 seconds mein ready na ho to retryable timeout milta hai. Retry, phir Play karein. Ye limit chalti hui movie ki duration par nahi; cancelled request ki late file bytes serve nahi hoti.
-7. Video failed: displayed player guidance, Try again aur exact file check use karein; actual device codec/CORS/external host aur permissions separately review karein. Systematic issue mein playback pause/support context use karein.
+6. Website & backups ya Launch & handover ka storage connection check five seconds ke baad Check timed out dikhaye to page refresh karke dobara check karein. Is status se files missing ya backup complete hone ka faisla nahi hota; current catalog data preserve rehta hai.
+7. Uploaded media ki storage preparation 30 seconds mein ready na ho to retryable timeout milta hai. Retry, phir Play karein. Ye limit chalti hui movie ki duration par nahi; cancelled request ki late file bytes serve nahi hoti.
+8. Video failed: displayed player guidance, Try again aur exact file check use karein; actual device codec/CORS/external host aur permissions separately review karein. Systematic issue mein playback pause/support context use karein.
 
 **Result check:** Retry ke baad saved result check ho; duplicate invoice/reply/upload ya lost edits create na hon.
 

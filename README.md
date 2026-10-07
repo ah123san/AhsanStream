@@ -1,10 +1,13 @@
 # Ahsan Stream
 
-Release 41 preserves the current design/free mode and adds a shared 30-second
-uploaded-media preparation deadline, cancellation handling and explicit player
-retry guidance. Source/build fingerprints of the passing 30-suite/11,815-check
-run were rechecked unchanged on 7 October 2026. See PROGRESS.md and
-docs/VERIFICATION.md for evidence and practical limits.
+Release 42 finishes the Owner operating/handover flow: direct free-launch steps,
+five-second storage status probes, updated 23-topic Roman Urdu handbook and a
+finite wrap-up/input list. Two reviewed dependency fixes remove the new sharp
+and source-map-js findings; production-selection audit reports zero, while one
+unpatched build/lint braces finding remains visible. The final production build,
+TypeScript and 30 suites / 11,851 recorded local checks pass. Paid launch remains
+in the Owner-selected scope; it needs permitted hosting and real acceptance.
+See [WRAP-UP.md](docs/WRAP-UP.md), PROGRESS.md and docs/VERIFICATION.md.
 
 Keep current ChatGPT Sites hosting free: financial transactions are unsupported
 there. Preserved paid-plan/provider code needs permitted hosting and verified

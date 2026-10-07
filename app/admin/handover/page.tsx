@@ -8,9 +8,22 @@ export default async function Handover(){
   <div className="admin-heading"><div><span className="section-kicker">OWNER REVIEW</span><h1>Launch & handover</h1><p>See what is stored now and what still needs a launch or buyer review.</p></div><div className="form-actions"><a className="button primary" href="/admin/guide">Open A–Z operating guide</a><a className="button secondary" href="/api/admin/handover">Download review</a></div></div>
   <div className="metrics-grid">
    <section className="admin-panel metric"><span>Your stored catalog</span><strong>{catalog.titles||0} titles</strong><p>{catalog.movies||0} movies · {catalog.series||0} series · {catalog.episodes||0} episodes</p><p>{catalog.published||0} published · {catalog.drafts||0} drafts</p></section>
-   <section className="admin-panel metric"><span>Uploaded media</span><strong>{media.readyFiles||0} ready files</strong><p>{(Number(media.readyBytes)/1048576).toFixed(1)} MB · {media.incompleteUploads||0} incomplete uploads</p><p>Storage: {review.storage.media}</p></section>
+   <section className="admin-panel metric"><span>Uploaded media</span><strong>{media.readyFiles||0} ready files</strong><p>{(Number(media.readyBytes)/1048576).toFixed(1)} MB · {media.incompleteUploads||0} incomplete uploads</p><p>Storage: {review.storage.media==='timed_out'?'check timed out':review.storage.media}</p>{review.storage.media==='timed_out'&&<p>Refresh to check again. The five-second connection check does not mean your files are missing.</p>}</section>
    <section className="admin-panel metric"><span>Saved catalog copies</span><strong>{backups.savedCatalogCopies||0} copies</strong><p>{backups.latestCatalogCopyAt?`Latest: ${new Date(Number(backups.latestCatalogCopyAt)*1000).toLocaleDateString('en-GB')}`:'No saved catalog copy yet.'}</p><p>Manual copies; media and account data are separate.</p></section>
   </div>
+  <section className="admin-panel" aria-labelledby="free-launch-heading">
+   <h2 id="free-launch-heading">Run your free website</h2>
+   <p>{review.viewing.access==='free'?'Viewing is free. Start with your own movie and follow these steps.':'Review the current viewing configuration before inviting viewers.'}{review.viewing.playbackPaused?' New viewer playback is paused; review Website & backups before sharing.':''}</p>
+   <ol className="guide-steps">
+    <li><strong>Upload your file.</strong> <a className="text-button" href="/admin/media">Media uploads</a> accepts your video, poster and captions. Keep the original files and content permissions.</li>
+    <li><strong>Add a draft.</strong> <a className="text-button" href="/admin/new">Add a movie or series</a>, choose the uploaded files and save. A series also needs its episodes.</li>
+    <li><strong>Preview and publish.</strong> Use the title’s staff preview, check the selected file, then its publish review. {catalog.published||0} of your titles are currently published. <a className="text-button" href="/admin/checks">Check catalog and files</a> reports missing references.</li>
+    <li><strong>Test as a viewer.</strong> Use a separate allowed account to check playback, settings and saved lists. Hosting audience must also allow that person; a website role does not open hosting access. <a className="text-button" href="/admin/guide#login">Read the sign-in steps</a>.</li>
+    <li><strong>Keep a recovery copy.</strong> Save source, <a className="text-button" href="/admin/operations">full database backup</a> and <a className="text-button" href="/admin/media-backup">every media file</a> separately, then <a className="text-button" href="/admin/recovery-check">check downloaded backups</a>.</li>
+    <li><strong>Invite the agreed audience after checks.</strong> Confirm actual phone/tablet/desktop playback, permissions and delivery costs, then change native hosting sharing only when intended. Your own catalog {Number(catalog.titles)===0?'still needs its first title.':'is counted above; samples are separate.'}</li>
+   </ol>
+   <p className="admin-hint">These steps use the existing free website. Paid launch remains in the four milestones below. Financial transactions are unsupported on this Sites hosting; actual payment acceptance needs permitted hosting and an approved merchant. Your $1 monthly / $10 yearly drafts remain saved without activating charges.</p>
+  </section>
   <section className="admin-panel">
    <h2>Review your catalog first</h2>
    <p>{Number(catalog.titles)===0?'Your own catalog is empty. Add your movies or episodes before offering this as an operating streaming business.':`${videoGaps} missing video sources or empty series · ${catalog.missingRightsNotes||0} titles without source or permissions notes.`}</p>
@@ -26,7 +39,7 @@ export default async function Handover(){
   <section className="admin-panel">
    <h2>Finish the paid web release</h2>
    <p>{review.completionPlan.scope}. Four acceptance milestones remain. The working website already has the features listed below; these milestones define the remaining paid-launch work.</p>
-   <p className="admin-hint">Annual pricing, customer checkout, owner sandbox tests, signed confirmation, private payment records and uploaded-video access checks are implemented. Real provider and hosting acceptance remain; no merchant account or final price is confirmed by this review.</p>
+   <p className="admin-hint">The $1 monthly / $10 yearly drafts, customer checkout, owner sandbox tests, signed confirmation, private payment records and uploaded-video access checks are implemented. Real provider and permitted-hosting acceptance remain; this review does not confirm merchant approval or activate charges.</p>
    <ol className="guide-steps">{review.completionPlan.milestones.map(item=><li key={item.id}>
     <strong>{item.title} — {item.status}.</strong> {item.detail}
     <details className="staff-onboarding"><summary>What closes this milestone?</summary><ul>{item.acceptance.map(check=><li key={check}>{check}</li>)}</ul><p><strong>Owner inputs:</strong> {item.ownerInputs.join('; ')}.</p></details>
