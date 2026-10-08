@@ -1,7 +1,7 @@
 import { paidWebReleasePlan } from './release-plan';
 
 export type GuideSection={id:string;title:string;summary:string;steps:string[];verify:string;notes?:string[];links:{label:string;href:string}[];command?:string};
-export const ownerGuideEdition='Web operating guide · 7 October 2026';
+export const ownerGuideEdition='Web operating guide · 8 October 2026';
 export const ownerGuideRoles=[
  ['Member','Video dekhna aur apna profile, settings, list/history aur support manage karna.'],
  ['Editor','Movies, series, episodes aur media manage karna.'],
@@ -16,7 +16,7 @@ export const ownerGuideSections:GuideSection[]=[
   'Studio mein Catalog, Media uploads, Users & permissions, Website & backups, Membership & payments aur Handover ke links dekhein.',
   'Website & backups mein Viewing aur storage status dekhein. Launch & handover mein apne stored titles aur files ki counts dekhein; sample films in counts mein shamil nahi.',
   'Launch & handover ke Run your free website steps follow karein: upload, draft, staff preview, publish, separate viewer check aur complete backup. Pehle apni aik movie ka poora flow karein; series ke liye episodes add karein.',
- ],verify:'Profile mein Owner aur Studio mein Owner controls nazar aayein. Apne asal catalog ki counts samajh aa jayein.',notes:['Current login ChatGPT / Sites manage karta hai. Direct website email/password ya app-owned Google signup available nahi.','Private hosting audience aur website roles alag hain. Public viewers ka access sirf publish karne se khud open nahi hota.'],links:[{label:'Profile',href:'/profile'},{label:'Launch & handover',href:'/admin/handover'}]},
+ ],verify:'Profile mein Owner aur Studio mein Owner controls nazar aayein. Apne asal catalog ki counts samajh aa jayein.',notes:['Current login ChatGPT / Sites manage karta hai. Direct website email/password ya app-owned Google signup available nahi.','Private hosting audience aur website roles alag hain. Public viewers ka access sirf publish karne se khud open nahi hota.'],links:[{label:'Profile',href:'/profile'},{label:'Connected apps',href:'/profile/devices'},{label:'Launch & handover',href:'/admin/handover'}]},
  {id:'login',title:'2. Viewer signup, Google aur sign out',summary:'Supported sign-in flow aur account ki pehchaan.',steps:[
   'Viewer pehle hosting ki allowed audience mein ho. Phir Sign up / Sign in se Continue with ChatGPT use kare.',
   'Google account use karne ke liye provider ki sign-in screen par Continue with Google chunein; pehle se bana account apne original sign-in method se kholein.',
@@ -171,7 +171,7 @@ export const ownerGuideSections:GuideSection[]=[
   'Pending, Passed, Failed ya Blocked clearly likhein. Blocker mein required input/person aur next action mention karein; local assertions ko hosted/device test na mark karein.',
   'Owner khud login, staff appointment/removal, movie/episode upload/publish, settings/support, backup check aur outage/rollback process guide se rehearse kare.',
   'Unresolved blocking issue close hone aur all four milestones ka passing acceptance record milne par defined web release complete mark karein.',
-  'Native apps, DRM/auto encoding, extra payment plans/gateways aur buyer-specific migration ko later release mein rakhein; finish rule ko optional features se extend na karein.',
+  'Owner ne Android/iPhone/iPad aur Windows apps ko core requirement confirm kiya hai. Shared viewer API/Connected apps stage tayyar hai; actual app delivery, hosted login aur device acceptance abhi baaqi hain. DRM/auto encoding aur extra gateways alag future scope hain.',
  ],verify:'Dated evidence, operating walkthrough aur rollback instructions ready hon; all four fixed acceptance milestones actually pass hon.',links:[{label:'Four completion milestones',href:'/admin/handover'}]},
 ];
 

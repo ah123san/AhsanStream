@@ -100,7 +100,11 @@ The current source migrations run in an empty temporary database. All declared
 datasets/columns and their types are required; row limits, uniqueness, foreign
 keys, exact restored values, file-type references, completed-object states and
 basic account/payment consistency are checked. Upload credentials and temporary
-recovery previews stay excluded. A saved catalog copy must match its recorded
+recovery previews stay excluded. The current schema also creates an empty
+`client_sessions` table: connected-app credentials are never exported or restored.
+The kit refuses credential state in the recovery destination, and its passing
+report records `connectedAppCredentialsExcluded: true`. Reconnect each app from
+the verified website account after recovery. A saved catalog copy must match its recorded
 size, SHA-256, catalog scope and title/episode counts.
 
 **New completed uploads preserve server-computed SHA-256 fingerprints for each

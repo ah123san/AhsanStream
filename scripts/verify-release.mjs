@@ -35,7 +35,8 @@ const suites=[
  ['uploads','scripts/verify-uploads.mjs'],
  ['account-export','scripts/verify-account-export.mjs'],
  ['backup-export','scripts/verify-backup-export.mjs'],
- ['media-concurrency','scripts/verify-media-concurrency.mjs']
+ ['media-concurrency','scripts/verify-media-concurrency.mjs'],
+ ['client-api','scripts/verify-client-api.mjs']
 ];
 const iso=()=>new Date().toISOString(),active=new Set();
 let interrupted=false;
@@ -64,7 +65,7 @@ async function digest(paths){
 async function buildDigest(){return digest([...(await files('dist/client')),...(await files('dist/server'))]);}
 async function sourceDigest(){
  const paths=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:projectRoot,encoding:'utf8',maxBuffer:2*1024*1024}).split('\0').filter(Boolean);
- return digest(paths.filter(file=>/^(app|components|db|lib|public|scripts|drizzle)\//.test(file)||file==='.openai/hosting.json'||!file.includes('/')&&!/^(README|PROGRESS|AGENTS)\.md$/.test(file)));
+ return digest(paths.filter(file=>/^(app|components|clients|db|lib|public|scripts|drizzle)\//.test(file)||file==='.openai/hosting.json'||!file.includes('/')&&!/^(README|PROGRESS|AGENTS)\.md$/.test(file)));
 }
 async function execute(command,args,{timeout=300000}={}){
  if(interrupted)return {exitCode:null,signal:'interrupted',output:'',durationMs:0};

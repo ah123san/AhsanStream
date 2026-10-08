@@ -18,6 +18,9 @@ TABLES = (
     "billing_orders", "billing_events",
 )
 CATALOG_TABLES = ("assets", "settings", "titles", "episodes")
+# Access credentials and disposable recovery previews are deliberately not
+# portable datasets. A recovered account must reconnect each native app.
+EXCLUDED_TABLES = ("catalog_recoveries", "client_sessions")
 ENVELOPE = {
     "format", "version", "exportedAt", "scope", "mediaIncluded", "incompleteUploadsIncluded",
     "savedCatalogCopiesIncluded", "incompleteCatalogCopiesIncluded", "temporaryRecoveryPreviewsIncluded",
@@ -130,7 +133,7 @@ def migrate(connection, root, report):
         connection.rollback()
         raise
     names = {row[0] for row in connection.execute("SELECT name FROM sqlite_master WHERE type='table'")}
-    if names != set(TABLES) | {"catalog_recoveries"}:
+    if names != set(TABLES) | set(EXCLUDED_TABLES):
         raise CheckFailure("schema_tables", "This source schema requires a different recovery tool version.")
 
 
@@ -195,9 +198,11 @@ def restore(connection, snapshot, tables, selected, report):
             result.append({"table": table, "records": len(restored), "recordsSha256": digest(restored)})
         if connection.execute("SELECT COUNT(*) FROM assets WHERE upload_id IS NOT NULL OR parts<>'{}'").fetchone()[0] or connection.execute("SELECT COUNT(*) FROM catalog_recoveries").fetchone()[0]:
             raise CheckFailure("database_temporary", "Temporary upload/recovery state must stay excluded.")
+        if connection.execute("SELECT COUNT(*) FROM client_sessions").fetchone()[0]:
+            raise CheckFailure("database_credentials", "Connected-app credentials must stay excluded; reconnect apps after recovery.")
         semantic_checks(connection, snapshot, report)
         connection.commit()
-        report.data["database"] = {"status": "passed", "tables": result, "totalRecords": sum(item["records"] for item in result), "foreignKeys": "passed", "integrity": "passed", "exactRows": "passed", "temporaryStateExcluded": True}
+        report.data["database"] = {"status": "passed", "tables": result, "totalRecords": sum(item["records"] for item in result), "foreignKeys": "passed", "integrity": "passed", "exactRows": "passed", "temporaryStateExcluded": True, "connectedAppCredentialsExcluded": True}
     except sqlite3.IntegrityError as error:
         connection.rollback()
         raise CheckFailure("database_constraint", "A duplicate, missing parent or invalid database constraint blocks recovery.", table=current_table) from error

@@ -28,7 +28,7 @@ export async function createVerificationRuntime({port=0,persistRoot=path.join(pr
  const { main,workerOptions,externalWorkers }=unstable_getMiniflareWorkerOptions(configPath);
  if(externalWorkers.length)throw new Error('Verification does not start external or remote workers.');
  const modulesRoot=path.dirname(main),paths=await modulePaths(modulesRoot);
- const allowed=new Set(['SAFEPAY_ENVIRONMENT','SAFEPAY_PUBLIC_KEY','SAFEPAY_SECRET_KEY','SAFEPAY_WEBHOOK_SECRET','SAFEPAY_WEBHOOK_SECRET_PREVIOUS','STREAM_BILLING_ORIGIN','STREAM_VIEWING_MODE','STREAM_PAID_RELEASE_APPROVED','STREAM_ACTIVE_PLAN_HASH']);
+ const allowed=new Set(['STREAM_NATIVE_CLIENTS_ENABLED','SAFEPAY_ENVIRONMENT','SAFEPAY_PUBLIC_KEY','SAFEPAY_SECRET_KEY','SAFEPAY_WEBHOOK_SECRET','SAFEPAY_WEBHOOK_SECRET_PREVIOUS','STREAM_BILLING_ORIGIN','STREAM_VIEWING_MODE','STREAM_PAID_RELEASE_APPROVED','STREAM_ACTIVE_PLAN_HASH']);
  for(const [key,value] of Object.entries(runtimeBindings))if(!allowed.has(key)||typeof value!=='string')throw new Error('Verification accepts only named local billing fixture settings.');
  // Vinext uses dynamic imports; provide all built ES-module chunks explicitly.
  const modules=[main,...paths.filter(file=>file!==main).sort()].map(file=>({type:'ESModule',path:file}));

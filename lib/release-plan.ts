@@ -64,8 +64,14 @@ export const paidWebReleasePlan = {
       ownerInputs: ['A real recovery dataset and separate destination', 'Final acceptance review'],
     },
   ],
+  requiredClients: {
+    ownerConfirmedAt:'2026-10-08',
+    targets:['Android phone/tablet app','iPhone/iPad app','Windows desktop app','Mobile/tablet/desktop website'],
+    sharedService:'Existing verified accounts, profiles, catalog, list, preferences and progress',
+    implementation:'Viewer API and shared SDK implemented; native applications and hosted/device acceptance remain',
+    complete:false,
+  },
   laterReleases: [
-    'Native Android/iPhone and Windows/Mac applications',
     'Automatic video encoding, DRM and scheduled backup services',
     'Additional payment gateways, other plans, automatic debits, coupons or advanced business analytics',
     'A buyer-specific ownership/hosting migration when a sale is arranged',

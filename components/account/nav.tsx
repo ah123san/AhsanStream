@@ -1,7 +1,7 @@
-import { UserRound,Settings,History,Bookmark,LifeBuoy,CreditCard,MessageCircle,ArrowUpRight } from 'lucide-react';
+import { UserRound,Settings,History,Bookmark,LifeBuoy,CreditCard,MessageCircle,ArrowUpRight,MonitorSmartphone } from 'lucide-react';
 import { translator } from '@/lib/i18n';
 import type { Preferences } from '@/lib/preferences';
-export type AccountSection='profile'|'settings'|'library'|'history'|'help'|'membership'|'support';
+export type AccountSection='profile'|'settings'|'library'|'history'|'help'|'membership'|'support'|'devices';
 export default function AccountNav({active,language}:{active:AccountSection;language?:Preferences['language']}) {
  const t=translator(language),ur=language==='ur-Latn';
  const links=[
@@ -9,6 +9,7 @@ export default function AccountNav({active,language}:{active:AccountSection;lang
   {key:'library',href:'/library',label:t('myList'),icon:Bookmark},
   {key:'history',href:'/profile/history',label:t('watchHistory'),icon:History},
   {key:'settings',href:'/settings',label:t('settings'),icon:Settings},
+  {key:'devices',href:'/profile/devices',label:ur?'Connected apps':'Connected apps',icon:MonitorSmartphone},
   {key:'membership',href:'/membership',label:ur?'Membership aur payments':'Membership & payments',icon:CreditCard},
   {key:'help',href:'/help',label:t('help'),icon:LifeBuoy},
   {key:'support',href:'/support',label:ur?'Support se rabta':'Contact support',icon:MessageCircle}

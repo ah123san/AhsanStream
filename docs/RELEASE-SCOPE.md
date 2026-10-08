@@ -1,3 +1,7 @@
+## Current scope amendment — 8 October 2026
+
+Real Android, iPhone/iPad and Windows applications are required by the Owner. Earlier optional-native wording below is historical and superseded. The shared viewer API/SDK is implemented; app delivery and real hosted/device acceptance remain. See [Platform delivery](PLATFORM-DELIVERY.md). Payments remain deferred.
+
 # Defined paid web release — scope set 4 October, amended 5 October 2026
 
 The owner has added paid memberships and a payment gateway to the web

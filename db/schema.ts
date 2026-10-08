@@ -1,4 +1,7 @@
 import { integer, sqliteTable, text, uniqueIndex, index, primaryKey } from 'drizzle-orm/sqlite-core';
+export const clientSessions=sqliteTable('client_sessions',{
+ id:text('id').primaryKey(),userId:text('user_id').notNull(),email:text('email').notNull(),name:text('name').notNull(),label:text('label').notNull(),challenge:text('challenge').notNull(),codeHash:text('code_hash').notNull().default(''),tokenHash:text('token_hash').notNull().default(''),createdAt:integer('created_at').notNull(),activatedAt:integer('activated_at').notNull().default(0),expiresAt:integer('expires_at').notNull(),revokedAt:integer('revoked_at').notNull().default(0),lastSeenAt:integer('last_seen_at').notNull().default(0)
+},t=>[index('idx_client_sessions_user_created').on(t.userId,t.createdAt)]);
 export const assets = sqliteTable('assets', {
  id: text('id').primaryKey(), ownerId:text('owner_id').notNull(), objectKey:text('object_key').notNull(), name:text('name').notNull(), kind:text('kind').notNull(), contentType:text('content_type').notNull(), size:integer('size').notNull(), status:text('status').notNull().default('uploading'), uploadId:text('upload_id'), parts:text('parts').notNull().default('{}'), integrity:text('integrity').notNull().default('{}'), createdAt:integer('created_at').notNull()
 },t=>[uniqueIndex('idx_assets_object_key').on(t.objectKey),index('idx_assets_owner_status').on(t.ownerId,t.status),index('idx_assets_status_kind_created').on(t.status,t.kind,t.createdAt)]);

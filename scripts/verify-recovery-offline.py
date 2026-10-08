@@ -107,10 +107,11 @@ same(complete["status"], "passed", "Actual full export plus files passes")
 same(complete["database"]["totalRecords"], sum(len(rows) for rows in original["tables"].values()), "All exported rows are accounted for")
 same(len(complete["database"]["tables"]), 14, "All fourteen datasets are rehearsed")
 same(complete["files"]["checked"], 4, "Three media files and one catalog copy checked")
-same(len(complete["migrations"]), 10, "Immutable migration history and appended membership duration exercised")
+same(len(complete["migrations"]), 11, "Immutable migration history and appended viewer-session schema exercised")
 same(complete["database"]["exactRows"], "passed", "Exact values survived restore")
 same(complete["database"]["foreignKeys"], "passed", "Declared relations verified")
 same(complete["database"]["temporaryStateExcluded"], True, "No upload credentials or previews recreated")
+same(complete["database"]["connectedAppCredentialsExcluded"], True, "Connected-app credentials require fresh authorization after recovery")
 same(sum(item["matchedRecordedSha256"] for item in complete["files"]["objects"]), 1, "Only the saved copy has an original recorded file hash")
 same(complete["files"]["matchedMediaFingerprints"], 3, "Every fixture media file matches its recorded upload fingerprints")
 same(complete["files"]["unverifiedMedia"], 0, "A full passing result has no unverified media")
@@ -134,6 +135,9 @@ for table in original["tables"]:
     failure(changed, "backup_tables")
 changed = copy.deepcopy(original)
 changed["tables"]["catalog_recoveries"] = []
+failure(changed, "backup_tables")
+changed = copy.deepcopy(original)
+changed["tables"]["client_sessions"] = [{"token_hash": "PRIVATE-APP-CREDENTIAL"}]
 failure(changed, "backup_tables")
 changed = copy.deepcopy(original)
 changed["tables"]["assets; DROP TABLE titles"] = []
@@ -331,11 +335,26 @@ with sqlite3.connect(fixture / "rollback.sqlite") as connection:
     same([row[0] for row in connection.execute("SELECT message FROM support_messages ORDER BY created_at,rowid")], [row["message"] for row in original["tables"]["support_messages"]], "Same-second support reply order survives restore")
     for table in records.TABLES:
         same(connection.execute('SELECT COUNT(*) FROM "' + table + '"').fetchone()[0], len(original["tables"][table]), "Successful rehearsal preserves every table's row count")
+    same(connection.execute("SELECT COUNT(*) FROM client_sessions").fetchone()[0], 0, "Actual restored database has no native access credentials")
     try:
         records.migrate(connection, kit, reports.Report())
         raise AssertionError("Nonempty destination should fail")
     except reports.CheckFailure as error:
         same(error.code, "destination_not_empty", "Importer refuses an existing database")
+
+with sqlite3.connect(fixture / "credential-refusal.sqlite") as connection:
+    report = reports.Report()
+    records.migrate(connection, kit, report)
+    connection.execute("INSERT INTO client_sessions (id,user_id,email,name,label,challenge,code_hash,token_hash,created_at,activated_at,expires_at,revoked_at,last_seen_at) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?)", ("fixture-session", "fixture-user", "fixture@example.test", "Fixture", "Fixture", "", "", "PRIVATE-APP-CREDENTIAL", 1, 1, 2, 0, 1))
+    connection.commit()
+    names = records.validate_records(connection, original, records.TABLES)
+    try:
+        records.restore(connection, original, records.TABLES, names, report)
+        raise AssertionError("An existing access credential must block a clean recovery")
+    except reports.CheckFailure as error:
+        same(error.code, "database_credentials", "Credential contamination refuses recovery")
+    same(connection.execute("SELECT COUNT(*) FROM members").fetchone()[0], 0, "Credential refusal rolls back imported account records")
+    same(connection.execute("SELECT token_hash FROM client_sessions").fetchone()[0], "PRIVATE-APP-CREDENTIAL", "Refusal preserves pre-existing data instead of silently deleting access state")
 
 # Whole-file hashing is bounded even for a multi-block local video.
 class BoundedRead(io.BytesIO):

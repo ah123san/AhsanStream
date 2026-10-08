@@ -1,3 +1,7 @@
+# Current continuation — shared app accounts, Release 43
+
+The existing Release 42 streaming website is preserved. This source adds Profile → Connected apps, revocable viewer-only API sessions and a shared client SDK. Native connections remain disabled on the current private Site until supported authentication/ingress is accepted. Real Android/iOS/Windows applications are required and remain pending; they are not replaced by the responsive website. See [platform delivery](docs/PLATFORM-DELIVERY.md) for the exact current scope and connection contract. Payment setup remains deferred.
+
 # Ahsan Stream
 
 Release 42 finishes the Owner operating/handover flow: direct free-launch steps,

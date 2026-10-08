@@ -1,4 +1,46 @@
-# Latest wrap-up verification — 7 October 2026, release 42
+# Latest verification — 8 October 2026, Release 43
+
+The recovered Release 42 project continues with the shared viewer API, Connected
+apps screen, revocable PKCE sessions and shared TypeScript SDK. One unchanged
+production build passed nonincremental TypeScript and **all 31 local suites /
+11,969 recorded checks**. No old suite was removed. The measured counter change
+from 11,851 is +118: client API +90, recovery kit +29, and one fewer conditional
+assertion in the unchanged editor suite. Counts are not files or a completion
+percentage; focused runs are not added again.
+
+- Start: 2026-10-08T12:51:29.115Z
+- Complete: 2026-10-08T12:56:56.246Z
+- Source fingerprint: `03a224b086a24289542511fc6545722a2adc19991a4e25e68a4fece6a66adf45`
+- Build fingerprint: `e1987ba5ea2696a5a127449985d345c047c0f51227dd4df3abdf445b8d640e8c`
+
+The 90 built-Worker client checks cover disabled-by-default native access,
+verified account reuse, PKCE theft/replay, hash-only storage, exact desktop CORS,
+shared list/settings/history/123-second resume, privacy-off recording, expiry,
+suspension and revocation during a pending write. Native Owner keys stay viewers;
+staff routes, draft preview and Owner downloads remain denied. Authorized R2
+range delivery retains private caching and session checks. Account-data deletion
+revokes own connections. SDK checks cover configured HTTPS origin, cookie
+omission, redirect refusal and credential separation from external media.
+
+The complete downloaded recovery kit initially refused the appended session
+schema. The exact schema allowlist now includes its empty excluded credential
+table while the portable export remains fourteen datasets. The passing 2,202
+recovery checks exercise all eleven migrations, exact restored rows, credential
+exclusion/refusal/rollback and existing malformed input, relations, file hashes,
+privacy and bounded I/O cases. No old migration is rewritten.
+
+Fresh audit evidence is `verification/dependency-audit-release43.json`.
+Next/eslint-config-next 16.3.8 remove six reported Next findings; production
+selection reports zero. The full tree still has one unpatched high `braces`
+build/lint advisory, with nothing suppressed.
+
+These are local fixtures, not Android/iOS/Windows package builds or actual
+device/hosted-authentication/accessibility/load/recovery acceptance. The recovered
+durable source does not contain the lost unpublished native client projects.
+Native connections remain closed on the current owner-private Site. Payments
+remain inactive/deferred. See PLATFORM-DELIVERY.md for finite remaining work.
+
+# Previous wrap-up verification — 7 October 2026, release 42
 
 One unchanged final build and source passed nonincremental TypeScript and all
 30 existing local suites: **11,851 recorded checks**. The increase from Release

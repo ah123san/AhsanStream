@@ -12,6 +12,10 @@ export type MemberRow={user_id:string;email:string;name:string;role:string;statu
 export type Access={role:Role;status:'active'|'suspended';owner:boolean;staff:boolean;catalog:boolean;support:boolean;analytics:boolean};
 
 export const getAccess=cache(async(user:ChatGPTUser):Promise<Access>=>{
+ if(user.clientSessionId){
+  const current=await row<{allowed:number}>("SELECT (EXISTS (SELECT 1 FROM settings WHERE key='owner_user_id' AND value=?) OR EXISTS (SELECT 1 FROM members WHERE user_id=? AND status='active' AND role IN ('member','editor','support','admin'))) AS allowed",user.userId,user.userId);
+  return {role:'member',status:current?.allowed===1?'active':'suspended',owner:false,staff:false,catalog:false,support:false,analytics:false};
+ }
  let owner=await row<{value:string}>("SELECT value FROM settings WHERE key='owner_user_id'");
  if(!owner&&user.email.toLowerCase()===INITIAL_OWNER_EMAIL){
   await database().prepare("INSERT INTO settings (key,value) VALUES ('owner_user_id',?) ON CONFLICT(key) DO NOTHING").bind(user.userId).run();

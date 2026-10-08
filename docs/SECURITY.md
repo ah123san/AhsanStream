@@ -1,3 +1,11 @@
+## Shared viewer connections and current patch review — 8 October 2026
+
+New app credentials authenticate only the viewer client API and published media. Website-verified PKCE confirmation, unpredictable one-use codes and 30-day hash-only bearer records preserve the original stable account. Native keys cannot bootstrap an identity or inherit Owner/staff permissions. Own revocation and profile-data deletion invalidate access; viewer SQL checks current account and session at mutation. Responses are private/no-store; exact desktop CORS and configured-origin media headers avoid credential delivery to external films.
+
+The current private Site still requires its platform dispatch authentication. App connection is therefore disabled by default and remains unset in production. Never distribute a platform service credential or enable this flag as an authentication workaround. Rehosting requires a verified identity adapter, not trust in caller-supplied platform headers. See PLATFORM-DELIVERY.md.
+
+The fresh registry audit identified six Next.js findings on 16.3.6. The maintainer security release https://github.com/vercel/next.js/releases/tag/v16.3.8 and SSRF advisory https://github.com/vercel/next.js/security/advisories/GHSA-cjq9-62q9-8jv4 were reviewed. Next and eslint-config-next are aligned at 16.3.8; the existing seven-day dependency policy and its two earlier exact exceptions remain. Final production-selection audit reports zero findings; the full tree retains the earlier one high unpatched braces build/lint finding. Raw before/after metadata is in verification/dependency-audit-release43.json. This is not proof of exploitability for every reported path, a vulnerability-free system or hosted/device acceptance.
+
 # Latest security wrap-up — 7 October 2026, release 42
 
 The dated full and production-selection audits are in

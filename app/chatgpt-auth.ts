@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 export type ChatGPTUser = {
+  /** Set only by server-side native session verification. */
+  clientSessionId?: string;
   userId: string;
   displayName: string;
   email: string;

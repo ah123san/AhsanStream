@@ -1,6 +1,6 @@
 # Ahsan Stream — Owner A–Z operating guide
 
-Web operating guide · 7 October 2026
+Web operating guide · 8 October 2026
 
 Roman Urdu guide. Button names match the existing website. This guide does not activate payments, change hosting access or certify launch readiness.
 
@@ -56,7 +56,7 @@ Website kholne se le kar Studio tak.
 - Current login ChatGPT / Sites manage karta hai. Direct website email/password ya app-owned Google signup available nahi.
 - Private hosting audience aur website roles alag hain. Public viewers ka access sirf publish karne se khud open nahi hota.
 
-Open: Profile: /profile · Launch & handover: /admin/handover
+Open: Profile: /profile · Connected apps: /profile/devices · Launch & handover: /admin/handover
 
 <a id="login"></a>
 ## 2. Viewer signup, Google aur sign out
@@ -442,7 +442,7 @@ Four fixed launch milestones aur final operating practice.
 2. Pending, Passed, Failed ya Blocked clearly likhein. Blocker mein required input/person aur next action mention karein; local assertions ko hosted/device test na mark karein.
 3. Owner khud login, staff appointment/removal, movie/episode upload/publish, settings/support, backup check aur outage/rollback process guide se rehearse kare.
 4. Unresolved blocking issue close hone aur all four milestones ka passing acceptance record milne par defined web release complete mark karein.
-5. Native apps, DRM/auto encoding, extra payment plans/gateways aur buyer-specific migration ko later release mein rakhein; finish rule ko optional features se extend na karein.
+5. Owner ne Android/iPhone/iPad aur Windows apps ko core requirement confirm kiya hai. Shared viewer API/Connected apps stage tayyar hai; actual app delivery, hosted login aur device acceptance abhi baaqi hain. DRM/auto encoding aur extra gateways alag future scope hain.
 
 **Result check:** Dated evidence, operating walkthrough aur rollback instructions ready hon; all four fixed acceptance milestones actually pass hon.
 

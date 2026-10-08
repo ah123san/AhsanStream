@@ -1,3 +1,7 @@
+## Current scope amendment — 8 October 2026
+
+Real Android, iPhone/iPad and Windows applications are required by the Owner. Earlier optional-native wording below is historical and superseded. The shared viewer API/SDK is implemented; app delivery and real hosted/device acceptance remain. See [Platform delivery](PLATFORM-DELIVERY.md). Payments remain deferred.
+
 # Ahsan Stream — final operating wrap-up, 7 October 2026
 
 Ahsan, optional feature development ab band hai. Existing free viewing,
