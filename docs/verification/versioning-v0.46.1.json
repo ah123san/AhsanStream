@@ -1,0 +1,141 @@
+{
+  "schemaVersion": 1,
+  "semanticVersion": "0.46.1",
+  "legacyLabel": "Release 46",
+  "legacySourceCommit": "f4cee160decf8c48c67324c7ffc1cff6180fefde",
+  "checkedAt": "2026-10-09T19:03:08.630Z",
+  "history": {
+    "savedReleaseCount": 46,
+    "availableGitCommits": 48,
+    "matchedSavedSources": 46,
+    "extraSourceCheckpoints": 2,
+    "preexistingSemverTags": 0,
+    "originalReleaseLabelsPreserved": true,
+    "formalRetroactiveSemverInvented": false,
+    "coverageLimits": [
+      "No original coherent SemVer allocation exists across Releases1\u201346.",
+      "Not every historical binary or physical-device test is available."
+    ]
+  },
+  "decision": {
+    "version": "0.46.1",
+    "channel": "prelaunch",
+    "highestExistingCore": "0.46.0",
+    "classification": "Compatible version-metadata correction",
+    "reason": "Retain actual existing mobile core0.46.0, use one patch for metadata correction; major0 reflects open platform/launch acceptance. Not a readiness percentage or a release count conversion."
+  },
+  "web": {
+    "productionBuild": "passed",
+    "typescript": "passed in immutable release verifier",
+    "publicMetadata": "public/version.json"
+  },
+  "mobile": {
+    "typescript": "passed",
+    "AndroidAndIOSGeneration": "passed",
+    "AndroidAndIOSHermesExports": "passed",
+    "sourceVersion": "0.46.1",
+    "android": {
+      "generatedVersionName": "0.46.1",
+      "generatedVersionCode": 47,
+      "compiledCurrentVersionAPK": false,
+      "preservedLegacyAPK": "0.46.0-preview / code46",
+      "reason": "Versioning task verifies source/generated metadata; the SDK/build cache was removed by workspace maintenance. Legacy compiled APK is preserved unchanged."
+    },
+    "ios": {
+      "generatedShortVersion": "0.46.1",
+      "generatedBuildNumber": "47",
+      "compiledIPA": false
+    }
+  },
+  "windows": {
+    "status": "passed",
+    "sourceVersion": "0.46.1",
+    "configuredBuildVersion": "0.46.1.47",
+    "file": "Ahsan-Stream-0.46.1-x64-portable.exe",
+    "bytes": 427004339,
+    "sha256": "421510be46f85b78660b8ffd42bf3030e7dc96e79a1debd91f618b5bf5847b93",
+    "packageVersion": "0.46.1",
+    "storageName": "ahsan-stream-desktop",
+    "peHeader": true,
+    "certificateBytes": 0,
+    "unsigned": true,
+    "packagedFiles": [
+      {
+        "file": "build/main.cjs",
+        "sha256": "d61c42667cac33a7073dfc768cfae91b0f179a25f99a7aee5e199abd96a4a897"
+      },
+      {
+        "file": "build/preload.cjs",
+        "sha256": "4f33b0c029e31aee68b84bab6329f15dfcacff8b22eacba073a05ee9dffde9d2"
+      },
+      {
+        "file": "build/renderer/assets/bunny-DgIyo8mX.jpg",
+        "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5"
+      },
+      {
+        "file": "build/renderer/assets/hls-BkIcVPnn.js",
+        "sha256": "2f17138361c64bb9e9189f8a896d571a852f3f461e7c2b7fa01c55e8a6ff0bdc"
+      },
+      {
+        "file": "build/renderer/assets/index-BFDefFHr.js",
+        "sha256": "10bc07073415cd91ffdec502206885ca5b2a2e0beba3fb9a18d89f403b868a22"
+      },
+      {
+        "file": "build/renderer/assets/index-DF-_6wPb.css",
+        "sha256": "416844192b18e922c8e1d80e857e0ba77f38f2806cc0d791728ba4467893aa6e"
+      },
+      {
+        "file": "build/renderer/assets/sintel-DcW6945A.jpg",
+        "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9"
+      },
+      {
+        "file": "build/renderer/assets/steel-B10h8xGM.jpg",
+        "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7"
+      },
+      {
+        "file": "build/renderer/index.html",
+        "sha256": "ffb673e3adb1c6939b75d76f96d500c374855f4bdb15b81e600a2c6b0ad4d887"
+      }
+    ],
+    "actualWindowsLaunch": "not performed",
+    "executableResourceEditing": false,
+    "limitations": [
+      "PE FileVersion rewrite is not certified; original signAndEditExecutable:false remains.",
+      "Unsigned cross-package and file comparisons are not actual Windows launch or native ingress acceptance."
+    ]
+  },
+  "localChecks": {
+    "status": "passed",
+    "suiteCount": 34,
+    "recordedAssertions": 12152,
+    "versioningAssertions": 71,
+    "report": "local-checks-v0.46.1.json",
+    "sourceSha256": "26fc11f9dc32d0b3d27600b8f3e78d6d057222136ef8a57cfa40cb00720f882f",
+    "buildSha256": "98502b26ca715bb3e9c979dd6d21ff6c824f4ca10aecb86c76b1d08347549750"
+  },
+  "preservation": {
+    "unchanged": [
+      "Website/backend runtime code",
+      "Shared viewer APIs",
+      "Database schema and all11 migrations",
+      "All3 dependency lockfiles",
+      "Application IDs, protocol schemes and desktop encrypted-account storage name",
+      "Hosting manifest identity/storage bindings",
+      "Existing legacy platform artifacts and checksums"
+    ],
+    "nativeDataBefore": {
+      "tables": 16,
+      "records": 8
+    },
+    "liveDatabaseWritesByTask": false,
+    "payments": "inactive/deferred",
+    "nativeIngress": "closed on current private Site"
+  },
+  "limitations": [
+    "Versioning is not full project production acceptance.",
+    "No fresh browser or physical Android/iOS/Windows installation/player/cross-device tests.",
+    "No compiled v0.46.1 Android package or iOS IPA is claimed.",
+    "Windows portable is unsigned; PE FileVersion rewriting remains disabled.",
+    "Provider save number, Git tag, API format and SemVer are independent."
+  ]
+}

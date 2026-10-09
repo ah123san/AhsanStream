@@ -41,7 +41,8 @@ const suites=[
  ['media-concurrency','scripts/verify-media-concurrency.mjs'],
  ['client-api','scripts/verify-client-api.mjs'],
  ['native-clients','scripts/verify-native-clients.mjs'],
- ['android-packaging','scripts/verify-android-packaging.mjs']
+ ['android-packaging','scripts/verify-android-packaging.mjs'],
+ ['versioning','scripts/verify-versioning.mjs']
 ];
 const iso=()=>new Date().toISOString(),active=new Set();
 let interrupted=false;

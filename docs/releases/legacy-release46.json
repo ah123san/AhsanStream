@@ -1,0 +1,30 @@
+{
+  "schemaVersion": 1,
+  "label": "Release 46",
+  "commit": "f4cee160decf8c48c67324c7ffc1cff6180fefde",
+  "highestExistingSemanticCore": "0.46.0",
+  "webPackageVersion": "0.1.0",
+  "android": {
+    "applicationId": "com.ahsanstream.viewer.preview",
+    "versionName": "0.46.0-preview",
+    "versionCode": 46,
+    "sha256": "f06cee20d82875dc49b7efe490441a385615e98c9d1cb4dfe090bf0632b62d2e",
+    "developmentSigned": true
+  },
+  "ios": {
+    "sourceVersion": "0.46.0",
+    "generatedBuildNumber": "1",
+    "compiledIPA": false
+  },
+  "windows": {
+    "appVersion": "0.44.1",
+    "sha256": "e7f457d2a297a1ffa133d6edd38ef52ab99214b52e0b5f31998dcbd128770565",
+    "unsigned": true
+  },
+  "migrationVersion": "0.46.1",
+  "notes": [
+    "The minor 46 is retained from the actual existing mobile version; it is neither a completed-feature count nor a completion percentage.",
+    "No original binaries, commits, provider saved-version IDs or labels are renamed.",
+    "Legacy Release 46 has heterogeneous platform versions; 0.46.0 is the compatibility baseline, not a retroactively unified release."
+  ]
+}

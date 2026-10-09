@@ -1,3 +1,7 @@
+# Source version v0.46.1
+
+Current source/configuration uses 0.46.1; platform counters are 47. Consult [../../docs/VERSIONING.md](../../docs/VERSIONING.md) for the single-source policy. The old Android 0.46.0-preview and Windows 0.44.1 files below retain their original identities and checksums; changing source metadata does not update an installed binary. Historical evidence follows.
+
 # Windows viewer client
 
 Run Node 22.13+ and pnpm 11.25.0 in this directory. `pnpm install --frozen-lockfile`, `pnpm run typecheck` and `pnpm run build` prepare the app. `pnpm run start` launches it on a supported desktop with protected OS storage. `pnpm run package:windows` builds an unsigned x64 portable executable in `dist/package`; signed public distribution requires the Owner's identity. An actual Windows launch/playback/account test is separate from cross-packaging on Linux.

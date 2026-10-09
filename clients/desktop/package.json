@@ -1,9 +1,61 @@
 {
- "name":"ahsan-stream-desktop","productName":"Ahsan Stream","version":"0.44.1","private":true,"main":"build/main.cjs","type":"module",
- "scripts":{"typecheck":"tsc --noEmit","build":"vite build && node scripts/build-main.mjs","start":"electron .","package:windows":"pnpm run build && electron-builder --win portable --x64 --config.compression=store"},
- "dependencies":{"react":"19.2.8","react-dom":"19.2.8","hls.js":"1.7.3"},
- "devDependencies":{"electron":"44.5.1","electron-builder":"26.15.3","vite":"8.0.16","@vitejs/plugin-react":"6.0.2","esbuild":"0.28.1","typescript":"5.9.3","@types/node":"22.19.19","@types/react":"19.2.14","@types/react-dom":"19.2.3"},
- "overrides":{"@babel/core@<7.29.6":"7.29.6","http-cache-semantics@<4.3.0":"4.3.0","undici@>=7.0.0 <7.29.1":"7.29.1","ws@>=8.0.0 <8.21.0":"8.21.0"},
- "build":{"appId":"com.ahsanstream.desktop","productName":"Ahsan Stream","directories":{"output":"dist/package"},"files":["build/**/*","package.json"],"win":{"target":["portable"],"signAndEditExecutable":false},"portable":{"artifactName":"Ahsan-Stream-${version}-x64-portable.exe"}},
- "packageManager":"pnpm@11.25.0","engines":{"node":">=22.13.0"}
+  "name": "ahsan-stream-desktop",
+  "productName": "Ahsan Stream",
+  "version": "0.46.1",
+  "private": true,
+  "main": "build/main.cjs",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node ../../scripts/release-version.mjs check && vite build && node scripts/build-main.mjs",
+    "start": "electron .",
+    "package:windows": "pnpm run build && electron-builder --win portable --x64 --config.compression=store"
+  },
+  "dependencies": {
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "hls.js": "1.7.3"
+  },
+  "devDependencies": {
+    "electron": "44.5.1",
+    "electron-builder": "26.15.3",
+    "vite": "8.0.16",
+    "@vitejs/plugin-react": "6.0.2",
+    "esbuild": "0.28.1",
+    "typescript": "5.9.3",
+    "@types/node": "22.19.19",
+    "@types/react": "19.2.14",
+    "@types/react-dom": "19.2.3"
+  },
+  "overrides": {
+    "@babel/core@<7.29.6": "7.29.6",
+    "http-cache-semantics@<4.3.0": "4.3.0",
+    "undici@>=7.0.0 <7.29.1": "7.29.1",
+    "ws@>=8.0.0 <8.21.0": "8.21.0"
+  },
+  "build": {
+    "appId": "com.ahsanstream.desktop",
+    "productName": "Ahsan Stream",
+    "directories": {
+      "output": "dist/package"
+    },
+    "files": [
+      "build/**/*",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "signAndEditExecutable": false
+    },
+    "portable": {
+      "artifactName": "Ahsan-Stream-${version}-x64-portable.exe"
+    },
+    "buildVersion": "0.46.1.47"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }

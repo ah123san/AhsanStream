@@ -1,3 +1,7 @@
+# Source version v0.46.1
+
+Current source/configuration uses 0.46.1; platform counters are 47. Consult [../../docs/VERSIONING.md](../../docs/VERSIONING.md) for the single-source policy. The old Android 0.46.0-preview and Windows 0.44.1 files below retain their original identities and checksums; changing source metadata does not update an installed binary. Historical evidence follows.
+
 # Android packaging — Release 46
 
 The repeatable Android flow is `pnpm run android:check`, then `pnpm run android:preview`. It checks the JDK/SDK, types the app, generates Android through the reviewed Expo plugin, invokes the included pinned Gradle wrapper and inspects the resulting APK. A successful report in `dist/packages` includes measured bytes/SHA256, verified signer, application ID, SDK levels, embedded JavaScript and actual compiled architectures. A failed step leaves an explicit failed report, never a success claim. Gradle/Maven/native dependencies need reachable official repositories.
@@ -8,7 +12,7 @@ The preview APK has application ID `com.ahsanstream.viewer.preview` and a develo
 
 Streaming does not need storage, overlay, camera or microphone access. Android prebuild blocks those permissions and APK inspection rejects them in the final merged package, including permissions added by dependencies. The package report records the permissions actually declared. SecureStore credentials stay excluded from Android backup; this package does not request biometric authentication.
 
-For an authorized test device, copy the preview APK and install it locally, or use `adb install -r dist/packages/Ahsan-Stream-0.46.0-preview.apk` from this directory. Verify the delivered SHA256 first. Test startup separately from account connection: the current private Site cannot yet serve native login/API requests. Installing the preview does not activate payments or grant admin access. Keep the original unsigned Windows portable package and iOS generated sources as separate delivery items.
+For an authorized test device, copy the preview APK and install it locally, or use `adb install -r dist/packages/Ahsan-Stream-<source-version>-preview.apk` from this directory. Verify the delivered SHA256 first. Test startup separately from account connection: the current private Site cannot yet serve native login/API requests. Installing the preview does not activate payments or grant admin access. Keep the original unsigned Windows portable package and iOS generated sources as separate delivery items.
 
 For an Owner release, supply AHSAN_ANDROID_KEYSTORE_PATH, AHSAN_ANDROID_STORE_PASSWORD, AHSAN_ANDROID_KEY_ALIAS and AHSAN_ANDROID_KEY_PASSWORD in the process environment, then run `pnpm run android:release`. Keep the keystore outside the repository and exported project copies; do not put passwords in a command, source, report or chat. The release path refuses missing Owner inputs, rejects a development-signed result and compares its signer to the chosen Owner certificate. Signing-file backup and store accounts are Owner-controlled launch inputs, not generated fake credentials.
 

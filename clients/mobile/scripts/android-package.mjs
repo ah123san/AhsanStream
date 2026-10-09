@@ -6,6 +6,7 @@ import {access,readFile,writeFile,mkdir,copyFile,stat,rename,realpath} from 'nod
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {apkEntries,inspectPackage} from './android-artifact.mjs';
+import {checkVersions} from '../../../scripts/versioning.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),repository=path.resolve(root,'../..'),require=createRequire(path.join(root,'package.json'));
 const mode=process.argv[2];if(process.argv.length!==3||!['check','preview','release'].includes(mode))throw new Error('Use android-package.mjs check, preview or release.');
 const output=path.join(root,'dist/packages'),reportPath=path.join(output,'android-'+mode+'-report.json');
@@ -23,10 +24,11 @@ async function step(name,fn){const start=Date.now();try{const result=await fn();
 async function exists(file){try{await access(file);return true;}catch{return false;}}
 async function digest(file){const h=createHash('sha256');for await(const part of createReadStream(file))h.update(part);return h.digest('hex');}
 async function sourceDigest(){
- const list=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','clients/mobile','clients/shared','lib/preferences.ts','public/images'],{cwd:repository,encoding:'utf8'}).split('\0').filter(Boolean).sort();
+ const list=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','clients/mobile','clients/shared','lib/preferences.ts','public/images','release.json','public/version.json','scripts/versioning.mjs','docs/releases/version-history.json','docs/releases/legacy-release46.json'],{cwd:repository,encoding:'utf8'}).split('\0').filter(Boolean).sort();
  const h=createHash('sha256');for(const file of list){h.update(file+'\0');h.update(await readFile(path.join(repository,file)));}return h.digest('hex');
 }
 try{
+ const release=await step('Source and platform version metadata',()=>checkVersions(repository));report.semanticVersion=release.version;
  if(Number(process.versions.node.split('.')[0])<22)throw new Error('Install the project-supported Node version first.');
  const sdk=process.env.ANDROID_HOME||process.env.ANDROID_SDK_ROOT;if(!sdk||!path.isAbsolute(sdk))throw new Error('Set ANDROID_HOME to an absolute SDK directory.');env.ANDROID_HOME=sdk;env.ANDROID_SDK_ROOT=sdk;
  const tool=name=>process.env.JAVA_HOME?path.join(process.env.JAVA_HOME,'bin/'+name+(process.platform==='win32'?'.exe':'')):name;

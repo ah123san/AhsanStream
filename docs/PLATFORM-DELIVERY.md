@@ -1,3 +1,7 @@
+# Source version v0.46.1
+
+Current source/configuration uses 0.46.1; platform counters are 47. Consult [VERSIONING.md](VERSIONING.md) for the single-source policy. The old Android 0.46.0-preview and Windows 0.44.1 files below retain their original identities and checksums; changing source metadata does not update an installed binary. Historical evidence follows.
+
 # Current Release 46 delivery — 9 October 2026
 
 | Client | Current deliverable | Remaining acceptance |

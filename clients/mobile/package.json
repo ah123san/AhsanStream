@@ -1,8 +1,44 @@
 {
-  "name":"ahsan-stream-mobile","version":"0.46.0","private":true,"main":"index.ts",
-  "scripts":{"start":"expo start","typecheck":"tsc --noEmit","export":"expo export --platform android --platform ios","prebuild":"expo prebuild --no-install","android":"expo run:android","ios":"expo run:ios","android:check":"node scripts/android-package.mjs check","android:preview":"node scripts/android-package.mjs preview","android:release":"node scripts/android-package.mjs release"},
-  "dependencies":{"expo":"57.0.26","expo-constants":"57.0.20","expo-crypto":"57.0.3","expo-secure-store":"57.0.4","expo-video":"57.0.5","expo-status-bar":"57.0.1","expo-system-ui":"57.0.4","react":"19.2.8","react-native":"0.86.3","react-native-safe-area-context":"5.7.0"},
-  "devDependencies":{"@types/react":"19.2.14","typescript":"5.9.3"},
-  "overrides":{"react@19.2.7":"19.2.8","@babel/core@<7.29.6":"7.29.6","ws@>=8.0.0 <8.21.0":"8.21.0","undici@>=7.0.0 <7.29.1":"7.29.1","uuid@<11.1.1":"11.1.1"},
-  "packageManager":"pnpm@11.25.0","engines":{"node":">=22.13.0"}
+  "name": "ahsan-stream-mobile",
+  "version": "0.46.1",
+  "private": true,
+  "main": "index.ts",
+  "scripts": {
+    "start": "node ../../scripts/release-version.mjs check && expo start",
+    "typecheck": "tsc --noEmit",
+    "export": "node ../../scripts/release-version.mjs check && expo export --platform android --platform ios",
+    "prebuild": "node ../../scripts/release-version.mjs check && expo prebuild --no-install",
+    "android": "node ../../scripts/release-version.mjs check && expo run:android",
+    "ios": "node ../../scripts/release-version.mjs check && expo run:ios",
+    "android:check": "node scripts/android-package.mjs check",
+    "android:preview": "node scripts/android-package.mjs preview",
+    "android:release": "node scripts/android-package.mjs release"
+  },
+  "dependencies": {
+    "expo": "57.0.26",
+    "expo-constants": "57.0.20",
+    "expo-crypto": "57.0.3",
+    "expo-secure-store": "57.0.4",
+    "expo-video": "57.0.5",
+    "expo-status-bar": "57.0.1",
+    "expo-system-ui": "57.0.4",
+    "react": "19.2.8",
+    "react-native": "0.86.3",
+    "react-native-safe-area-context": "5.7.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.2.14",
+    "typescript": "5.9.3"
+  },
+  "overrides": {
+    "react@19.2.7": "19.2.8",
+    "@babel/core@<7.29.6": "7.29.6",
+    "ws@>=8.0.0 <8.21.0": "8.21.0",
+    "undici@>=7.0.0 <7.29.1": "7.29.1",
+    "uuid@<11.1.1": "11.1.1"
+  },
+  "packageManager": "pnpm@11.25.0",
+  "engines": {
+    "node": ">=22.13.0"
+  }
 }
