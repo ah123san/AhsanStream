@@ -1,3 +1,7 @@
+# Release 45 saved continuation — 9 October 2026
+
+Desktop 0.44.1 now rejects late account/profile/preferences responses after sign-out or a new connection. Its rebuilt unsigned Windows portable package passes the nine-file comparison. The final immutable verification passes 12,036 assertions across 32 suites. Mobile source and Android/iOS exports remain available; APK/IPA and real-device/native-ingress acceptance remain open. Original data and inactive payments are preserved. See docs/RELEASE45-ACCEPTANCE.md and docs/verification/native-delivery-release45.json. Earlier release records below are historical.
+
 # Release 44 continuation — 9 October 2026
 
 Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Website and native type/build/export checks passed, the actual unsigned Windows portable executable was packaged and its 9 build files matched, and the final immutable run passed 12,036 assertions across 32 suites. These counters are not files/features or a completion percentage. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.

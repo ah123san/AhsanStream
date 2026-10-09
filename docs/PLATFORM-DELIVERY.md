@@ -1,3 +1,7 @@
+# Current Release 45 delivery — 9 October 2026
+
+The Release 44 shared mobile and Windows projects are preserved. Release 45 adds the desktop stale account-response correction and rebuilds the unsigned Windows 0.44.1 portable package. The complete measured evidence is in RELEASE45-ACCEPTANCE.md and verification/native-delivery-release45.json. The finite remaining nonpayment launch checklist is unchanged. Native connections are closed on the owner-private Site, APK/IPA are not delivered, and real-device/hosted acceptance remains open. Earlier delivery entries below are historical.
+
 # Current Release 44 delivery — 9 October 2026
 
 Shared mobile and Windows viewer app projects have been reconstructed from the saved Release 43 backend and previous implementation notes. The removed uncommitted attempt is not the delivered source. Native API ingress remains closed on the current owner-private Site. Consult RELEASE44-ACCEPTANCE.md and verification/native-delivery-release44.json for measured build/package/acceptance states. Payment setup remains deferred.

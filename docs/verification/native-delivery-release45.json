@@ -1,0 +1,116 @@
+{
+  "release": 45,
+  "checkedAt": "2026-10-09T09:18:20.547619+00:00",
+  "phase": "Available source/build/package and local verification complete; hardware/native ingress acceptance remains pending",
+  "baseCommit": "da845b9360e64e6e6c869709e92733f97bcea8b1",
+  "website": {
+    "build": "passed",
+    "typecheck": "passed",
+    "fullLocalVerification": {
+      "status": "passed",
+      "suiteCount": 32,
+      "recordedChecks": 12036,
+      "sourceSha256": "14897bf98bb8cfdac6ce991dac7275e00be75149d430fa69b47c99ede826ae49",
+      "buildSha256": "8316e23bbb92756fd533157ea8aec4570daeaa8940e891277e1e52c7b1664771",
+      "report": "local-checks-release45.json",
+      "startedAt": "2026-10-09T09:09:48.800Z",
+      "completedAt": "2026-10-09T09:14:11.427Z"
+    }
+  },
+  "mobile": {
+    "typecheck": "passed",
+    "androidHermesExport": "passed",
+    "iosHermesExport": "passed",
+    "nativePrebuild": "passed",
+    "apk": "not delivered",
+    "ipa": "not delivered; requires macOS/Xcode/Owner provisioning",
+    "deviceTests": "not performed",
+    "evidence": "Unchanged Release 44 mobile source, final patched prebuild and Android/iOS Hermes exports; not re-counted as a new binary build."
+  },
+  "windows": {
+    "typecheck": "passed",
+    "sourceBuild": "passed",
+    "portablePackage": "passed",
+    "package": {
+      "path": "dist/package/Ahsan-Stream-0.44.1-x64-portable.exe",
+      "bytes": 427004339,
+      "sha256": "e7f457d2a297a1ffa133d6edd38ef52ab99214b52e0b5f31998dcbd128770565",
+      "peHeader": true,
+      "certificateBytes": 0,
+      "unsigned": true,
+      "actualWindowsLaunch": "not tested"
+    },
+    "packagedFiles": {
+      "status": "passed",
+      "buildFiles": 9,
+      "allBuildFilesMatch": true,
+      "files": [
+        {
+          "file": "build/main.cjs",
+          "sha256": "d61c42667cac33a7073dfc768cfae91b0f179a25f99a7aee5e199abd96a4a897"
+        },
+        {
+          "file": "build/preload.cjs",
+          "sha256": "4f33b0c029e31aee68b84bab6329f15dfcacff8b22eacba073a05ee9dffde9d2"
+        },
+        {
+          "file": "build/renderer/assets/bunny-DgIyo8mX.jpg",
+          "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5"
+        },
+        {
+          "file": "build/renderer/assets/hls-BkIcVPnn.js",
+          "sha256": "2f17138361c64bb9e9189f8a896d571a852f3f461e7c2b7fa01c55e8a6ff0bdc"
+        },
+        {
+          "file": "build/renderer/assets/index-BFDefFHr.js",
+          "sha256": "10bc07073415cd91ffdec502206885ca5b2a2e0beba3fb9a18d89f403b868a22"
+        },
+        {
+          "file": "build/renderer/assets/index-DF-_6wPb.css",
+          "sha256": "416844192b18e922c8e1d80e857e0ba77f38f2806cc0d791728ba4467893aa6e"
+        },
+        {
+          "file": "build/renderer/assets/sintel-DcW6945A.jpg",
+          "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9"
+        },
+        {
+          "file": "build/renderer/assets/steel-B10h8xGM.jpg",
+          "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7"
+        },
+        {
+          "file": "build/renderer/index.html",
+          "sha256": "ffb673e3adb1c6939b75d76f96d500c374855f4bdb15b81e600a2c6b0ad4d887"
+        }
+      ]
+    },
+    "WindowsLaunch": "not performed",
+    "signedRelease": "not delivered"
+  },
+  "focusedNativeAssertions": 66,
+  "nativeIngress": "closed on current owner-private Site; unaccepted",
+  "payments": "inactive/deferred",
+  "limitations": [
+    "Local check counters are assertions, not files/features/completion percentages.",
+    "Current artifacts are new recovery builds; removed intermediate work is not counted as delivered.",
+    "Signed binaries and actual device/login/playback acceptance remain required."
+  ],
+  "audit": {
+    "mobile": {
+      "moderate": 0,
+      "high": 2,
+      "notes": "UUID tooling patch verified; unpatched node-forge/braces tooling findings remain"
+    },
+    "web": {
+      "high": 1
+    },
+    "desktop": {
+      "moderate": 1
+    },
+    "report": "dependency-audit-release44.json"
+  },
+  "changes": [
+    "Desktop 0.44.1 rejects late account/profile/preferences responses after sign-out or a new connection.",
+    "All 32 local suites passed against the unchanged website build and updated client source.",
+    "Windows portable package rebuilt from 0.44.1; all nine embedded build files match."
+  ]
+}

@@ -1,3 +1,10 @@
+# Latest continuation — Release 45, 9 October 2026
+
+- Release 44 reconstructed app source was saved and published before final review. Continued that exact saved checkpoint.
+- Desktop 0.44.1 prevents late account/profile/preferences results from restoring an account after disconnect or reconnect. Typecheck, source build, portable packaging and all nine embedded file comparisons pass. Unsigned; no Windows hardware launch is claimed.
+- Final unchanged-source/build run: 32 suites / 12,036 recorded local assertions, completed 2026-10-09T09:14:11.427Z. The total is unchanged from Release 44, not cumulative.
+- Existing mobile source and successful prebuild/Android+iOS Hermes exports are preserved. APK/IPA, supported native ingress, real-device/cross-device and original hosted identity/audience acceptance remain the finite nonpayment launch work. Payments are inactive/deferred.
+
 # Release 44 continuation — 9 October 2026
 
 Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Website and native type/build/export checks passed, the actual unsigned Windows portable executable was packaged and its 9 build files matched, and the final immutable run passed 12,036 assertions across 32 suites. These counters are not files/features or a completion percentage. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.
