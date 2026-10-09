@@ -1,6 +1,6 @@
 # Release 44 continuation — 9 October 2026
 
-Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.
+Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Website and native type/build/export checks passed, the actual unsigned Windows portable executable was packaged and its 9 build files matched, and the final immutable run passed 12,036 assertions across 32 suites. These counters are not files/features or a completion percentage. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.
 
 # Current continuation — shared viewer API and recovered source, Release 43
 

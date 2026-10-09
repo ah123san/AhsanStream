@@ -1,12 +1,19 @@
 {
   "release": 44,
-  "checkedAt": "2026-10-09T08:37:46.963890+00:00",
-  "phase": "Source checkpoint before full root verification and Windows packaging",
+  "checkedAt": "2026-10-09T08:55:29.550163+00:00",
+  "phase": "Available source/build/package and local verification complete; hardware/native ingress acceptance remains pending",
   "baseCommit": "77d571f5688dd4dba0c594bf982c6bcc490428f1",
   "website": {
     "build": "passed",
     "typecheck": "passed",
-    "fullLocalVerification": "pending; Release 43 baseline report preserved separately"
+    "fullLocalVerification": {
+      "status": "passed",
+      "suiteCount": 32,
+      "recordedChecks": 12036,
+      "sourceSha256": "aa672e0b9469c4b8e88c10a8b5c9b038a39cc6721ae15c65c3a519181c4712e1",
+      "buildSha256": "8316e23bbb92756fd533157ea8aec4570daeaa8940e891277e1e52c7b1664771",
+      "report": "latest-local-checks.json"
+    }
   },
   "mobile": {
     "typecheck": "passed",
@@ -20,7 +27,59 @@
   "windows": {
     "typecheck": "passed",
     "sourceBuild": "passed",
-    "portablePackage": "pending",
+    "portablePackage": "passed",
+    "package": {
+      "path": "dist/package/Ahsan-Stream-0.44.0-x64-portable.exe",
+      "bytes": 427004117,
+      "sha256": "71a454263c52efb09b06b8ad2f13c74079f28288951e316adeab606d9eb69201",
+      "peHeader": true,
+      "certificateBytes": 0,
+      "unsigned": true,
+      "actualWindowsLaunch": "not tested"
+    },
+    "packagedFiles": {
+      "status": "passed",
+      "buildFiles": 9,
+      "allBuildFilesMatch": true,
+      "files": [
+        {
+          "file": "build/main.cjs",
+          "sha256": "d61c42667cac33a7073dfc768cfae91b0f179a25f99a7aee5e199abd96a4a897"
+        },
+        {
+          "file": "build/preload.cjs",
+          "sha256": "4f33b0c029e31aee68b84bab6329f15dfcacff8b22eacba073a05ee9dffde9d2"
+        },
+        {
+          "file": "build/renderer/assets/bunny-DgIyo8mX.jpg",
+          "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5"
+        },
+        {
+          "file": "build/renderer/assets/hls-BkIcVPnn.js",
+          "sha256": "2f17138361c64bb9e9189f8a896d571a852f3f461e7c2b7fa01c55e8a6ff0bdc"
+        },
+        {
+          "file": "build/renderer/assets/index-CX-_6vFD.js",
+          "sha256": "ce26cdce127989741cb4c938565ed58cde3d7ef23afe580cf01a1dea47bdb897"
+        },
+        {
+          "file": "build/renderer/assets/index-DF-_6wPb.css",
+          "sha256": "416844192b18e922c8e1d80e857e0ba77f38f2806cc0d791728ba4467893aa6e"
+        },
+        {
+          "file": "build/renderer/assets/sintel-DcW6945A.jpg",
+          "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9"
+        },
+        {
+          "file": "build/renderer/assets/steel-B10h8xGM.jpg",
+          "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7"
+        },
+        {
+          "file": "build/renderer/index.html",
+          "sha256": "d87045e4c7c685ce1eb56242237c0e027b1803ba0816961e566a73cce12d6e1d"
+        }
+      ]
+    },
     "WindowsLaunch": "not performed",
     "signedRelease": "not delivered"
   },
@@ -31,5 +90,19 @@
     "Local check counters are assertions, not files/features/completion percentages.",
     "Current artifacts are new recovery builds; removed intermediate work is not counted as delivered.",
     "Signed binaries and actual device/login/playback acceptance remain required."
-  ]
+  ],
+  "audit": {
+    "mobile": {
+      "moderate": 0,
+      "high": 2,
+      "notes": "UUID tooling patch verified; unpatched node-forge/braces tooling findings remain"
+    },
+    "web": {
+      "high": 1
+    },
+    "desktop": {
+      "moderate": 1
+    },
+    "report": "dependency-audit-release44.json"
+  }
 }

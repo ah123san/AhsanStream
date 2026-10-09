@@ -1,3 +1,9 @@
+# Release 44 measured verification — 9 October 2026
+
+The latest completed immutable run passes 12,036 recorded assertions across all 32 local suites, including 66 new native client behavioral/privacy/transport/boundary checks. Count the native suite once; repeated focused checks and previous runs are separate evidence, not extra totals. Source/build hashes are in latest-local-checks.json. Native types/exports/build and matching Windows portable files are separate artifacts. None of these closes actual native ingress, Windows launch, Android APK/iOS binary, device/accessibility/performance or payment acceptance. Dependency findings remain recorded without suppression.
+
+Historical verification documentation follows unchanged.
+
 # Latest verification — 8 October 2026, Release 43
 
 The recovered Release 42 project continues with the shared viewer API, Connected
