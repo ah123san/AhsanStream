@@ -1,3 +1,13 @@
+# Release 46 measured verification — 9 October 2026
+
+One immutable run (14:03:10.152Z–14:08:24.635Z) passes nonincremental TypeScript and all 33 suites / 12,081 recorded local assertions. Release 45's 12,036/32 remains a historical run; +45 comes solely from the Android package suite. No old suite was removed and focused reruns, signature inspection, current-record rehearsal or historical runs are not added to the total. Full report: verification/local-checks-release46.json.
+
+The actual Android preview compiled, then apksigner verified its sole development signer. APK inspection verified identity/version, min/target SDK, four compiled architectures and embedded JavaScript. Final merged permissions exclude storage, overlay, camera, microphone and media-library requests. Owner-release packaging without Owner inputs was actually refused before Gradle. This is internal preview packaging, not phone installation/playback or public release acceptance. Initial SDK-output parsing failed after a successful compile; corrected supported output parsing and permission restrictions were rebuilt and verified. Android/iOS exports and iOS prebuild are source/export evidence, not an IPA. Unchanged Windows 0.44.1 evidence and unchanged-dependency dated audit remain separate.
+
+The current 8 live records were rehearsed in isolated temporary SQLite using all 11 migrations and the 14-dataset v3 projection: exact rows, integrity and relations passed. Overall status remains Partial because only records were checked. Native row captures are read-only, complete bounded pages, not a transactional/provider-internal backup. Publication/data/access receipts are included in the handover. Existing hosted/device/load/accessibility acceptance stays open.
+
+Earlier verification entries follow as historical evidence.
+
 # Release 45 measured verification — 9 October 2026
 
 All 32 suites pass 12,036 recorded local assertions on one unchanged build/source (09:09:48.800Z–09:14:11.427Z). The desktop account response guard, 0.44.1 typecheck/build/portable packaging and nine matching embedded files are recorded in verification/native-delivery-release45.json. Full run hashes and counts are in verification/local-checks-release45.json. The total equals Release 44; focused runs and package comparisons are not added. No installed-device, native ingress, accessibility/capacity or merchant acceptance is inferred. Earlier verification records follow as historical evidence.

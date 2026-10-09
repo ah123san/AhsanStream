@@ -1,3 +1,16 @@
+# Current Release 46 delivery — 9 October 2026
+
+| Client | Current deliverable | Remaining acceptance |
+| --- | --- | --- |
+| Website/backend | Existing private website, shared viewer API/SDK and 12,081/33 passing local run | Real hosted account/audience, browser playback/accessibility/performance and recovery walkthrough |
+| Android | Actual 0.46.0 universal internal preview APK; verified development signer, four architectures, embedded bundle and minimal streaming permissions | Real phone/tablet installation/player/account checks, supported native ingress, Owner release signing/store delivery |
+| iPhone/iPad | 0.46.0 source project, TypeScript and Hermes export | macOS/Xcode build/provisioning, IPA and actual device/player/account checks |
+| Windows | Unchanged 0.44.1 unsigned x64 portable EXE plus source/build-file evidence from Release 45 | Actual Windows launch/player/account tests and Owner signing |
+
+Native viewer keys, account/list/settings/history/progress API and original permissions are preserved. The current private Site still blocks native ingress; distributing a platform bypass credential is not an acceptable connection strategy. Payment and hosting/account choices remain deferred as requested. Android package steps/key handling are in clients/mobile/README.md. See RELEASE46-ACCEPTANCE.md; no percentage is inferred from artifacts or local assertion counts.
+
+Earlier delivery entries are historical.
+
 # Current Release 45 delivery — 9 October 2026
 
 The Release 44 shared mobile and Windows projects are preserved. Release 45 adds the desktop stale account-response correction and rebuilds the unsigned Windows 0.44.1 portable package. The complete measured evidence is in RELEASE45-ACCEPTANCE.md and verification/native-delivery-release45.json. The finite remaining nonpayment launch checklist is unchanged. Native connections are closed on the owner-private Site, APK/IPA are not delivered, and real-device/hosted acceptance remains open. Earlier delivery entries below are historical.

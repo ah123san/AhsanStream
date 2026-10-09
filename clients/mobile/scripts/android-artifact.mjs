@@ -21,16 +21,18 @@ export async function apkEntries(file){
   if(cursor!==length)throw new Error('APK directory length mismatch.');return entries;
  }finally{await handle.close();}
 }
-export function inspectPackage(entries,badging,certificate,previewCertificate,variant){
+export function inspectPackage(entries,badging,certificate,previewCertificate,variant,expectedVersion){
  if(!['preview','release'].includes(variant))throw new Error('Unknown APK variant.');
  const expected='com.ahsanstream.viewer'+(variant==='preview'?'.preview':'');
- const pkg=badging.match(/package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/),min=badging.match(/sdkVersion:'(\d+)'/),target=badging.match(/targetSdkVersion:'(\d+)'/);
- if(!pkg||pkg[1]!==expected||!min||Number(min[1])<24||!target||Number(target[1])<36)throw new Error('Unexpected APK identity or SDK settings.');
+ const pkg=badging.match(/^package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/m),min=badging.match(/^(?:minSdkVersion|sdkVersion):'(\d+)'/m),target=badging.match(/^targetSdkVersion:'(\d+)'/m);
+ if(!pkg||pkg[1]!==expected||!min||Number(min[1])!==24||!target||Number(target[1])!==36||!expectedVersion||Number(pkg[2])!==expectedVersion.versionCode||pkg[3]!==expectedVersion.versionName)throw new Error('Unexpected APK identity, version or SDK settings.');
+ const permissions=[...new Set([...badging.matchAll(/^uses-permission(?:-sdk-\d+)?: name='([^']+)'/gm)].map(x=>x[1]))].sort();
+ if(permissions.some(x=>/^android\.permission\.(READ_EXTERNAL_STORAGE|WRITE_EXTERNAL_STORAGE|SYSTEM_ALERT_WINDOW|RECORD_AUDIO|CAMERA|READ_MEDIA_VIDEO|READ_MEDIA_IMAGES|READ_MEDIA_AUDIO)$/.test(x)))throw new Error('APK contains an unnecessary phone permission.');
  for(const file of ['AndroidManifest.xml','classes.dex','assets/index.android.bundle'])if(!entries.includes(file))throw new Error('APK missing '+file+'.');
  const architectures=[...new Set(entries.filter(x=>/^lib\/[^/]+\/libreactnative\.so$/.test(x)).map(x=>x.split('/')[1]))].sort();
  if(!architectures.includes('arm64-v8a'))throw new Error('APK lacks the required phone architecture.');
  if(!/^[a-f0-9]{64}$/i.test(certificate)||!/^[a-f0-9]{64}$/i.test(previewCertificate))throw new Error('APK signing evidence unavailable.');
  const developmentSigned=certificate.toLowerCase()===previewCertificate.toLowerCase();
  if(variant==='preview'&&!developmentSigned||variant==='release'&&developmentSigned)throw new Error('APK signer does not match its distribution purpose.');
- return {applicationId:pkg[1],versionCode:Number(pkg[2]),versionName:pkg[3],minimumAndroidApi:Number(min[1]),targetAndroidApi:Number(target[1]),architectures,embeddedJavaScript:true,signerSha256:certificate.toLowerCase(),developmentSigned,distribution:variant==='preview'?'internal testing only':'Owner-signed release; device acceptance pending'};
+ return {applicationId:pkg[1],versionCode:Number(pkg[2]),versionName:pkg[3],minimumAndroidApi:Number(min[1]),targetAndroidApi:Number(target[1]),architectures,permissions,embeddedJavaScript:true,signerSha256:certificate.toLowerCase(),developmentSigned,distribution:variant==='preview'?'internal testing only':'Owner-signed release; device acceptance pending'};
 }

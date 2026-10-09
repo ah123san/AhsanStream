@@ -1,0 +1,209 @@
+{
+  "release": 46,
+  "checkedAt": "2026-10-09T14:12:03.591078+00:00",
+  "phase": "Compiled Android internal-preview package; full nonpayment launch acceptance remains open",
+  "baseCommit": "e241f1bc80942a38a5abbb33ef1b53190d3c90d8",
+  "earlySavedCheckpoint": "81ffbaeb2edc59f26fe7447b7775d60d33d082e6",
+  "website": {
+    "sourceBuild": "passed via official source workflow before native compilation",
+    "runtimeChanges": "none; existing website/backend preserved",
+    "fullRegression": {
+      "status": "passed",
+      "suites": 33,
+      "recordedAssertions": 12081,
+      "buildSha256": "a614fe093a4b315e4c2344ba2f024117caf8b342ae16425d78e666e0c1cbd6a4",
+      "sourceSha256": "7d3aae6535c199e7485447f87e8825cf24a39c661edf07a5015b32464ac15971",
+      "report": "local-checks-release46.json"
+    }
+  },
+  "mobile": {
+    "version": "0.46.0",
+    "android": {
+      "format": "ahsan-stream-android-package",
+      "mode": "preview",
+      "status": "passed",
+      "startedAt": "2026-10-09T14:03:08.736Z",
+      "steps": [
+        {
+          "name": "JDK",
+          "status": "passed",
+          "durationMs": 154
+        },
+        {
+          "name": "Android SDK",
+          "status": "passed",
+          "durationMs": 0
+        },
+        {
+          "name": "TypeScript",
+          "status": "passed",
+          "durationMs": 1314
+        },
+        {
+          "name": "Native Android generation",
+          "status": "passed",
+          "durationMs": 1045
+        },
+        {
+          "name": "Gradle assemblePreview",
+          "status": "passed",
+          "durationMs": 123912
+        },
+        {
+          "name": "APK identity, embedded bundle and signature",
+          "status": "passed",
+          "durationMs": 803
+        }
+      ],
+      "artifact": {
+        "file": "Ahsan-Stream-0.46.0-preview.apk",
+        "bytes": 73561337,
+        "sha256": "f06cee20d82875dc49b7efe490441a385615e98c9d1cb4dfe090bf0632b62d2e",
+        "applicationId": "com.ahsanstream.viewer.preview",
+        "versionCode": 46,
+        "versionName": "0.46.0-preview",
+        "minimumAndroidApi": 24,
+        "targetAndroidApi": 36,
+        "architectures": [
+          "arm64-v8a",
+          "armeabi-v7a",
+          "x86",
+          "x86_64"
+        ],
+        "permissions": [
+          "android.permission.ACCESS_NETWORK_STATE",
+          "android.permission.INTERNET",
+          "android.permission.USE_BIOMETRIC",
+          "android.permission.USE_FINGERPRINT",
+          "android.permission.VIBRATE",
+          "android.permission.WAKE_LOCK",
+          "com.ahsanstream.viewer.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+        ],
+        "embeddedJavaScript": true,
+        "signerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+        "developmentSigned": true,
+        "distribution": "internal testing only"
+      },
+      "deviceTests": "not performed",
+      "nativeIngress": "closed on current private Site; live app acceptance pending",
+      "requirements": {
+        "jdk": 17,
+        "compileSdk": 36,
+        "buildTools": "36.0.0",
+        "ndk": "27.1.12297006",
+        "cmake": "3.22.1",
+        "minimumAndroidApi": 24
+      },
+      "sourceSha256": "c06747eb7adbf5658b8b8a941ff3ed6a2b3a63538a9b5e35a17d4dbb6372552a",
+      "completedAt": "2026-10-09T14:05:16.214Z"
+    },
+    "ios": {
+      "generatedProject": "passed --platform ios --no-install",
+      "HermesExport": "passed",
+      "IPA": "not compiled; no macOS/Xcode/provisioning in this environment",
+      "actualDeviceTests": "not performed"
+    },
+    "AndroidHermesExport": "passed"
+  },
+  "windows": {
+    "typecheck": "passed",
+    "sourceBuild": "passed",
+    "portablePackage": "passed",
+    "package": {
+      "path": "dist/package/Ahsan-Stream-0.44.1-x64-portable.exe",
+      "bytes": 427004339,
+      "sha256": "e7f457d2a297a1ffa133d6edd38ef52ab99214b52e0b5f31998dcbd128770565",
+      "peHeader": true,
+      "certificateBytes": 0,
+      "unsigned": true,
+      "actualWindowsLaunch": "not tested"
+    },
+    "packagedFiles": {
+      "status": "passed",
+      "buildFiles": 9,
+      "allBuildFilesMatch": true,
+      "files": [
+        {
+          "file": "build/main.cjs",
+          "sha256": "d61c42667cac33a7073dfc768cfae91b0f179a25f99a7aee5e199abd96a4a897"
+        },
+        {
+          "file": "build/preload.cjs",
+          "sha256": "4f33b0c029e31aee68b84bab6329f15dfcacff8b22eacba073a05ee9dffde9d2"
+        },
+        {
+          "file": "build/renderer/assets/bunny-DgIyo8mX.jpg",
+          "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5"
+        },
+        {
+          "file": "build/renderer/assets/hls-BkIcVPnn.js",
+          "sha256": "2f17138361c64bb9e9189f8a896d571a852f3f461e7c2b7fa01c55e8a6ff0bdc"
+        },
+        {
+          "file": "build/renderer/assets/index-BFDefFHr.js",
+          "sha256": "10bc07073415cd91ffdec502206885ca5b2a2e0beba3fb9a18d89f403b868a22"
+        },
+        {
+          "file": "build/renderer/assets/index-DF-_6wPb.css",
+          "sha256": "416844192b18e922c8e1d80e857e0ba77f38f2806cc0d791728ba4467893aa6e"
+        },
+        {
+          "file": "build/renderer/assets/sintel-DcW6945A.jpg",
+          "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9"
+        },
+        {
+          "file": "build/renderer/assets/steel-B10h8xGM.jpg",
+          "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7"
+        },
+        {
+          "file": "build/renderer/index.html",
+          "sha256": "ffb673e3adb1c6939b75d76f96d500c374855f4bdb15b81e600a2c6b0ad4d887"
+        }
+      ]
+    },
+    "WindowsLaunch": "not performed",
+    "signedRelease": "not delivered",
+    "release46SourceChange": false,
+    "deliveryEvidence": "Unchanged Release 45 package/build-file evidence reused; portable SHA256 is rechecked in handover"
+  },
+  "ownerSigningGuard": {
+    "status": "passed",
+    "checkedAt": "2026-10-09T14:06:36.628Z",
+    "case": "Release without Owner signing input is refused before compilation",
+    "expectedExitCode": 1,
+    "releaseArtifactProduced": false,
+    "privateSigningKeyCreated": false
+  },
+  "newRecordedLocalChecks": 45,
+  "recordedChecksAreCumulative": false,
+  "nativeIngress": "closed; STREAM_NATIVE_CLIENTS_ENABLED remains unset on the current private Site",
+  "payments": "inactive/deferred",
+  "audit": {
+    "mobile": {
+      "moderate": 0,
+      "high": 2,
+      "notes": "UUID tooling patch verified; unpatched node-forge/braces tooling findings remain"
+    },
+    "web": {
+      "high": 1
+    },
+    "desktop": {
+      "moderate": 1
+    },
+    "report": "dependency-audit-release44.json",
+    "provenance": "Release 44 dependency audit reused because all dependency selections/lockfiles are unchanged; no new zero-vulnerability claim"
+  },
+  "data": {
+    "nativeTables": 16,
+    "recordsAtReadOnlyCapture": 8,
+    "offlineCurrentRecordRehearsal": "Database passed; overall Partial because only records were checked",
+    "liveMutationsByThisStage": false
+  },
+  "limitations": [
+    "Preview is development signed for internal tests; no Owner-signed public APK/AAB or store publication.",
+    "Actual Android/iPhone/iPad/Windows playback, installation, sign-in, accessibility and cross-device acceptance remain untested.",
+    "Current private Site dispatch does not accept native viewer keys; no platform bypass/service credential is bundled.",
+    "iOS generated sources and Hermes exports do not substitute for a compiled IPA.",
+    "Packaging/assertion counts do not certify a completed project or Netflix-scale capability."
+  ]
+}

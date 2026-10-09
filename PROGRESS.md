@@ -1,3 +1,7 @@
+# Release 46 saved continuation — 9 October 2026
+
+Android 0.46.0 now has a compiled 73,561,337-byte development-signed internal preview APK, with verified signature, exact version/identity, bundled JavaScript and ARM64/ARMv7/x86/x86_64 libraries. Repeatable prerequisite/preview/Owner-release commands, separate signing and unnecessary-permission refusal are in clients/mobile/. All 33 local suites pass 12,081 assertions on one unchanged build/source; this includes the new 45 package checks once. Android/iOS Hermes exports and iOS source generation pass. Windows 0.44.1 remains the unchanged unsigned portable package from Release 45. Real installation/playback, native API ingress, iOS compilation/provisioning and Windows signing/launch remain open. Existing website/backend, records, permissions and inactive payments are preserved. See docs/RELEASE46-ACCEPTANCE.md and docs/verification/native-delivery-release46.json. Earlier entries below are historical.
+
 # Latest continuation — Release 45, 9 October 2026
 
 - Release 44 reconstructed app source was saved and published before final review. Continued that exact saved checkpoint.

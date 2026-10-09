@@ -13,9 +13,9 @@ const report={format:'ahsan-stream-android-package',mode,status:'running',starte
 await mkdir(output,{recursive:true});
 async function save(){await writeFile(reportPath+'.tmp',JSON.stringify(report,null,2)+'\n');await rename(reportPath+'.tmp',reportPath);}
 await save();
-const env={...process.env,CI:'1',GRADLE_USER_HOME:process.env.GRADLE_USER_HOME||path.join(root,'.gradle-cache')};
+const env={...process.env,CI:'1',NODE_ENV:'production',GRADLE_USER_HOME:process.env.GRADLE_USER_HOME||path.join(root,'.gradle-cache')};
 function run(command,args,{capture=false,cwd=root}={}){return new Promise((resolve,reject)=>{
- const child=spawn(command,args,{cwd,env,stdio:capture?['ignore','pipe','pipe']:['ignore','inherit','inherit']});let stdout='',stderr='';
+ const child=spawn(command,args,{cwd,env,windowsVerbatimArguments:process.platform==='win32'&&command==='cmd.exe',stdio:capture?['ignore','pipe','pipe']:['ignore','inherit','inherit']});let stdout='',stderr='';
  if(capture){child.stdout.on('data',part=>{stdout+=part;if(stdout.length>4*1024*1024)child.kill();});child.stderr.on('data',part=>{stderr+=part;if(stderr.length>4*1024*1024)child.kill();});}
  child.on('error',()=>reject(new Error('Required build tool unavailable.')));child.on('exit',code=>code===0?resolve({stdout,stderr}):reject(new Error('Build step failed with exit '+code+'.')));
  });}
@@ -23,7 +23,7 @@ async function step(name,fn){const start=Date.now();try{const result=await fn();
 async function exists(file){try{await access(file);return true;}catch{return false;}}
 async function digest(file){const h=createHash('sha256');for await(const part of createReadStream(file))h.update(part);return h.digest('hex');}
 async function sourceDigest(){
- const list=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','clients/mobile','clients/shared','lib/preferences.ts','public/posters'],{cwd:repository,encoding:'utf8'}).split('\0').filter(Boolean).sort();
+ const list=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard','clients/mobile','clients/shared','lib/preferences.ts','public/images'],{cwd:repository,encoding:'utf8'}).split('\0').filter(Boolean).sort();
  const h=createHash('sha256');for(const file of list){h.update(file+'\0');h.update(await readFile(path.join(repository,file)));}return h.digest('hex');
 }
 try{
@@ -51,7 +51,8 @@ try{
   const verified=await run(tool('java'),['-jar',signer,'verify','--verbose','--print-certs',source],{capture:true});const certs=[...verified.stdout.matchAll(/Signer #\d+ certificate SHA-256 digest: ([a-f\d]+)/gi)].map(x=>x[1]);if(certs.length!==1)throw new Error('Expected one verified APK signer.');
   const debug=await run(tool('keytool'),['-exportcert','-rfc','-keystore',path.join(android,'app/debug.keystore'),'-storepass','android','-alias','androiddebugkey'],{capture:true});const previewCertificate=new X509Certificate(debug.stdout).fingerprint256.replaceAll(':','').toLowerCase();
   if(mode==='release'){const owner=await run(tool('keytool'),['-exportcert','-rfc','-keystore',process.env.AHSAN_ANDROID_KEYSTORE_PATH,'-storepass:env','AHSAN_ANDROID_STORE_PASSWORD','-alias',process.env.AHSAN_ANDROID_KEY_ALIAS],{capture:true});if(certs[0].toLowerCase()!==new X509Certificate(owner.stdout).fingerprint256.replaceAll(':','').toLowerCase())throw new Error('Release signer does not match the Owner key.');}
-  return inspectPackage(await apkEntries(source),(await run(aapt2,['dump','badging',source],{capture:true})).stdout,certs[0],previewCertificate,mode);
+  const configuration=JSON.parse(await readFile(path.join(root,'app.json'),'utf8')).expo;
+  return inspectPackage(await apkEntries(source),(await run(aapt2,['dump','badging',source],{capture:true})).stdout,certs[0],previewCertificate,mode,{versionCode:configuration.android.versionCode,versionName:configuration.version+(mode==='preview'?'-preview':'')});
  });
  const pkg=JSON.parse(await readFile(path.join(root,'package.json'),'utf8')),file='Ahsan-Stream-'+pkg.version+'-'+mode+'.apk',destination=path.join(output,file);await copyFile(source,destination);
  report.artifact={file,bytes:(await stat(destination)).size,sha256:await digest(destination),...inspection};report.status='passed';report.completedAt=new Date().toISOString();await save();console.log('Packaged '+file+'. Real device and live account acceptance remain pending.');
