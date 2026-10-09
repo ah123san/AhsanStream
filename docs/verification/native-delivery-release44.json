@@ -1,0 +1,35 @@
+{
+  "release": 44,
+  "checkedAt": "2026-10-09T08:37:46.963890+00:00",
+  "phase": "Source checkpoint before full root verification and Windows packaging",
+  "baseCommit": "77d571f5688dd4dba0c594bf982c6bcc490428f1",
+  "website": {
+    "build": "passed",
+    "typecheck": "passed",
+    "fullLocalVerification": "pending; Release 43 baseline report preserved separately"
+  },
+  "mobile": {
+    "typecheck": "passed",
+    "androidHermesExport": "passed",
+    "iosHermesExport": "passed",
+    "nativePrebuild": "passed",
+    "apk": "not delivered",
+    "ipa": "not delivered; requires macOS/Xcode/Owner provisioning",
+    "deviceTests": "not performed"
+  },
+  "windows": {
+    "typecheck": "passed",
+    "sourceBuild": "passed",
+    "portablePackage": "pending",
+    "WindowsLaunch": "not performed",
+    "signedRelease": "not delivered"
+  },
+  "focusedNativeAssertions": 66,
+  "nativeIngress": "closed on current owner-private Site; unaccepted",
+  "payments": "inactive/deferred",
+  "limitations": [
+    "Local check counters are assertions, not files/features/completion percentages.",
+    "Current artifacts are new recovery builds; removed intermediate work is not counted as delivered.",
+    "Signed binaries and actual device/login/playback acceptance remain required."
+  ]
+}

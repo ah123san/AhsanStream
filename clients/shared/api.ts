@@ -31,9 +31,37 @@ export class StreamClient {
         position: number;
         duration: number;
     }) { return this.request('progress', { method: 'POST', json: value }); }
+    async disconnect() { return this.request('logout', { method: 'POST', json: {} }); }
+    progressSink() {
+        const connection = this.connection;
+        return (value: { titleId: string; episodeId: string; position: number; duration: number }) => {
+            if (!connection || this.connection !== connection) return Promise.resolve();
+            return this.progress(value).then(() => {});
+        };
+    }
     mediaUrl(value: string) { const url = new URL(value, this.origin); if (url.protocol !== 'https:' || url.username || url.password)
         throw new Error('Invalid media URL.'); return url.href; }
-    mediaHeaders(value: string) { const url = new URL(this.mediaUrl(value)); return url.origin === this.origin && /^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname) && this.connection ? { Authorization: `Bearer ${this.connection.token}` } : {}; }
+    mediaHeaders(value: string): Record<string,string> { const url = new URL(this.mediaUrl(value)); return url.origin === this.origin && /^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname) && this.connection ? { Authorization: `Bearer ${this.connection.token}` } : {}; }
+    async captions(value: string, signal?: AbortSignal): Promise<string> {
+        const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+        const abort = () => controller.abort();
+        signal?.addEventListener('abort', abort, { once: true });
+        if (signal?.aborted) controller.abort();
+        try {
+            const response = await this.transport(this.mediaUrl(value), { headers: this.mediaHeaders(value), credentials: 'omit', redirect: 'error', signal: controller.signal });
+            if (!response.ok) throw new ClientError('Captions could not load.', response.status);
+            if (Number(response.headers.get('content-length')) > 1024*1024) throw new ClientError('Caption file is too large.');
+            let text = '';
+            if (response.body?.getReader) {
+                const reader = response.body.getReader(), decoder = new TextDecoder(); let size = 0;
+                try { for (;;) { const part = await reader.read(); if (part.done) break;
+                    size += part.value.byteLength; if (size > 1024*1024) { await reader.cancel(); throw new ClientError('Caption file is too large.'); }
+                    text += decoder.decode(part.value, { stream: true });
+                } text += decoder.decode(); } finally { reader.releaseLock(); }
+            } else { text = await response.text(); if (new TextEncoder().encode(text).length > 1024*1024) throw new ClientError('Caption file is too large.'); }
+            return text;
+        } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+    }
     private async request<T>(path: string, { method = 'GET', json, body, contentType, anonymous = false }: {
         method?: string;
         json?: unknown;
@@ -41,7 +69,7 @@ export class StreamClient {
         contentType?: string;
         anonymous?: boolean;
     } = {}): Promise<T> {
-        if (!/^[a-z][a-z0-9/-]*(?:\?[^#]*)?$/.test(path) || path.includes('..') || path.includes('//'))
+        if (!/^[a-z][a-zA-Z0-9_./-]*(?:\?[^#]*)?$/.test(path) || path.includes('..') || path.includes('//'))
             throw new Error('Invalid viewer API route.');
         if (!anonymous && (!this.connection || this.connection.expiresAt <= Date.now() / 1000))
             throw new ClientError('Connect your account again.', 401);

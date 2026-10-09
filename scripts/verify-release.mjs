@@ -5,6 +5,9 @@ import { mkdir,open,readFile,readdir,rename,rm } from 'node:fs/promises';
 import path from 'node:path';
 import { projectRoot } from './sites-env.mjs';
 if(process.argv.length!==2)throw new Error('Full release verification accepts no target, account, secrets or existing storage.');
+const configuredConcurrency=process.env.AHSAN_VERIFY_CONCURRENCY;
+if(configuredConcurrency!==undefined&&!['1','2'].includes(configuredConcurrency))throw new Error('Local suite concurrency must be 1 or 2.');
+const suiteConcurrency=configuredConcurrency==='1'?1:2;
 const suites=[
  ['streaming','scripts/verify-streaming.py'],
  ['design-navigation','scripts/verify-design.mjs'],
@@ -36,7 +39,8 @@ const suites=[
  ['account-export','scripts/verify-account-export.mjs'],
  ['backup-export','scripts/verify-backup-export.mjs'],
  ['media-concurrency','scripts/verify-media-concurrency.mjs'],
- ['client-api','scripts/verify-client-api.mjs']
+ ['client-api','scripts/verify-client-api.mjs'],
+ ['native-clients','scripts/verify-native-clients.mjs']
 ];
 const iso=()=>new Date().toISOString(),active=new Set();
 let interrupted=false;
@@ -87,13 +91,22 @@ await mkdir(lockDirectory,{recursive:true});
 const lock=await open(lockFile,'wx').catch(error=>{if(error.code==='EEXIST')throw new Error('Another full verification run holds the local release lock.');throw error;});
 await lock.writeFile(String(process.pid));
 const report={format:'ahsan-stream-local-checks',version:1,status:'running',startedAt:iso(),completedAt:null,baseCommit:execFileSync('git',['rev-parse','HEAD'],{cwd:projectRoot,encoding:'utf8'}).trim(),buildSha256:null,sourceSha256:null,typecheck:null,suites:[],suiteCount:suites.length,totalRecordedChecks:null,
+ suiteConcurrency,
  scope:'Local fixtures against the existing immutable build in dist; all suites run once. Build before running this command.',
  limitations:['No real payment-gateway acceptance or external webhook dispatch.','No hosted sign-in, real-device/browser accessibility or production capacity measurement.','Recorded checks are suite counters, not files, features or a project-completion percentage.']};
+// Save completed evidence as it happens. A running report is never full success.
+const reportDirectory=path.join(projectRoot,'docs/verification'),reportDestination=path.join(reportDirectory,'latest-local-checks.json');
+let writes=Promise.resolve(),sequence=0;
+function checkpoint(){const snapshot=JSON.stringify(report,null,2)+'\n',temporary=reportDestination+'.tmp-'+process.pid+'-'+(++sequence);
+ writes=writes.then(async()=>{try{await mkdir(reportDirectory,{recursive:true});const file=await open(temporary,'wx');try{await file.writeFile(snapshot);}finally{await file.close();}await rename(temporary,reportDestination);}finally{await rm(temporary,{force:true});}});return writes;
+}
 try{
  report.buildSha256=await buildDigest();report.sourceSha256=await sourceDigest();
+ await checkpoint();
  console.log('Checking TypeScript before all '+suites.length+' local suites.');
  const typed=await execute(process.execPath,['node_modules/typescript/bin/tsc','--noEmit','--incremental','false']);
  report.typecheck={passed:typed.exitCode===0&&!typed.timedOut&&!typed.truncated,durationMs:typed.durationMs};
+ await checkpoint();
  if(!report.typecheck.passed)throw new Error('TypeScript failed: '+typed.output.slice(-1800));
  async function verify([id,file]){
   const startedAt=iso();console.log('START '+id);
@@ -103,13 +116,14 @@ try{
   const item={id,script:file,passed,recordedChecks:passed?Number(match[1]):null,startedAt,completedAt:iso(),durationMs:result.durationMs,exitCode:result.exitCode};
   if(result.signal)item.signal=result.signal;if(result.timedOut)item.timedOut=true;if(result.truncated)item.outputTruncated=true;
   report.suites.push(item);
+  await checkpoint();
   if(!passed)throw new Error(id+' failed; no success count was recorded.\n'+result.output.slice(-2200));
   console.log('PASS '+id+': '+item.recordedChecks);
  }
  // Streaming gets an exclusive slot. Independent fresh fixtures use at most two.
  await verify(suites[0]);
- for(let i=1;i<suites.length;i+=2){
-  const group=await Promise.allSettled(suites.slice(i,i+2).map(verify));
+ for(let i=1;i<suites.length;i+=suiteConcurrency){
+  const group=await Promise.allSettled(suites.slice(i,i+suiteConcurrency).map(verify));
   const errors=group.filter(result=>result.status==='rejected').map(result=>result.reason);
   if(errors.length)throw new AggregateError(errors,'A local verification group failed.');
  }
@@ -122,8 +136,6 @@ try{
 }finally{
  for(const child of active)stop(child);
  report.completedAt=iso();report.suites.sort((a,b)=>suites.findIndex(item=>item[0]===a.id)-suites.findIndex(item=>item[0]===b.id));
- const directory=path.join(projectRoot,'docs/verification'),destination=path.join(directory,'latest-local-checks.json'),temporary=destination+'.tmp-'+process.pid;
- try{await mkdir(directory,{recursive:true});await open(temporary,'wx').then(async file=>{try{await file.writeFile(JSON.stringify(report,null,2)+'\n');}finally{await file.close();}});await rename(temporary,destination);}
- finally{await rm(temporary,{force:true});await lock.close();await rm(lockFile,{force:true});}
+ try{await checkpoint();}finally{await lock.close();await rm(lockFile,{force:true});}
 }
 if(report.status==='passed')console.log('PASS: '+report.totalRecordedChecks+' recorded checks across all '+report.suiteCount+' suites on one unchanged build. This is not a completion percentage.');

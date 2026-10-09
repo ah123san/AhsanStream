@@ -1,0 +1,1 @@
+{"expo":{"name":"Ahsan Stream","slug":"ahsan-stream","version":"0.44.0","orientation":"default","userInterfaceStyle":"automatic","scheme":"ahsanstream","ios":{"supportsTablet":true,"bundleIdentifier":"com.ahsanstream.viewer"},"android":{"package":"com.ahsanstream.viewer"},"plugins":["expo-secure-store","expo-video"]}}

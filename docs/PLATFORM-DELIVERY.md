@@ -1,3 +1,9 @@
+# Current Release 44 delivery — 9 October 2026
+
+Shared mobile and Windows viewer app projects have been reconstructed from the saved Release 43 backend and previous implementation notes. The removed uncommitted attempt is not the delivered source. Native API ingress remains closed on the current owner-private Site. Consult RELEASE44-ACCEPTANCE.md and verification/native-delivery-release44.json for measured build/package/acceptance states. Payment setup remains deferred.
+
+The following section records the prior backend milestone. Its statement that native app projects were absent applies to Release 43, not current Release 44 source.
+
 # Platform delivery — 8 October 2026
 
 The Owner requires real Android phone/tablet, iPhone/iPad and Windows applications as well as the responsive website. A PWA or a browser shortcut does not close the app requirement. Native clients are core scope; the old Release 42 classification as a later optional feature is superseded.

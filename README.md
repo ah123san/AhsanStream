@@ -1,3 +1,7 @@
+# Release 44 continuation — 9 October 2026
+
+Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.
+
 # Current continuation — shared app accounts, Release 43
 
 The existing Release 42 streaming website is preserved. This source adds Profile → Connected apps, revocable viewer-only API sessions and a shared client SDK. Native connections remain disabled on the current private Site until supported authentication/ingress is accepted. Real Android/iOS/Windows applications are required and remain pending; they are not replaced by the responsive website. See [platform delivery](docs/PLATFORM-DELIVERY.md) for the exact current scope and connection contract. Payment setup remains deferred.

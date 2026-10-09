@@ -1,0 +1,7 @@
+# React source review — Release 44 recovery
+
+Reviewed mobile and desktop TSX under the React best-practices checklist. Shared domain/transport/security code is separated from UI, session providers, request hooks and player adapters. Collections and episodes are server-paginated; stale request completions are discarded. Mobile collection uses FlatList; desktop HLS is imported only for HLS playback. Preference responses update account context immediately, while unsaved edits in other setting sections stay in the form. Genre input retains its editable raw string until submission.
+
+Player progress uses actual media duration, a bounded single-flight queue, latest pending sample, current privacy flags and account/connection guards. Event listeners/player resources are removed at teardown. External media never intentionally receives the viewer key; private desktop media remains behind the main process. Sidecar captions render as plain text, not HTML. No platform bypass/Git credential is bundled.
+
+Body text is at least 16px and mobile touch controls at least 48px; labels, loading/error/status states, semantic desktop forms and a skip link are present. Theme/text/contrast/poster preferences apply after successful saves. Screen-reader, 200% zoom, real native fullscreen/captions/background and browser layout acceptance still need actual runtime tests; source review alone does not close them. App labels are English; the language field identifies the website-language preference.

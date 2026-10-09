@@ -1,0 +1,11 @@
+import React,{useState} from 'react';
+import { ScrollView,View } from 'react-native';
+import { titleRoute,type Detail as DetailData } from '../../shared/contracts';
+import { useSession } from './session';
+import { Body,Button,ErrorBox,Loading,Options,useRequest } from './ui';
+export function Detail({id,play}:{id:string;play:(id:string,episode?:string)=>void}){const [season,setSeason]=useState(''),[page,setPage]=useState(1),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),{client}=useSession();
+    const request=useRequest<DetailData>(titleRoute('title',id,{...(season?{season}:{}),ep_page:String(page)})),film=request.value;
+    async function list(action:'add'|'remove'){setBusy(true);setMessage('');try{await client.form('library',{title_id:id,action});setMessage(action==='add'?'Saved to My list.':'Removed from My list.');}catch(e){setMessage(e instanceof Error?e.message:'Could not update list.');}finally{setBusy(false);}}
+    if(request.loading)return <Loading/>;if(request.error||!film)return <ErrorBox message={request.error||'Title unavailable.'} retry={request.reload}/>;
+    return <ScrollView contentContainerStyle={{padding:24}}><Body heading>{film.title}</Body><Body>{film.year} · {film.duration} · {film.language}</Body><Body>{film.description}</Body><Body>{film.genres.join(' · ')}</Body><View style={{flexDirection:'row',flexWrap:'wrap'}}><Button onPress={()=>play(id)}>Watch now</Button><Button disabled={busy} onPress={()=>void list('add')}>Save to My list</Button><Button disabled={busy} onPress={()=>void list('remove')}>Remove from My list</Button></View>{message?<Body>{message}</Body>:null}{film.series?<View><Options label="Season" choices={film.series.seasons} value={film.series.season} onChange={v=>{setSeason(String(v));setPage(1);}}/>{film.series.items.map(episode=><View key={episode.id} style={{marginVertical:8}}><Body>{episode.number}. {episode.title} · {episode.duration}</Body><Button onPress={()=>play(id,episode.id)}>Play episode</Button></View>)}<Body>Page {film.series.page} of {film.series.pages}</Body><Button disabled={page<=1} onPress={()=>setPage(v=>v-1)}>Previous episodes</Button><Button disabled={page>=film.series.pages} onPress={()=>setPage(v=>v+1)}>Next episodes</Button></View>:null}</ScrollView>;
+}

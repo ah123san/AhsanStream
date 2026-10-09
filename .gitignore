@@ -49,3 +49,13 @@ next-env.d.ts
 # Local Python interpreter caches; portable recovery source stays tracked.
 __pycache__/
 *.pyc
+
+# Native clients are independently installed and built.
+/clients/*/node_modules/
+/clients/*/.pnpm-store/
+/clients/*/dist/
+/clients/*/build/
+/clients/*/.expo/
+/clients/mobile/android/
+/clients/mobile/ios/
+*.tsbuildinfo

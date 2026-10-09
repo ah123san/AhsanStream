@@ -1,3 +1,7 @@
+# Release 44 continuation — 9 October 2026
+
+Shared Android/iPhone/iPad and Windows viewer projects are now in clients/. Source checkpointing happens before extended acceptance verification. Current package/device acceptance status is recorded in docs/RELEASE44-ACCEPTANCE.md and docs/verification/native-delivery-release44.json. Original website/data and inactive payments are preserved. Historical progress below is retained.
+
 # Current continuation — shared viewer API and recovered source, Release 43
 
 - Restored verified Release 42 source `f685dbb614eb53572bc5b07697e5975b07a3f170` and its complete handover after automated workspace maintenance removed the unpublished checkout. No newer durable source/native package was found; prior intermediate build messages are not claimed as current delivered files. The original website was not recreated from a starter.

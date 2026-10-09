@@ -42,6 +42,8 @@
   ],
   "exclude": [
     "node_modules",
-    "examples"
+    "examples",
+    "clients/mobile",
+    "clients/desktop"
   ]
 }
