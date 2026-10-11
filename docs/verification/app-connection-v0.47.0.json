@@ -1,0 +1,165 @@
+{
+  "format": "ahsan-stream-app-connection-verification",
+  "version": "0.47.0",
+  "measuredAt": "2026-10-11T15:33:30.749Z",
+  "configuredPlatformBuilds": {
+    "android": 48,
+    "ios": "48",
+    "windows": 48
+  },
+  "mobile": {
+    "typecheck": "passed",
+    "prebuild": "passed",
+    "androidGeneratedVersion": "0.47.0",
+    "androidVersionCode": 48,
+    "iosGeneratedVersion": "0.47.0",
+    "iosBuildNumber": "48",
+    "export": "passed",
+    "exports": [
+      {
+        "path": "dist/_expo/static/js/android/index-60b8bdbf0cb07ad28a327603907df3fd.hbc",
+        "bytes": 1553444,
+        "sha256": "cc92bbe2f492ff96ff287c00da515ec6e82f21a7ae17ee8078108e5ef2832a74"
+      },
+      {
+        "path": "dist/_expo/static/js/ios/index-8beb9e428f270de5df4f9301b6e74a8d.hbc",
+        "bytes": 1548709,
+        "sha256": "0ee0406de763d183a6b78c113caf795f3a003b5cba45cf67326ca05a9b75fe69"
+      },
+      {
+        "path": "dist/assets/26c7ca744f7c28e65dfcef1253317db0",
+        "bytes": 199795,
+        "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9"
+      },
+      {
+        "path": "dist/assets/706c26882b578690aadeb6fe4016cacf",
+        "bytes": 35412,
+        "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7"
+      },
+      {
+        "path": "dist/assets/fa58684970dcdbecfd46e9b4752460ab",
+        "bytes": 368629,
+        "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5"
+      },
+      {
+        "path": "dist/metadata.json",
+        "bytes": 620,
+        "sha256": "ca19c4abd2703a40ba6e7db78c026cb1a1a07d3fd99e6ed15c96abb343b85a7e"
+      }
+    ],
+    "apk": "not compiled for v0.47.0",
+    "androidPrerequisiteReport": {
+      "format": "ahsan-stream-android-package",
+      "mode": "check",
+      "status": "failed",
+      "startedAt": "2026-10-11T15:30:42.592Z",
+      "steps": [
+        {
+          "name": "Source and platform version metadata",
+          "status": "passed",
+          "durationMs": 10
+        }
+      ],
+      "artifact": null,
+      "deviceTests": "not performed",
+      "nativeIngress": "closed on current private Site; live app acceptance pending",
+      "semanticVersion": "0.47.0",
+      "completedAt": "2026-10-11T15:30:42.605Z",
+      "error": "Set ANDROID_HOME to an absolute SDK directory."
+    },
+    "ipa": "not compiled; macOS/Xcode and Owner provisioning required",
+    "deviceAcceptance": "not performed"
+  },
+  "windows": {
+    "typecheck": "passed",
+    "sourceBuild": "passed",
+    "package": "passed",
+    "artifact": {
+      "path": "dist/package/Ahsan-Stream-0.47.0-x64-portable.exe",
+      "bytes": 427016035,
+      "sha256": "ad958b3edce913fba37fb112e470fb1ddb03a639a70f8f01b3fa045b309f197c"
+    },
+    "packagedVersion": "0.47.0",
+    "packagedStorageIdentity": "ahsan-stream-desktop",
+    "appId": "com.ahsanstream.desktop",
+    "configuredBuildVersion": "0.47.0.48",
+    "embeddedFiles": [
+      {
+        "path": "build/main.cjs",
+        "bytes": 31452,
+        "sha256": "5bce8cb58840c2bda9acece2e3057ded51ce77071fcfbe10b5d31bd5e0f0ffa0",
+        "matches": true
+      },
+      {
+        "path": "build/preload.cjs",
+        "bytes": 1458,
+        "sha256": "9d7e3fc9938ade674dfdafa8a85ac97f9bc502caa7febaa0d239604577e976bc",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/bunny-DgIyo8mX.jpg",
+        "bytes": 368629,
+        "sha256": "e29e43ea4ea18531b5e159cf1b497b5a35aa51b57826c6e61c3131e9bd11e6e5",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/hls-BkIcVPnn.js",
+        "bytes": 575178,
+        "sha256": "2f17138361c64bb9e9189f8a896d571a852f3f461e7c2b7fa01c55e8a6ff0bdc",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/index-DF-_6wPb.css",
+        "bytes": 4385,
+        "sha256": "416844192b18e922c8e1d80e857e0ba77f38f2806cc0d791728ba4467893aa6e",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/index-DT_eMAdx.js",
+        "bytes": 213802,
+        "sha256": "c1d49601f098ad404cd5b6b2c44ffccdca64121fe67fd8071980dccfe8c6ca48",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/sintel-DcW6945A.jpg",
+        "bytes": 199795,
+        "sha256": "23db95129ce7356575a2c156f459cf76b0cfd745336516ea6588b38dd04c3bb9",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/assets/steel-B10h8xGM.jpg",
+        "bytes": 35412,
+        "sha256": "5e7785e320b88c9063dc438def0c1adae51d963a171ef9818d652129f86c4bc7",
+        "matches": true
+      },
+      {
+        "path": "build/renderer/index.html",
+        "bytes": 354,
+        "sha256": "79c0700fa6949988ba9d00abc232e00e66a294ce14f460d0bc73d3d35e0a0d8b",
+        "matches": true
+      }
+    ],
+    "authenticodeCertificateBytes": 0,
+    "signing": "unsigned",
+    "peFileVersion": "not certified; existing signAndEditExecutable:false preserved",
+    "realWindowsLaunch": "not performed"
+  },
+  "nativeIngress": "closed on existing owner-private Site; STREAM_NATIVE_CLIENTS_ENABLED remains unset",
+  "limitations": [
+    "OS adapters exercised with isolated fixtures, not physical platform acceptance.",
+    "Private dispatcher does not accept native viewer bearer as platform access.",
+    "No hosted sign-in, real-device playback, responsive/accessibility or production capacity certification.",
+    "Payment setup remains deferred."
+  ],
+  "localChecks": {
+    "status": "passed",
+    "completedAt": "2026-10-11T15:33:34.411Z",
+    "baseCommit": "514a42473b2a115fdaac6cce0f16951cbca83c59",
+    "buildSha256": "cd5e66af64f05bc2ac2433ca94baf6c6efe9eba1b0a2cf83389a6b295b2e9979",
+    "sourceSha256": "9c6c282bca30199c73209bfc5b87fa4e102671468c6539f6463c8a24870b6392",
+    "suiteCount": 35,
+    "totalRecordedChecks": 12268,
+    "connectionChecks": 66,
+    "clientApiChecks": 140
+  }
+}
