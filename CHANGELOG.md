@@ -2,7 +2,7 @@
 
 Source releases use Semantic Versioning from v0.46.1 onward. Published source and artifacts are immutable. Version numbers do not express project completion.
 
-## [0.46.1] — 2026-10-09
+## [0.46.1] — 2026-10-11
 
 ### Fixed
 

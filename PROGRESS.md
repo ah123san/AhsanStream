@@ -1,4 +1,4 @@
-# Current version — v0.46.1, 9 October 2026
+# Current version — v0.46.1, 11 October 2026
 
 The source now uses Semantic Versioning. Release 46 is the preserved legacy baseline; this compatible metadata correction aligns web, mobile and desktop source versions. Android/iOS configured build 47 and Windows buildVersion 0.46.1.47 advance the existing counters. Published old binaries retain their actual versions. See [version policy](docs/VERSIONING.md), [changelog](CHANGELOG.md), [release notes](docs/releases/v0.46.1.md) and the exact legacy source map. Major 0 reflects pending native ingress, iOS package and real-device acceptance. Final verification passes 12,152 local assertions across 34 suites, including 71 versioning checks, on one unchanged source/build. Windows 0.46.1 unsigned portable compilation and nine embedded-file comparisons pass; mobile prebuild/exports pass with generated 0.46.1/build47 metadata. No new Android APK or iOS IPA is claimed. The entries below are historical and remain unchanged.
 

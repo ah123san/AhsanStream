@@ -3,7 +3,7 @@
   "semanticVersion": "0.46.1",
   "legacyLabel": "Release 46",
   "legacySourceCommit": "f4cee160decf8c48c67324c7ffc1cff6180fefde",
-  "checkedAt": "2026-10-09T19:03:08.630Z",
+  "checkedAt": "2026-10-11T09:28:23.242Z",
   "history": {
     "savedReleaseCount": 46,
     "availableGitCommits": 48,
@@ -49,11 +49,12 @@
   },
   "windows": {
     "status": "passed",
+    "checkedAt": "2026-10-11T09:25:51.096Z",
     "sourceVersion": "0.46.1",
     "configuredBuildVersion": "0.46.1.47",
     "file": "Ahsan-Stream-0.46.1-x64-portable.exe",
     "bytes": 427004339,
-    "sha256": "421510be46f85b78660b8ffd42bf3030e7dc96e79a1debd91f618b5bf5847b93",
+    "sha256": "d28a0b61caffd42a2355247c21e0d29ed93fc3c79fac083587005fc9de17fa32",
     "packageVersion": "0.46.1",
     "storageName": "ahsan-stream-desktop",
     "peHeader": true,
@@ -110,8 +111,11 @@
     "recordedAssertions": 12152,
     "versioningAssertions": 71,
     "report": "local-checks-v0.46.1.json",
-    "sourceSha256": "26fc11f9dc32d0b3d27600b8f3e78d6d057222136ef8a57cfa40cb00720f882f",
-    "buildSha256": "98502b26ca715bb3e9c979dd6d21ff6c824f4ca10aecb86c76b1d08347549750"
+    "sourceSha256": "f8b58e63c1cb5829ccc740d1172e8b1a08406bcd13d2d01d44f9ab8ddec8d8d1",
+    "buildSha256": "2eb8d1a1ca19194fb156b6eaf07e288e44c1d77ef344237ef06983ba22938f24",
+    "suiteConcurrency": 1,
+    "startedAt": "2026-10-11T09:24:24.223Z",
+    "completedAt": "2026-10-11T09:28:23.242Z"
   },
   "preservation": {
     "unchanged": [
@@ -125,7 +129,8 @@
     ],
     "nativeDataBefore": {
       "tables": 16,
-      "records": 8
+      "records": 8,
+      "capturedAt": "2026-10-11T09:22:51.403Z"
     },
     "liveDatabaseWritesByTask": false,
     "payments": "inactive/deferred",
@@ -137,5 +142,13 @@
     "No compiled v0.46.1 Android package or iOS IPA is claimed.",
     "Windows portable is unsigned; PE FileVersion rewriting remains disabled.",
     "Provider save number, Git tag, API format and SemVer are independent."
-  ]
+  ],
+  "verificationRecovery": {
+    "recoveredSourceCommit": "6e881ac53c54abfb7a43dacf0e655d1ab0958a55",
+    "workspaceReset": true,
+    "priorPassingCheckpointEvidencePreserved": true,
+    "priorUnpushedTransientLogsUnavailable": true,
+    "freshArtifactAndFullSerialVerificationCompleted": true,
+    "previousConcurrentAttempt": "A prior local emulator transport assertion was reported; its transient raw log was lost in reset and is not counted as a passing run."
+  }
 }
