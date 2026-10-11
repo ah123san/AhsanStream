@@ -1,4 +1,8 @@
-# Source version v0.46.1
+# Source version v0.47.0
+
+Browser approval can return directly through `ahsan://connect`. The main process validates state and redeems a one-use PKCE code; cold/warm Windows returns share the same encrypted pending state. The renderer receives only status. Manual code entry remains available. Keep the portable EXE in a stable directory: OS protocol registration targets that file, and moving/deleting it may require opening the app again to re-register. The registration and real Windows launch remain hardware acceptance items. Configured build counter: 48. See ../../docs/APP-CONNECTION-ACCEPTANCE.md.
+
+# Previous source version v0.46.1
 
 Current source/configuration uses 0.46.1; platform counters are 47. Consult [../../docs/VERSIONING.md](../../docs/VERSIONING.md) for the single-source policy. The old Android 0.46.0-preview and Windows 0.44.1 files below retain their original identities and checksums; changing source metadata does not update an installed binary. Historical evidence follows.
 

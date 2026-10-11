@@ -47,6 +47,28 @@ try{
  same((await request('/api/client/devices',{method:'POST',form:{action:'connect',confirm:'yes',challenge:'0'.repeat(64),label:'Fake'},requestOrigin:origin.origin})).status,401,'A supplied email/account ID cannot replace website authentication.');
  same((await request('/api/client/devices',{user:'viewer',method:'POST',form:{action:'connect',challenge:'0'.repeat(64),label:'No consent'}})).status,400,'Explicit website confirmation is required.');
  same((await request('/api/client/devices',{user:'viewer',method:'POST',form:{action:'connect',confirm:'yes',challenge:'0'.repeat(64),label:'Wrong origin'},requestOrigin:'https://attacker.invalid'})).status,403,'Cross-origin website connection is refused.');
+ const returnState=randomBytes(16).toString('hex'),returnVerifier=randomBytes(32).toString('hex'),returnChallenge=createHash('sha256').update(returnVerifier).digest('hex');
+ const destination='/profile/devices?'+new URLSearchParams({challenge:returnChallenge,platform:'mobile',state:returnState});
+ const signedOut=await request(destination,{headers:{Accept:'text/html'}});
+ same(signedOut.status,200,'A signed-out connection page renders using the existing identity provider.');
+ check(signedOut.text.includes('/signin-with-chatgpt?return_to='+encodeURIComponent(destination)),'Sign-in retains the validated challenge, platform and state.');
+ const signedIn=await request(destination,{user:'viewer',headers:{Accept:'text/html'}});
+ check(signedIn.text.includes('name="platform" value="mobile"')&&signedIn.text.includes('name="state" value="'+returnState+'"'),'Consent form carries only validated app-return context.');
+ const beforeInvalid=(await db.prepare('SELECT COUNT(*) AS n FROM client_sessions').first()).n;
+ for(const patch of [{platform:'https://attacker.invalid',state:returnState},{platform:'mobile'},{platform:'mobile',state:[returnState,returnState]}])
+  same((await request('/api/client/devices',{user:'viewer',method:'POST',body:new URLSearchParams(Object.entries({action:'connect',confirm:'yes',challenge:returnChallenge,label:'Invalid return',...patch}).flatMap(([key,value])=>(Array.isArray(value)?value:[value]).map(entry=>[key,entry]))),headers:{'Content-Type':'application/x-www-form-urlencoded'}})).status,400,'Invalid or duplicated callback fields fail before session creation.');
+ same((await db.prepare('SELECT COUNT(*) AS n FROM client_sessions').first()).n,beforeInvalid,'Refused callback input creates no session records.');
+ for(const platform of ['mobile','desktop']){
+  const approved=await request('/api/client/devices',{user:'viewer',method:'POST',form:{action:'connect',confirm:'yes',challenge:returnChallenge,label:'Return fixture',platform,state:returnState},headers:{Accept:'text/html'}});
+  same(approved.status,200,'Browser approval produces an app-return page.');
+  const matched=approved.text.match(/href="((?:ahsanstream|ahsan):\/\/connect\?[^"\s]+)"/);check(matched,'Only a fixed app destination is displayed.');
+  const returned=new URL(matched[1].replaceAll('&amp;','&'));
+  same(returned.protocol,platform==='mobile'?'ahsanstream:':'ahsan:','The app destination matches the requested supported platform.');same(returned.searchParams.get('state'),returnState,'Return retains its app-generated nonce.');
+  check(!approved.text.includes(returnVerifier)&&!approved.text.includes('as1.'),'Approval contains neither a verifier nor a viewer bearer.');same(approved.headers.get('referrer-policy'),'no-referrer');check(approved.headers.get('content-security-policy').includes("default-src 'none'"),'Worker wrapper preserves the restrictive connection response policy.');same(approved.headers.get('cache-control'),'private, no-store');same(approved.headers.get('location'),null,'Approval never performs an automatic redirect with credentials.');
+  const accepted=await request('/api/client/activate',{method:'POST',json:{code:returned.searchParams.get('code'),verifier:returnVerifier}});same(accepted.status,200,'The actual Worker redeems the returned code with its original verifier.');
+  same((await request('/api/client/activate',{method:'POST',json:{code:returned.searchParams.get('code'),verifier:returnVerifier}})).status,401,'Returned codes remain one-use.');
+  same((await request('/api/client/logout',{token:accepted.json().token,method:'POST',json:{}})).status,200,'Return-fixture connection can revoke itself.');
+ }
  const verifier=randomBytes(32).toString('hex'),challenge=createHash('sha256').update(verifier).digest('hex');
  const pending=await request('/api/client/devices',{user:'viewer',method:'POST',form:{action:'connect',confirm:'yes',challenge,label:'PKCE test'}});same(pending.status,200,'A pending connection is admitted.');
  const code=pending.json().code,id=code.split('.')[1],record=await db.prepare('SELECT * FROM client_sessions WHERE id=?').bind(id).first();
@@ -67,6 +89,13 @@ try{
  same((await request('/api/client/title/native-draft',{token:session.token})).status,404,'Native details cannot reveal drafts.');same((await request('/api/client/playback/native-draft',{token:session.token})).status,404,'Native playback cannot preview drafts.');
  same((await request('/api/client/library',{token:session.token,method:'POST',form:{action:'add',title_id:'native-published',user_id:uid('other')}})).status,200,'Native My List saves through the existing guarded handler.');
  const shared=await request('/api/library',{user:'viewer'});check(shared.json().items.some(item=>item.title_id==='native-published'),'The website reads the same saved title.');same((await request('/api/client/library',{token:session.token})).json().total,1,'The native library reads that same record.');same((await db.prepare('SELECT COUNT(*) AS n FROM library_items WHERE user_id=?').bind(uid('other')).first()).n,0,'Submitted user IDs cannot affect another account.');
+ const peer=await connection();same((await request('/api/client/account',{token:peer.token})).json().userId,uid('viewer'),'A second app connects to the same original account.');
+ same((await request('/api/client/library',{token:peer.token})).json().total,1,'A second app sees the original My List without copying data.');
+ same((await request('/api/client/progress',{token:peer.token,method:'POST',json:{titleId:'native-published',episodeId:'',position:99,duration:600}})).status,200,'Second-device progress saves through the shared account.');
+ same((await request('/api/client/playback/native-published',{token:session.token})).json().position,99,'The first device resumes the second device timestamp.');
+ const websiteResume=await request('/watch/native-published',{user:'viewer',headers:{Accept:'text/html'}});same(websiteResume.status,200,'The existing website player opens the same saved title.');check(/(?:"|\\")resumeAt(?:"|\\"):99/.test(websiteResume.text),'The website player receives the second device resume position.');
+ same((await request('/api/client/logout',{token:peer.token,method:'POST',json:{}})).status,200,'Second-device disconnect does not revoke the first connection.');
+ same((await request('/api/client/account',{token:session.token})).status,200,'The original connection remains active after peer disconnect.');
  same((await request('/api/client/progress',{token:session.token,method:'POST',json:{titleId:'native-published',episodeId:'',position:123,duration:600}})).status,200,'Native progress saves through current website privacy rules.');
  same((await request('/api/client/playback/native-published',{token:session.token})).json().position,123,'Playback resumes from the shared saved timestamp.');same((await request('/api/client/history',{token:session.token})).json().items[0].position,123,'History reuses the same progress.');
  same((await request('/api/client/preferences',{token:session.token,method:'POST',form:{section:'privacy'}})).status,200,'Native history privacy can be disabled.');
@@ -106,7 +135,9 @@ try{
  const suspended=await connection();await db.prepare("UPDATE members SET status='suspended' WHERE user_id=?").bind(uid('viewer')).run();same((await request('/api/client/account',{token:suspended.token})).status,403,'Website suspension also blocks native access.');await db.prepare("UPDATE members SET status='active' WHERE user_id=?").bind(uid('viewer')).run();
  const erased=await connection();same((await request('/api/account/manage',{user:'viewer',method:'POST',form:{action:'delete-data',confirm:'yes'}})).status,200,'Existing own-data removal still works.');same((await request('/api/client/account',{token:erased.token})).status,401,'Deleting viewing data revokes original native sessions.');
  const source=await readFile(path.join(projectRoot,'clients/shared/api.ts'),'utf8'),compiled=ts.transpileModule(source,{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,module={exports:{}};
- const context=vm.createContext({module,exports:module.exports,URL,URLSearchParams,Response,Headers,Request,TextEncoder,TextDecoder,AbortController,setTimeout,clearTimeout,fetch,Date,Error});vm.runInContext(compiled,context);
+ const connectionModule={exports:{}},connectionContext=vm.createContext({module:connectionModule,exports:connectionModule.exports,URL,URLSearchParams,Date,Error});
+ vm.runInContext(ts.transpileModule(await readFile(path.join(projectRoot,'clients/shared/connect.ts'),'utf8'),{compilerOptions:{target:ts.ScriptTarget.ES2022,module:ts.ModuleKind.CommonJS}}).outputText,connectionContext);
+ const context=vm.createContext({module,exports:module.exports,require:value=>{assert.equal(value,'./connect');return connectionModule.exports;},URL,URLSearchParams,Response,Headers,Request,TextEncoder,TextDecoder,AbortController,setTimeout,clearTimeout,fetch,Date,Error});vm.runInContext(compiled,context);
  const SDK=module.exports.StreamClient;let sent;
  const client=new SDK('https://stream.example.test',async(url,options)=>{sent={url,options};return new Response('{"ok":true}',{headers:{'Content-Type':'application/json'}});});client.setConnection(owned);
  await client.get('account');same(sent.url,'https://stream.example.test/api/client/account','SDK requests remain on the configured backend.');same(sent.options.credentials,'omit','SDK never sends platform cookies.');same(sent.options.redirect,'error','SDK does not intentionally follow credential-bearing redirects.');same(sent.options.headers.Authorization,'Bearer '+owned.token,'SDK uses only its scoped viewer token.');

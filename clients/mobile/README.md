@@ -1,4 +1,8 @@
-# Source version v0.46.1
+# Source version v0.47.0
+
+Browser approval can return through `ahsanstream://connect`. Initial/live URL events validate the original random state and redeem a one-use code with the original verifier. Pending login uses device-only SecureStore protection and survives an OS restart for up to ten minutes. Manual-code fallback is retained. Configured Android/iOS counters are 48; prebuild/export is not an APK/IPA or physical-device acceptance. See ../../docs/APP-CONNECTION-ACCEPTANCE.md. Native ingress on the existing private Site remains closed.
+
+# Previous source version v0.46.1
 
 Current source/configuration uses 0.46.1; platform counters are 47. Consult [../../docs/VERSIONING.md](../../docs/VERSIONING.md) for the single-source policy. The old Android 0.46.0-preview and Windows 0.44.1 files below retain their original identities and checksums; changing source metadata does not update an installed binary. Historical evidence follows.
 

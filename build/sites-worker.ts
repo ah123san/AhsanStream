@@ -26,9 +26,9 @@ export default {
     const response = await runWithConnectorBinding(binding, () => handler.fetch(request, env, ctx));
     const headers = new Headers(response.headers);
     headers.set('X-Content-Type-Options','nosniff');
-    headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+    if(!headers.has('Referrer-Policy'))headers.set('Referrer-Policy','strict-origin-when-cross-origin');
     headers.set('Permissions-Policy','camera=(), microphone=(), geolocation=()');
-    headers.set('Content-Security-Policy',"base-uri 'self'; object-src 'none'; form-action 'self'");
+    if(!headers.has('Content-Security-Policy'))headers.set('Content-Security-Policy',"base-uri 'self'; object-src 'none'; form-action 'self'");
     if(headers.get('Content-Type')?.includes('text/html')||new URL(request.url).pathname.startsWith('/api/'))headers.set('Cache-Control','private, no-store');
     return new Response(response.body,{status:response.status,statusText:response.statusText,headers});
   },

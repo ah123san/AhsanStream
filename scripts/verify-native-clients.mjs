@@ -12,7 +12,7 @@ const rejects=async(action,message)=>{await assert.rejects(action,message);check
 const throws=action=>{assert.throws(action);checks++;};
 try{
  await writeFile(path.join(temporary,'package.json'),'{"type":"module"}');
- for(const file of ['clients/shared/api.ts','clients/shared/contracts.ts','clients/shared/progress.ts','clients/shared/captions.ts','clients/shared/settings.ts','clients/desktop/src/security.ts','lib/preferences.ts']){
+ for(const file of ['clients/shared/api.ts','clients/shared/connect.ts','clients/shared/contracts.ts','clients/shared/progress.ts','clients/shared/captions.ts','clients/shared/settings.ts','clients/desktop/src/security.ts','lib/preferences.ts']){
   const output=ts.transpileModule(await readFile(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/(from\s+['"])(\.[^'"]+)(['"])/g,(_all,start,value,end)=>start+value+'.js'+end);
   const destination=path.join(temporary,file.replace(/\.ts$/,'.js'));await mkdir(path.dirname(destination),{recursive:true});await writeFile(destination,output);
  }

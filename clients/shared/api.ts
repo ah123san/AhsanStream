@@ -1,4 +1,5 @@
 /** Viewer SDK. Device adapters own secure storage and PKCE randomness. */
+import { connectionPagePath, type AppReturn } from './connect';
 export type Connection = {
     token: string;
     expiresAt: number;
@@ -18,8 +19,7 @@ export class StreamClient {
     }
     setConnection(value: Connection | null) { if (value && (!/^as1\.[0-9a-f-]{36}\.[0-9a-f]{64}$/.test(value.token) || value.scope !== 'viewer' || !Number.isSafeInteger(value.expiresAt)))
         throw new Error('Invalid viewer connection.'); this.connection = value; }
-    connectionUrl(challenge: string) { if (!/^[0-9a-f]{64}$/.test(challenge))
-        throw new Error('Invalid connection challenge.'); return `${this.origin}/profile/devices?challenge=${challenge}`; }
+    connectionUrl(challenge: string, destination?: AppReturn | null) { return this.origin + connectionPagePath(challenge, destination); }
     async activate(code: string, verifier: string) { return this.request<Connection>('activate', { method: 'POST', json: { code, verifier }, anonymous: true }); }
     async get<T>(path: string) { return this.request<T>(path); }
     async form<T>(path: string, values: Record<string, string | string[]>) { const body = new URLSearchParams(); for (const [key, value] of Object.entries(values))

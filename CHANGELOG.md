@@ -2,6 +2,26 @@
 
 Source releases use Semantic Versioning from v0.46.1 onward. Published source and artifacts are immutable. Version numbers do not express project completion.
 
+## [0.47.0] — 2026-10-11
+
+### Added
+
+- Browser approval can return directly to the originating mobile or Windows app through a fixed, user-clicked app link. A random state and the original PKCE verifier bind the return to one pending connection; the original manual-code/API flow remains compatible.
+- Shared connection coordinator with secure pending-state persistence, process-restart recovery, one-use consumption, expiry, duplicate-return suppression and cancellation/revocation of a newly issued key after sign-out.
+- Mobile initial/live URL listeners and Windows single-instance/cold/warm protocol handling. Windows portable protocol registration targets the persistent executable. Renderer notifications carry only connection status.
+- Behavioral acceptance of the actual adapters with isolated OS fixtures, plus built-Worker browser consent, strict response headers and multi-device shared-list/progress checks.
+
+### Fixed
+
+- Signed-out app connections retain their validated challenge and return context across the existing website sign-in.
+- Worker security-header defaults preserve stricter response policies. The approval page remains private, uncached, script-free and uses no-referrer.
+- Immutable verification also fingerprints the build adapter source.
+
+### Compatibility and delivery
+
+- Compatible feature increment from v0.46.1; Android/iOS/Windows configured counters advance to 48. Original application/storage identities, database schema, records, roles, protected playback, API/manual pairing and legacy artifacts remain intact.
+- This is a prelaunch source milestone. Native ingress on the owner-private Site is still closed; physical-device acceptance, current Android compilation and Apple compilation remain separate. Payment setup stays deferred.
+
 ## [0.46.1] — 2026-10-11
 
 ### Fixed
