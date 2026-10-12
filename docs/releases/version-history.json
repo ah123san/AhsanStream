@@ -60,6 +60,31 @@
           "buildNumber": 49
         }
       }
+    },
+    {
+      "schemaVersion": 1,
+      "version": "1.48.0",
+      "channel": "prelaunch",
+      "platforms": {
+        "android": {
+          "applicationId": "com.ahsanstream.viewer",
+          "previewApplicationId": "com.ahsanstream.viewer.preview",
+          "versionCode": 50
+        },
+        "ios": {
+          "bundleIdentifier": "com.ahsanstream.viewer",
+          "buildNumber": "50"
+        },
+        "windows": {
+          "appId": "com.ahsanstream.desktop",
+          "buildNumber": 50
+        }
+      },
+      "compatibility": {
+        "viewerApiMajor": 1,
+        "status": "stable",
+        "publicContract": "docs/api/viewer-v1.openapi.json"
+      }
     }
   ]
 }

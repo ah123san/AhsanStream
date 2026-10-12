@@ -32,7 +32,7 @@ export function validateRelease(value){
  if(!value||value.schemaVersion!==1)fail('unsupported release metadata schema.');
  const parsed=parseVersion(value.version),p=value.platforms;
  if(!['prelaunch','production'].includes(value.channel))fail('unknown release channel.');
- if(parsed.major>=1&&value.channel!=='production')fail('major 1+ requires documented production acceptance and production channel.');
+ if(parsed.major>=1&&value.channel!=='production'&&(value.compatibility?.viewerApiMajor!==1||value.compatibility?.status!=='stable'||value.compatibility?.publicContract!=='docs/api/viewer-v1.openapi.json'))fail('major 1+ prelaunch needs the declared stable viewer API contract.');
  if(parsed.prerelease.length&&value.channel==='production')fail('a prerelease cannot be the production channel.');
  if([parsed.major,parsed.minor,parsed.patch].some(n=>n>65535))fail('Windows numeric version components must fit 16 bits.');
  if(p?.android?.applicationId!=='com.ahsanstream.viewer'||p.android.previewApplicationId!=='com.ahsanstream.viewer.preview'||p?.ios?.bundleIdentifier!=='com.ahsanstream.viewer'||p?.windows?.appId!=='com.ahsanstream.desktop')fail('existing installed application identities must be preserved.');
@@ -49,7 +49,7 @@ export function validateTransition(before,after){
 export function nextRelease(current,kind){
  const parsed=validateRelease(current),next=structuredClone(current);
  if(!['patch','minor','breaking','major'].includes(kind))fail('use patch, minor, breaking or major.');
- if(kind==='major'&&current.channel!=='production')fail('complete the v1 acceptance gates before a major release.');
+ if(kind==='major'&&parsed.major===0)fail('Review the public API before one-time baseline adoption.');
  const level=kind==='breaking'?(parsed.major===0?'minor':'major'):kind;
  if(level==='major')next.version=(parsed.major+1)+'.0.0';
  else if(level==='minor')next.version=parsed.major+'.'+(parsed.minor+1)+'.0';
@@ -57,9 +57,16 @@ export function nextRelease(current,kind){
  next.platforms.android.versionCode++;next.platforms.ios.buildNumber=String(Number(next.platforms.ios.buildNumber)+1);next.platforms.windows.buildNumber++;
  validateTransition(current,next);return next;
 }
+export function adoptApiBaseline(current,target){
+ const from=validateRelease(current),to=parseVersion(target),next=structuredClone(current);
+ if(from.major!==0||to.major!==1||to.minor!==from.minor||to.patch!==0||to.prerelease.length||to.metadata)fail('baseline adoption must be one reviewed 0.x to 1.x.0 transition retaining the minor.');
+ next.version=target;next.compatibility={viewerApiMajor:1,status:'stable',publicContract:'docs/api/viewer-v1.openapi.json'};
+ next.platforms.android.versionCode++;next.platforms.ios.buildNumber=String(Number(next.platforms.ios.buildNumber)+1);next.platforms.windows.buildNumber++;
+ validateTransition(current,next);return next;
+}
 export function publicMetadata(release){
  const v=validateRelease(release);
- return {product:'Ahsan Stream',version:release.version,tag:'v'+release.version,channel:release.channel,androidVersionName:v.core,androidVersionCode:release.platforms.android.versionCode,iosVersion:v.core,iosBuildNumber:release.platforms.ios.buildNumber,windowsVersion:v.core,windowsBuildVersion:v.core+'.'+release.platforms.windows.buildNumber};
+ return {...(release.compatibility?{compatibility:release.compatibility}:{}),product:'Ahsan Stream',version:release.version,tag:'v'+release.version,channel:release.channel,androidVersionName:v.core,androidVersionCode:release.platforms.android.versionCode,iosVersion:v.core,iosBuildNumber:release.platforms.ios.buildNumber,windowsVersion:v.core,windowsBuildVersion:v.core+'.'+release.platforms.windows.buildNumber};
 }
 export const configurationFiles=['package.json','clients/mobile/package.json','clients/mobile/app.json','clients/desktop/package.json','public/version.json'];
 export function synchronizedFiles(release,files){
@@ -83,6 +90,7 @@ export async function readConfiguration(root=repository){
 }
 export async function checkVersions(root=repository){
  const release=JSON.parse(await readFile(path.join(root,'release.json'),'utf8'));validateConfiguration(release,await readConfiguration(root));
+ if(release.compatibility){const api=JSON.parse(await readFile(path.join(root,release.compatibility.publicContract),'utf8'));if(api.openapi!=='3.1.0'||api.info?.version!=='1.0.0'||!api.paths?.['/api/v1/client/account']||!api.paths?.['/api/v1/client/activate'])fail('the stable public API document is missing or incompatible.');}
  const history=JSON.parse(await readFile(path.join(root,'docs/releases/version-history.json'),'utf8'));
  if(history.schemaVersion!==1||!Array.isArray(history.releases)||!history.releases.length)fail('missing source version history.');
  for(let i=0;i<history.releases.length;i++){validateRelease(history.releases[i]);if(i)validateTransition(history.releases[i-1],history.releases[i]);}

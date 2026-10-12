@@ -27,7 +27,7 @@ const connection=()=>({token:`as1.${crypto.randomUUID()}.${hex(32)}`,scope:'view
 const nodeRequire=createRequire(import.meta.url);
 try{
  await writeFile(path.join(temporary,'package.json'),'{"type":"module"}');
- for(const file of ['api','connect'])await writeFile(path.join(temporary,file+'.js'),ts.transpileModule(await readFile(path.join(root,'clients/shared/'+file+'.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from '\.\/connect'/g,"from './connect.js'"));
+ for(const file of ['api','connect','protocol'])await writeFile(path.join(temporary,file+'.js'),ts.transpileModule(await readFile(path.join(root,'clients/shared/'+file+'.ts'),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/from '(\.\/(?:connect|protocol))'/g,"from '$1.js'"));
  const {ConnectionFlow,appReturn,connectionPagePath,callbackUrl,parseCallback,parsePending}=await import(pathToFileURL(path.join(temporary,'connect.js')).href);
  const {StreamClient}=await import(pathToFileURL(path.join(temporary,'api.js')).href);
  function fixture(platform='mobile'){
@@ -67,13 +67,15 @@ try{
  const sdk=new StreamClient('https://stream.example.test',async()=>new Response('{}'));eq(sdk.connectionUrl('b'.repeat(64)), 'https://stream.example.test/profile/devices?challenge='+'b'.repeat(64),'Original SDK URL is unchanged without a return descriptor.');
 
  // Execute actual adapters with injected OS APIs; no source-pattern assertions.
- const account={userId:'original-website-user',name:'Existing profile',email:'viewer@example.test',preferences:{theme:'dark',language:'en'}};
+ const account={userId:'original-website-user',name:'Existing profile',email:'viewer@example.test',avatarColor:'emerald',avatarStyle:'initials',preferences:{"language": "en", "theme": "dark", "textSize": "standard", "contrast": "standard", "reduceMotion": false, "cardSize": "comfortable", "dataSaver": false, "autoplay": false, "autoNext": false, "playbackSpeed": 1, "volume": 80, "startMuted": false, "subtitles": false, "subtitleSize": "standard", "keyboardShortcuts": true, "historyEnabled": true, "rememberProgress": true, "favoriteGenres": []}};
  function transport(){const issued=new Map(),tokens=new Set(),calls=[],opened=[];return {calls,opened,issue(url){const browser=new URL(url),c=code();issued.set(c,browser.searchParams.get('challenge'));return callbackUrl(c,{platform:browser.searchParams.get('platform'),state:browser.searchParams.get('state')});},fetch:async(url,options)=>{
-   const pathname=new URL(url).pathname;calls.push({pathname,options});
-   if(pathname==='/api/client/activate'){const body=JSON.parse(options.body);if(issued.get(body.code)!==hash(body.verifier))return Response.json({error:'Wrong verifier.'},{status:401});issued.delete(body.code);const value=connection();tokens.add(value.token);return Response.json(value);}
+   const pathname=new URL(url).pathname.replace('/api/v1/client/','/api/client/');calls.push({pathname,options});
+   const reply=value=>Response.json(value,{headers:{'X-Ahsan-API-Version':'1'}});
+   if(pathname==='/api/client/contract')return reply({schemaVersion:1,apiVersion:1,supportedApiVersions:[1],basePath:'/api/v1/client/',legacyBasePath:'/api/client/',nativeEnabled:true,productVersion:'1.48.0',channel:'prelaunch',scope:'viewer',operations:['account','catalog','library','history','title','playback','profile','preferences','progress','activate','logout'],limits:{responseBytes:2097152,captionBytes:1048576,requestTimeoutMs:15000}});
+   if(pathname==='/api/client/activate'){const body=JSON.parse(options.body);if(issued.get(body.code)!==hash(body.verifier))return Response.json({error:'Wrong verifier.'},{status:401});issued.delete(body.code);const value=connection();tokens.add(value.token);return reply(value);}
    const token=options.headers?.Authorization?.slice(7);if(!tokens.has(token))return Response.json({error:'Not connected.'},{status:401});
-   if(pathname==='/api/client/logout'){tokens.delete(token);return Response.json({ok:true});}
-   if(pathname==='/api/client/account')return Response.json(account);
+   if(pathname==='/api/client/logout'){tokens.delete(token);return reply({disconnected:true});}
+   if(pathname==='/api/client/account')return reply(account);
    throw new Error('Unexpected fixture request.');
   }};}
  function hooks(){let cursor=0,effects=[],mounted=false;const slots=[];

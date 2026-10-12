@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.0] — 2026-10-12
+
+- Adopt stable viewer API v1 with identical guarded legacy aliases and machine-readable public contract.
+- Add compatibility negotiation, successful-response validation, account-change cancellation and independent remote sign-out revocation to the shared mobile/desktop SDK.
+- Add Connected apps compatibility status, correct history wire types, commit-pinned portable CI and a safe Owner-run private GitHub publishing bridge.
+- Append one-time Owner-selected major-1 baseline, retain minor 48 and prelaunch channel, advance native counters to 50. No database or identity migration. Existing releases/binaries are preserved. See docs/releases/v1.48.0.md.
+
 ## [0.48.0] — 2026-10-12
 
 - Add confirmed Owner viewing-data removal and member self-closure, with protected Owner identity and atomic stale-review/permission guards.

@@ -1,7 +1,7 @@
 {
   "name": "ahsan-stream-desktop",
   "productName": "Ahsan Stream",
-  "version": "0.48.0",
+  "version": "1.48.0",
   "private": true,
   "main": "build/main.cjs",
   "type": "module",
@@ -60,7 +60,7 @@
     "portable": {
       "artifactName": "Ahsan-Stream-${version}-x64-portable.exe"
     },
-    "buildVersion": "0.48.0.49"
+    "buildVersion": "1.48.0.50"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

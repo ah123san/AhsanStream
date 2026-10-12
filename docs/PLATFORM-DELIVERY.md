@@ -1,3 +1,7 @@
+# Current source checkpoint — v1.48.0, 12 October 2026
+
+Stable Viewer API v1, guarded legacy aliases, compatibility negotiation, reply validation and account-change cancellation are implemented. Source/native counters are 50; the operational channel remains prelaunch. Version policy and exact scope: docs/releases/v1.48.0.md and docs/VERSIONING.md. GitHub CI/source safety and an Owner-run private publishing bridge are prepared; repository creation/push/remote CI are blocked by the current connector capability. See docs/GITHUB-AND-DEPLOYMENT.md. Current immutable verification/native delivery evidence is recorded separately in docs/verification. Actual live native ingress, physical Android/Windows acceptance, iOS IPA and hosted operations remain pending. Payments remain inactive. All following dated entries are historical.
+
 # Source version v0.47.0
 
 Browser approval now offers a fixed app-return link; mobile and Windows share a secure pending-login coordinator with cold-start support and manual fallback. Configured counters are 48. See APP-CONNECTION-ACCEPTANCE.md and releases/v0.47.0.md. Native live ingress remains blocked on the owner-private Site and actual-device acceptance is open. Earlier dated statements below are historical and describe the old manual-only flow.

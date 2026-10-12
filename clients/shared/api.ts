@@ -1,5 +1,6 @@
 /** Viewer SDK. Device adapters own secure storage and PKCE randomness. */
 import { connectionPagePath, type AppReturn } from './connect';
+import { legacyViewerApiBase, viewerApiBase, viewerApiHeader, parseViewerContract, validateViewerReply, ViewerProtocolError } from './protocol';
 export type Connection = {
     token: string;
     expiresAt: number;
@@ -11,14 +12,36 @@ export class ClientError extends Error {
 export class StreamClient {
     readonly origin: string;
     private connection: Connection | null = null;
-    constructor(origin: string, private transport: typeof fetch = fetch) {
+    private epoch = 0;
+    private active = new Set<AbortController>();
+    private selectedApi: 'v1'|'legacy'|null = null;
+    private negotiation: Promise<'v1'|'legacy'>|null = null;
+    constructor(origin: string, private transport: typeof fetch = fetch, private api: 'auto'|'v1'|'legacy' = 'auto') {
         const url = new URL(origin);
         if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)
             throw new Error('Use the configured HTTPS website origin.');
         this.origin = url.origin;
     }
     setConnection(value: Connection | null) { if (value && (!/^as1\.[0-9a-f-]{36}\.[0-9a-f]{64}$/.test(value.token) || value.scope !== 'viewer' || !Number.isSafeInteger(value.expiresAt)))
-        throw new Error('Invalid viewer connection.'); this.connection = value; }
+        throw new Error('Invalid viewer connection.');
+        if (value !== this.connection) { this.epoch++; for (const request of this.active) request.abort(); this.active.clear(); }
+        this.connection = value; }
+    private async chooseApi(): Promise<'v1'|'legacy'> {
+        if (this.api !== 'auto') return this.api;
+        if (this.selectedApi) return this.selectedApi;
+        if (!this.negotiation) this.negotiation = (async () => {
+            try {
+                const contract = parseViewerContract(await this.request('contract', { anonymous: true, baseOverride: 'v1' }));
+                if (!contract.nativeEnabled) throw new ClientError('App connections are not enabled yet. Use the website.', 503);
+                return 'v1' as const;
+            } catch (error) {
+                if (error instanceof ClientError && [404,405].includes(error.status)) return 'legacy' as const;
+                throw error;
+            }
+        })();
+        try { this.selectedApi = await this.negotiation; return this.selectedApi; }
+        finally { this.negotiation = null; }
+    }
     connectionUrl(challenge: string, destination?: AppReturn | null) { return this.origin + connectionPagePath(challenge, destination); }
     async activate(code: string, verifier: string) { return this.request<Connection>('activate', { method: 'POST', json: { code, verifier }, anonymous: true }); }
     async get<T>(path: string) { return this.request<T>(path); }
@@ -31,7 +54,12 @@ export class StreamClient {
         position: number;
         duration: number;
     }) { return this.request('progress', { method: 'POST', json: value }); }
-    async disconnect() { return this.request('logout', { method: 'POST', json: {} }); }
+    async disconnect() {
+        // Adapters clear local state immediately; remote revocation retains its own key.
+        const revocation = new StreamClient(this.origin, this.transport, this.selectedApi || this.api);
+        revocation.setConnection(this.connection);
+        return revocation.request('logout', { method: 'POST', json: {} });
+    }
     progressSink() {
         const connection = this.connection;
         return (value: { titleId: string; episodeId: string; position: number; duration: number }) => {
@@ -62,27 +90,34 @@ export class StreamClient {
             return text;
         } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
     }
-    private async request<T>(path: string, { method = 'GET', json, body, contentType, anonymous = false }: {
+    private async request<T>(path: string, { method = 'GET', json, body, contentType, anonymous = false, baseOverride }: {
         method?: string;
         json?: unknown;
         body?: URLSearchParams;
         contentType?: string;
         anonymous?: boolean;
+        baseOverride?: 'v1'|'legacy';
     } = {}): Promise<T> {
         if (!/^[a-z][a-zA-Z0-9_./-]*(?:\?[^#]*)?$/.test(path) || path.includes('..') || path.includes('//'))
             throw new Error('Invalid viewer API route.');
         if (!anonymous && (!this.connection || this.connection.expiresAt <= Date.now() / 1000))
             throw new ClientError('Connect your account again.', 401);
+        const connection = this.connection, epoch = this.epoch;
+        const api = baseOverride || await this.chooseApi();
+        if (!anonymous && epoch !== this.epoch) throw new ClientError('This account connection changed.', 409);
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+        // Late anonymous activation must reach ConnectionFlow so it can revoke it.
+        if (!anonymous) this.active.add(controller);
         try {
             const headers: Record<string, string> = { Accept: 'application/json' };
+            if (api === 'v1') headers[viewerApiHeader] = '1';
             if (!anonymous)
-                headers.Authorization = `Bearer ${this.connection!.token}`;
+                headers.Authorization = `Bearer ${connection!.token}`;
             if (json !== undefined)
                 headers['Content-Type'] = 'application/json';
             else if (contentType)
                 headers['Content-Type'] = contentType;
-            const response = await this.transport(`${this.origin}/api/client/${path}`, { method, headers, body: json !== undefined ? JSON.stringify(json) : body, signal: controller.signal, credentials: 'omit', redirect: 'error' });
+            const response = await this.transport(`${this.origin}${api === 'v1' ? viewerApiBase : legacyViewerApiBase}${path}`, { method, headers, body: json !== undefined ? JSON.stringify(json) : body, signal: controller.signal, credentials: 'omit', redirect: 'error' });
             const claimed = Number(response.headers.get('content-length'));
             if (Number.isFinite(claimed) && claimed > 2 * 1024 * 1024)
                 throw new ClientError('This response is too large.');
@@ -113,7 +148,8 @@ export class StreamClient {
                 if (new TextEncoder().encode(raw).length > 2 * 1024 * 1024)
                     throw new ClientError('This response is too large.');
             }
-            let result: any;
+            if (!anonymous && epoch !== this.epoch) throw new ClientError('This account connection changed.', 409);
+            let result: unknown;
             try {
                 result = JSON.parse(raw);
             }
@@ -121,18 +157,25 @@ export class StreamClient {
                 throw new ClientError('Account connection is unavailable. Use the website.', response.status);
             }
             if (!response.ok)
-                throw new ClientError(typeof result?.error === 'string' ? result.error : 'Could not complete this action.', response.status);
+                throw new ClientError(result && typeof result === 'object' && 'error' in result && typeof result.error === 'string' ? result.error : 'Could not complete this action.', response.status);
+            if (api === 'v1') {
+                if (response.headers.get(viewerApiHeader) !== '1') throw new ClientError('This website uses an incompatible app API. Update the app.', 409);
+                validateViewerReply(path, method, result);
+            }
             return result as T;
         }
         catch (error) {
+            if (!anonymous && epoch !== this.epoch) throw new ClientError('This account connection changed.', 409);
             if (error instanceof ClientError)
                 throw error;
+            if (error instanceof ViewerProtocolError) throw new ClientError(error.message, 502);
             if (controller.signal.aborted)
                 throw new ClientError('The request timed out. Check your connection and retry.');
             throw new ClientError('Could not connect. Check your internet connection.');
         }
         finally {
             clearTimeout(timer);
+            this.active.delete(controller);
         }
     }
 }

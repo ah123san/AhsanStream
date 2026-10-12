@@ -1,12 +1,17 @@
 {
+  "compatibility": {
+    "viewerApiMajor": 1,
+    "status": "stable",
+    "publicContract": "docs/api/viewer-v1.openapi.json"
+  },
   "product": "Ahsan Stream",
-  "version": "0.48.0",
-  "tag": "v0.48.0",
+  "version": "1.48.0",
+  "tag": "v1.48.0",
   "channel": "prelaunch",
-  "androidVersionName": "0.48.0",
-  "androidVersionCode": 49,
-  "iosVersion": "0.48.0",
-  "iosBuildNumber": "49",
-  "windowsVersion": "0.48.0",
-  "windowsBuildVersion": "0.48.0.49"
+  "androidVersionName": "1.48.0",
+  "androidVersionCode": 50,
+  "iosVersion": "1.48.0",
+  "iosBuildNumber": "50",
+  "windowsVersion": "1.48.0",
+  "windowsBuildVersion": "1.48.0.50"
 }

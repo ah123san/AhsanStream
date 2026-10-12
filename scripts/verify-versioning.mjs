@@ -1,10 +1,10 @@
 // Behavioral compatibility and allocator fixtures; no hosted data or external service.
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
-import {parseVersion,compareVersions,validateRelease,validateTransition,nextRelease,validateConfiguration,readConfiguration,checkVersions,synchronizedFiles} from './versioning.mjs';
+import {adoptApiBaseline,parseVersion,compareVersions,validateRelease,validateTransition,nextRelease,validateConfiguration,readConfiguration,checkVersions,synchronizedFiles} from './versioning.mjs';
 let checks=0;const eq=(a,b)=>{assert.deepEqual(a,b);checks++;},reject=fn=>{assert.throws(fn);checks++;};
 const current=await checkVersions(),files=await readConfiguration();checks++;
-const baseline={...structuredClone(current),version:'0.46.1',channel:'prelaunch'};
+const baseline={...structuredClone(current),version:'0.46.1',channel:'prelaunch'};delete baseline.compatibility;
 for(const invalid of ['v0.46.1','0.01.0','1.0','1.0.0-01','1.0.0-','1.0.0+','1.0.0\n','1.0.0+a..b',null])reject(()=>parseVersion(invalid));
 eq(parseVersion('1.2.3-rc.4+build.47').core,'1.2.3');
 const sequence=['1.0.0-alpha','1.0.0-alpha.1','1.0.0-alpha.beta','1.0.0-beta','1.0.0-beta.2','1.0.0-beta.11','1.0.0-rc.1','1.0.0'];
@@ -27,4 +27,9 @@ for(const name of ['dependencies','devDependencies','overrides'])for(const file 
 const prerelease={...structuredClone(baseline),version:'0.47.0-rc.1'};const native=synchronizedFiles(prerelease,files);validateConfiguration(prerelease,native);eq(native['clients/mobile/app.json'].expo.version,'0.47.0');eq(native['clients/desktop/package.json'].build.buildVersion,'0.47.0.'+baseline.platforms.windows.buildNumber);
 const legacy=JSON.parse(await readFile('docs/releases/legacy-history.json','utf8'));
 eq(legacy.releases.length,46);eq(new Set(legacy.releases.map(x=>x.commit)).size,46);eq(legacy.releases.map(x=>x.release),Array.from({length:46},(_,i)=>i+1));
+const adoption=adoptApiBaseline({...structuredClone(baseline),version:'0.48.0'},'1.48.0');
+eq(adoption.channel,'prelaunch');eq(adoption.compatibility.viewerApiMajor,1);eq(adoption.platforms.android.versionCode,baseline.platforms.android.versionCode+1);
+for(const target of ['1.0.0','1.48.1','2.48.0','1.48.0-rc.1'])reject(()=>adoptApiBaseline({...structuredClone(baseline),version:'0.48.0'},target));
+reject(()=>adoptApiBaseline(adoption,'1.48.0'));reject(()=>validateRelease({...adoption,compatibility:undefined}));
+eq(nextRelease(adoption,'patch').version,'1.48.1');eq(nextRelease(adoption,'minor').version,'1.49.0');eq(nextRelease(adoption,'breaking').version,'2.0.0');
 console.log('PASS: '+checks+' version precedence, metadata drift, upgrade-counter, identity and preserved-history checks.');

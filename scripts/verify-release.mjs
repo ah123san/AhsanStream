@@ -1,3 +1,4 @@
+import { sourceFingerprint } from './verification-fingerprint.mjs';
 // Run every recorded local suite once against one immutable build. No live inputs.
 import { createHash } from 'node:crypto';
 import { spawn,execFileSync } from 'node:child_process';
@@ -41,6 +42,7 @@ const suites=[
  ['backup-export','scripts/verify-backup-export.mjs'],
  ['media-concurrency','scripts/verify-media-concurrency.mjs'],
  ['client-api','scripts/verify-client-api.mjs'],
+ ['viewer-protocol','scripts/verify-viewer-protocol.mjs'],
  ['native-clients','scripts/verify-native-clients.mjs'],
  ['app-connection','scripts/verify-app-connection.mjs'],
  ['android-packaging','scripts/verify-android-packaging.mjs'],
@@ -71,10 +73,7 @@ async function digest(paths){
  return hash.digest('hex');
 }
 async function buildDigest(){return digest([...(await files('dist/client')),...(await files('dist/server'))]);}
-async function sourceDigest(){
- const paths=execFileSync('git',['ls-files','-z','--cached','--others','--exclude-standard'],{cwd:projectRoot,encoding:'utf8',maxBuffer:2*1024*1024}).split('\0').filter(Boolean);
- return digest(paths.filter(file=>/^(app|build|components|clients|db|lib|public|scripts|drizzle)\//.test(file)||file==='.openai/hosting.json'||!file.includes('/')&&!/^(README|PROGRESS|AGENTS)\.md$/.test(file)));
-}
+async function sourceDigest(){return sourceFingerprint(projectRoot);}
 async function execute(command,args,{timeout=300000}={}){
  if(interrupted)return {exitCode:null,signal:'interrupted',output:'',durationMs:0};
  const started=Date.now(),chunks=[];

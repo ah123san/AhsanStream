@@ -12,7 +12,7 @@ const rejects=async(action,message)=>{await assert.rejects(action,message);check
 const throws=action=>{assert.throws(action);checks++;};
 try{
  await writeFile(path.join(temporary,'package.json'),'{"type":"module"}');
- for(const file of ['clients/shared/api.ts','clients/shared/connect.ts','clients/shared/contracts.ts','clients/shared/progress.ts','clients/shared/captions.ts','clients/shared/settings.ts','clients/desktop/src/security.ts','lib/preferences.ts']){
+ for(const file of ['clients/shared/protocol.ts','clients/shared/api.ts','clients/shared/connect.ts','clients/shared/contracts.ts','clients/shared/progress.ts','clients/shared/captions.ts','clients/shared/settings.ts','clients/desktop/src/security.ts','lib/preferences.ts']){
   const output=ts.transpileModule(await readFile(path.join(root,file),'utf8'),{compilerOptions:{module:ts.ModuleKind.ESNext,target:ts.ScriptTarget.ES2022}}).outputText.replace(/(from\s+['"])(\.[^'"]+)(['"])/g,(_all,start,value,end)=>start+value+'.js'+end);
   const destination=path.join(temporary,file.replace(/\.ts$/,'.js'));await mkdir(path.dirname(destination),{recursive:true});await writeFile(destination,output);
  }
@@ -47,7 +47,7 @@ try{
  privacyQueue.sample(sample,true);privacyQueue.sample({...sample,position:30},true);allowed=false;held();await new Promise(resolve=>setTimeout(resolve,0));eq(privateWrites.length,1,'Privacy change suppresses pending work');privacyQueue.close();
  const calls=[],connection={token:'as1.12345678-1234-1234-1234-123456789abc.'+'a'.repeat(64),expiresAt:Math.floor(Date.now()/1000)+100,scope:'viewer'};
  const transport=async(url,options)=>{calls.push({url,options});return new Response(JSON.stringify({ok:true}),{headers:{'content-type':'application/json'}});};
- const client=new StreamClient(backend,transport);client.setConnection(connection);await client.get('title/My_Movie.1');eq(calls[0].options.headers.Authorization,'Bearer '+connection.token);eq(calls[0].options.redirect,'error');eq(calls[0].options.credentials,'omit');
+ const client=new StreamClient(backend,transport,'legacy');client.setConnection(connection);await client.get('title/My_Movie.1');eq(calls[0].options.headers.Authorization,'Bearer '+connection.token);eq(calls[0].options.redirect,'error');eq(calls[0].options.credentials,'omit');
  eq(client.mediaHeaders('https://cdn.example/video.mp4'),{});eq(client.mediaHeaders(backend+'/assets/file').Authorization,'Bearer '+connection.token);eq(client.mediaHeaders(backend+'/profile'),{});
  const sink=client.progressSink();client.setConnection({...connection,token:connection.token.replace(/a$/,'b')});await sink(sample);eq(calls.length,1,'Old player cannot use the replacement key');
  await rejects(()=>client.get('../admin'));client.setConnection(null);await rejects(()=>client.get('account'));

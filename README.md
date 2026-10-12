@@ -1,3 +1,7 @@
+# Current source checkpoint — v1.48.0, 12 October 2026
+
+Stable Viewer API v1, guarded legacy aliases, compatibility negotiation, reply validation and account-change cancellation are implemented. Source/native counters are 50; the operational channel remains prelaunch. Version policy and exact scope: docs/releases/v1.48.0.md and docs/VERSIONING.md. GitHub CI/source safety and an Owner-run private publishing bridge are prepared; repository creation/push/remote CI are blocked by the current connector capability. See docs/GITHUB-AND-DEPLOYMENT.md. Current immutable verification/native delivery evidence is recorded separately in docs/verification. Actual live native ingress, physical Android/Windows acceptance, iOS IPA and hosted operations remain pending. Payments remain inactive. All following dated entries are historical.
+
 # Latest delivery checkpoint — v0.48.0
 
 Current Android 0.48.0-preview APK is compiled/inspected; Windows portable is compiled unsigned with nine matching embedded runtime files. All 36 local suites pass 12,337 recorded checks on the regenerated immutable web build; original 12,336 evidence is preserved. Source/configured build 49 and existing app identities remain. See docs/verification/native-artifacts-v0.48.0.json and docs/releases/v0.48.0.md for exact hashes, prior evidence and remaining live-native/iOS/physical-device/hosted acceptance gates. Account-transfer files preserve code/history/current captured data; they do not transfer live hosting ownership. Payments remain deferred/inactive.
