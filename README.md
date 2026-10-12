@@ -1,4 +1,12 @@
-# Current version — v0.47.0, 11 October 2026
+# Current version — v0.48.0, 12 October 2026
+
+Account lifecycle is implemented across the website and app Settings links. Owner Users & permissions provides a typed-email review before viewing-data deletion, staff removal, suspension and app-key revocation. Members can close their own access through a verified browser confirmation; Owner self-removal is blocked. Stable member IDs, billing/security records, catalog and other users remain preserved. A confirmed repeat is idempotent. Access-only suspension also revokes legacy app keys. See [account lifecycle](docs/ACCOUNT-LIFECYCLE.md) and [release notes](docs/releases/v0.48.0.md).
+
+Final immutable local verification: **12,336 recorded checks across 36 suites**, with successful TypeScript; account removal 63 checks and app-connection/actual-adapter fixtures 72. Desktop/mobile typechecks, Android/iOS prebuild and Hermes exports pass with version 0.48.0/build49. The unsigned Windows portable is 427,016,720 bytes and all nine embedded build files match. Native artifact evidence is [recorded separately](docs/verification/native-artifacts-v0.48.0.json). APK compilation is being assessed separately; no IPA, real-device/browser/Windows acceptance or native ingress activation is claimed. Payments remain inactive/deferred.
+
+Hosting currently allows the original Owner and one explicitly invited university viewer. Website roles, hosting viewer invitations and project ownership remain separate. No production account or data is deleted by this release deployment. The nonpayment launch gates remain supported live native ingress, current Android/iOS package and real-device acceptance, Windows hardware acceptance, and actual hosted web/operations/recovery acceptance. The prior handover ZIP remains the immutable v0.47.0 snapshot; the latest Git source carries this continuation. Historical records follow.
+
+# Previous version — v0.47.0, 11 October 2026
 
 This release adds direct browser approval return to mobile/Windows, protected pending-state recovery and cancellation, while retaining manual code connection and the original shared viewer account/data. Configured platform counters are 48. See [release notes](docs/releases/v0.47.0.md) and [connection acceptance](docs/APP-CONNECTION-ACCEPTANCE.md) for the exact scope and remaining live/device gates. Native ingress remains closed on the owner-private Site, and payments remain deferred. Dated verification and current compiled artifacts are reported separately; earlier entries below are historical.
 

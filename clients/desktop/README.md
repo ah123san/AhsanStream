@@ -1,3 +1,7 @@
+# Source version v0.48.0
+
+Account access in Settings opens the verified website closure confirmation. The browser link contains no viewer credential or account ID. Backend closure/suspension revokes app keys; reconnect after the Owner restores access. Configured platform counters are 49. Binary delivery and device acceptance are reported separately in the dated release evidence. Historical entries follow.
+
 # Source version v0.47.0
 
 Browser approval can return directly through `ahsan://connect`. The main process validates state and redeems a one-use PKCE code; cold/warm Windows returns share the same encrypted pending state. The renderer receives only status. Manual code entry remains available. Keep the portable EXE in a stable directory: OS protocol registration targets that file, and moving/deleting it may require opening the app again to re-register. The registration and real Windows launch remain hardware acceptance items. Configured build counter: 48. See ../../docs/APP-CONNECTION-ACCEPTANCE.md.

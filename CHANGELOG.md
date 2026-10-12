@@ -1,5 +1,11 @@
 # Changelog
 
+## [0.48.0] — 2026-10-12
+
+- Add confirmed Owner viewing-data removal and member self-closure, with protected Owner identity and atomic stale-review/permission guards.
+- Revoke pending/connected app credentials on account removal and access-only suspension. Preserve billing/security records, catalog, original IDs and existing data until an explicit confirmed action.
+- Advance platform source counters to 49; retain actual old binaries and existing backup/migration formats. See docs/releases/v0.48.0.md.
+
 Source releases use Semantic Versioning from v0.46.1 onward. Published source and artifacts are immutable. Version numbers do not express project completion.
 
 ## [0.47.0] — 2026-10-11

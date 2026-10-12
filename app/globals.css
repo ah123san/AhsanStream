@@ -59,3 +59,5 @@ html[data-reduce-motion="yes"] *,html[data-reduce-motion="yes"] *::before,html[d
 @media(max-width:700px){.saved-backup-list>article{grid-template-columns:1fr;gap:.5rem}.backup-actions{justify-content:start}.backup-actions>.button,.backup-actions>form{flex:1}.backup-actions form .button{width:100%}}
 
 .account-identity .admin-field{text-align:left;width:100%;min-width:0}.account-identity input{width:100%;min-width:0}.staff-onboarding{margin-top:1rem}.staff-onboarding summary{min-height:2.75rem;display:list-item;cursor:pointer;font-weight:700;padding:.65rem 0}.staff-onboarding summary:focus-visible{outline:2px solid var(--primary);outline-offset:4px}.account-identity p{overflow-wrap:anywhere}
+
+.member-removal{grid-column:1/-1;border-top:1px solid var(--border);padding-top:1.25rem}.member-removal p{max-width:65ch}.confirmation-panel .admin-field{margin-top:1.25rem}.confirmation-panel .admin-field>span{overflow-wrap:anywhere}.confirmation-panel>p{overflow-wrap:anywhere}

@@ -1,12 +1,12 @@
 {
   "product": "Ahsan Stream",
-  "version": "0.47.0",
-  "tag": "v0.47.0",
+  "version": "0.48.0",
+  "tag": "v0.48.0",
   "channel": "prelaunch",
-  "androidVersionName": "0.47.0",
-  "androidVersionCode": 48,
-  "iosVersion": "0.47.0",
-  "iosBuildNumber": "48",
-  "windowsVersion": "0.47.0",
-  "windowsBuildVersion": "0.47.0.48"
+  "androidVersionName": "0.48.0",
+  "androidVersionCode": 49,
+  "iosVersion": "0.48.0",
+  "iosBuildNumber": "49",
+  "windowsVersion": "0.48.0",
+  "windowsBuildVersion": "0.48.0.49"
 }

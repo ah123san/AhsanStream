@@ -127,6 +127,13 @@ try{
  eq(resumedDesktop.registrations[0][1],path.join(temporary,'Ahsan-Stream.exe'),'Portable protocol registration targets the persistent executable.');
  eq(resumedDesktop.window().options.webPreferences.contextIsolation,true,'Callback handling retains isolated desktop renderer.');
  eq(resumedDesktop.window().url,'ahsan://app/','Callback code is never loaded as a renderer page.');
+ await resumedDesktop.invoke('website','close-account');
+ const closeDestination=new URL(desktopTransport.opened.at(-1));
+ eq(closeDestination.pathname,'/settings/manage','Account closure opens the fixed verified website confirmation.');
+ eq(closeDestination.search,'?action=close-account','The browser link carries only a fixed action, not a credential or user ID.');
+ const beforeRefusedWebsite=desktopTransport.opened.length;
+ for(const section of ['https://attacker.invalid','toString','__proto__'])await rejects(()=>resumedDesktop.invoke('website',section),'Only allowlisted website actions reach the system browser.');
+ eq(desktopTransport.opened.length,beforeRefusedWebsite,'Rejected website actions do not open another destination.');
  const desktopActivations=desktopTransport.calls.filter(c=>c.pathname.endsWith('/activate')).length;
  resumedDesktop.app.emit('second-instance',{},['app.exe',desktopReturn]);await tick();eq(desktopTransport.calls.filter(c=>c.pathname.endsWith('/activate')).length,desktopActivations,'Running Windows instance ignores duplicate OS return.');
  await resumedDesktop.invoke('disconnect');eq(await resumedDesktop.invoke('account'),null);await rejects(()=>readFile(path.join(desktopStore,'viewer-connection.enc')),'Desktop disconnect removes the stored bearer.');

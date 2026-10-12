@@ -17,6 +17,7 @@ const suites=[
  ['request-security','scripts/verify-request-security.mjs'],
  ['write-access','scripts/verify-write-access.mjs'],
  ['owner-access','scripts/verify-owner-access.mjs'],
+ ['account-removal','scripts/verify-account-removal.mjs'],
  ['viewer-writes','scripts/verify-viewer-writes.mjs'],
  ['media-delivery','scripts/verify-media-delivery.mjs'],
  ['media-integrity','scripts/verify-media-integrity.mjs'],

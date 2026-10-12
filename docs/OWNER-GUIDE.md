@@ -1,6 +1,6 @@
 # Ahsan Stream — Owner A–Z operating guide
 
-Web operating guide · 8 October 2026
+Web operating guide · 12 October 2026
 
 Roman Urdu guide. Button names match the existing website. This guide does not activate payments, change hosting access or certify launch readiness.
 
@@ -188,6 +188,7 @@ Viewer apna experience manage karta hai.
 3. Title se Add to my list use karein. My list mein search, Movies/Series filter aur sort ke baad Apply karein.
 4. Watch history/resume enabled ho to unfinished videos continue karein. Auto-next opt-in ke baad countdown Cancel bhi ho sakta hai.
 5. Clear history/list/reset settings/delete website data ke confirmation screen ko pehle parhein. Website-data deletion ChatGPT account, uploaded catalog aur financial/security records ko automatically delete nahi karti.
+6. Member apna access bhi band karna chahe to Settings → Account access → Close my website account khole. Pehle Download my data first use kare, phir apna displayed email aur deletion confirmation de. Profile/list/history/support conversations delete, access suspend aur app keys revoke hoti hain.
 
 **Result check:** Confirmed save par appearance F5 ke baghair apply ho; dobara kholne par preferences/list/history apne account ki hon aur doosray viewer ki information nazar na aaye.
 
@@ -208,6 +209,8 @@ Verified account ID aur email dono compare karein.
 3. Owner → Users & permissions mein email/ID search karein. Dono values compare karke Website role select karein.
 4. Account confirmation check karke Save role karein. Suspended person ko authorized karna ho to Active status ki separate confirmation aur Save access bhi karein.
 5. Person dobara Profile/Studio khole aur expected controls verify kare. Staff hataane ke liye Member; suspension ke liye Suspended choose karke correct confirmation save karein.
+6. Suspended + Apply this access change + Save access viewing data rakhta hai lekin pending/connected app keys revoke karta hai. Active restore karne ke baad apps dobara connect karni hoti hain.
+7. Viewing data bhi remove karna ho to correct account ka Delete viewing data & disable access kholein. Agla page parhne ke baad displayed email type karein aur confirmation check karke removal save karein. Deleted data Active restore se wapas nahi aata.
 
 **Result check:** Naya role next load par sahi ho aur unauthorized page/API refused ho. Hosting access separately review ho.
 

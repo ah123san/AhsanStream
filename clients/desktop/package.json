@@ -1,7 +1,7 @@
 {
   "name": "ahsan-stream-desktop",
   "productName": "Ahsan Stream",
-  "version": "0.47.0",
+  "version": "0.48.0",
   "private": true,
   "main": "build/main.cjs",
   "type": "module",
@@ -36,7 +36,14 @@
   "build": {
     "appId": "com.ahsanstream.desktop",
     "productName": "Ahsan Stream",
-    "protocols": [{"name":"Ahsan Stream account connection","schemes":["ahsan"]}],
+    "protocols": [
+      {
+        "name": "Ahsan Stream account connection",
+        "schemes": [
+          "ahsan"
+        ]
+      }
+    ],
     "directories": {
       "output": "dist/package"
     },
@@ -53,7 +60,7 @@
     "portable": {
       "artifactName": "Ahsan-Stream-${version}-x64-portable.exe"
     },
-    "buildVersion": "0.47.0.48"
+    "buildVersion": "0.48.0.49"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

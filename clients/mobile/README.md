@@ -1,3 +1,7 @@
+# Source version v0.48.0
+
+Account access in Settings opens the verified website closure confirmation. The browser link contains no viewer credential or account ID. Backend closure/suspension revokes app keys; reconnect after the Owner restores access. Configured platform counters are 49. Binary delivery and device acceptance are reported separately in the dated release evidence. Historical entries follow.
+
 # Source version v0.47.0
 
 Browser approval can return through `ahsanstream://connect`. Initial/live URL events validate the original random state and redeem a one-use code with the original verifier. Pending login uses device-only SecureStore protection and survives an OS restart for up to ten minutes. Manual-code fallback is retained. Configured Android/iOS counters are 48; prebuild/export is not an APK/IPA or physical-device acceptance. See ../../docs/APP-CONNECTION-ACCEPTANCE.md. Native ingress on the existing private Site remains closed.

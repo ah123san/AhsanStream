@@ -40,6 +40,26 @@
           "buildNumber": 48
         }
       }
+    },
+    {
+      "schemaVersion": 1,
+      "version": "0.48.0",
+      "channel": "prelaunch",
+      "platforms": {
+        "android": {
+          "applicationId": "com.ahsanstream.viewer",
+          "previewApplicationId": "com.ahsanstream.viewer.preview",
+          "versionCode": 49
+        },
+        "ios": {
+          "bundleIdentifier": "com.ahsanstream.viewer",
+          "buildNumber": "49"
+        },
+        "windows": {
+          "appId": "com.ahsanstream.desktop",
+          "buildNumber": 49
+        }
+      }
     }
   ]
 }

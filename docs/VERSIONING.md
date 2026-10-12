@@ -1,6 +1,6 @@
 # Ahsan Stream version policy
 
-Effective 9 October 2026. Canonical source version: **v0.46.1**. Numeric values in package/configuration files omit the `v`; display labels and Git tags include it.
+Effective 9 October 2026. Current canonical source version: **v0.48.0**. The migration baseline remains v0.46.1. Numeric values in package/configuration files omit the `v`; display labels and Git tags include it.
 
 ## Evidence and migration decision
 

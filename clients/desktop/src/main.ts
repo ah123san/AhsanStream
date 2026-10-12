@@ -6,6 +6,7 @@ import {pathToFileURL} from 'node:url';
 import {StreamClient,type Connection} from '../../shared/api';
 import {ConnectionFlow,isAppCallback} from '../../shared/connect';
 import {backend,type Account} from '../../shared/contracts';
+import {viewerWebsiteUrl} from '../../shared/website';
 import {allowedForm,allowedGet,localPath,mediaTarget,validProgress,rewritePlaylist} from './security';
 protocol.registerSchemesAsPrivileged([{scheme:'ahsan',privileges:{standard:true,secure:true,supportFetchAPI:true,stream:true,corsEnabled:true}}]);
 const singleInstance=app.requestSingleInstanceLock();
@@ -84,7 +85,7 @@ if(singleInstance)app.whenReady().then(async()=>{
             if(media.asset){const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),15000);try{const response=await fetch(media.url,{method:'HEAD',headers:client.mediaHeaders(media.url),redirect:'error',credentials:'omit',signal:controller.signal});if(!response.ok)throw new Error('Video unavailable.');hls=/mpegurl/i.test(response.headers.get('content-type')||'');}finally{clearTimeout(timer);}}
             return {url:media.asset?'ahsan://app/media/'+media.asset:media.url,hls};}
         if(action==='captions'){const media=mediaTarget(args[0]);return client.captions(media.url);}
-        if(action==='website'&&['home','devices','support'].includes(args[0]))return shell.openExternal(backend+({home:'',devices:'/profile/devices',support:'/support'}[args[0] as 'home'|'devices'|'support']));
+        if(action==='website')return shell.openExternal(viewerWebsiteUrl(args[0]));
         if(action==='disconnect'){
             const revoke=connected?client.disconnect():Promise.resolve(),cleared=flow.clear();
             client.setConnection(null);currentUser='';connected=false;deviceEpoch++;

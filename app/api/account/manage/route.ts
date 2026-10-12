@@ -3,8 +3,13 @@ import { userRequest,HttpError,textValue } from '@/lib/server/authorization';
 import { database,now } from '@/lib/server/storage';
 import { formSuccess,formError } from '@/lib/server/forms';
 import { historyReturnPath } from '@/lib/history';
+import { accountRemovalForm, removeAccountData } from '@/lib/server/account-removal';
 export async function POST(request:Request){let historyPath:string|undefined;try{
  const user=await userRequest(request,true),form=await readForm(request),action=textValue(form,'action');
+ if(action==='close-account'){
+  await removeAccountData(user,accountRemovalForm(form),'self');
+  return formSuccess(request,'/settings/closed');
+ }
  if(action==='remove-progress')historyPath=historyReturnPath(textValue(form,'return_to',160));
  if(form.get('confirm')!=='yes')throw new HttpError('Confirm this action before continuing.');
  const statements:D1PreparedStatement[]=[];

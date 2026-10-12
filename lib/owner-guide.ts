@@ -1,7 +1,7 @@
 import { paidWebReleasePlan } from './release-plan';
 
 export type GuideSection={id:string;title:string;summary:string;steps:string[];verify:string;notes?:string[];links:{label:string;href:string}[];command?:string};
-export const ownerGuideEdition='Web operating guide · 8 October 2026';
+export const ownerGuideEdition='Web operating guide · 12 October 2026';
 export const ownerGuideRoles=[
  ['Member','Video dekhna aur apna profile, settings, list/history aur support manage karna.'],
  ['Editor','Movies, series, episodes aur media manage karna.'],
@@ -70,6 +70,7 @@ export const ownerGuideSections:GuideSection[]=[
   'Title se Add to my list use karein. My list mein search, Movies/Series filter aur sort ke baad Apply karein.',
   'Watch history/resume enabled ho to unfinished videos continue karein. Auto-next opt-in ke baad countdown Cancel bhi ho sakta hai.',
   'Clear history/list/reset settings/delete website data ke confirmation screen ko pehle parhein. Website-data deletion ChatGPT account, uploaded catalog aur financial/security records ko automatically delete nahi karti.',
+  'Member apna access bhi band karna chahe to Settings → Account access → Close my website account khole. Pehle Download my data first use kare, phir apna displayed email aur deletion confirmation de. Profile/list/history/support conversations delete, access suspend aur app keys revoke hoti hain.',
  ],verify:'Confirmed save par appearance F5 ke baghair apply ho; dobara kholne par preferences/list/history apne account ki hon aur doosray viewer ki information nazar na aaye.',notes:['History band karne se pending progress ki final save bhi refuse hoti hai; purani history separately clear karein. Clear history akelay future recording band nahi karta.','Settings changed while saving aaye to isi section ki intended choices retain karke dobara Save settings karein. Doosray section ki confirmed changes overwrite nahi hoti.','Purani preferences document kharab/non-object ho to explicit valid section save usay repair karta hai. Profile name/avatar/creation time preserve rehte hain; unreadable preferences ke baaqi sections defaults use karte hain.','Account pending request ke dauran suspend ho to profile/settings/list/history write refuse hoti hai. Authorized access restore honay par current choices review karke retry karein; own-data deletion aur Support ke supported suspended paths alag rehte hain.'],links:[{label:'Profile',href:'/profile'},{label:'Settings',href:'/settings'},{label:'My list',href:'/library'},{label:'Watch history',href:'/profile/history'}]},
  {id:'staff',title:'10. Kisi ko staff/admin banayein ya access hataein',summary:'Verified account ID aur email dono compare karein.',steps:[
   'Private hosting mein pehle us person ka viewing access separately arrange karein. Website role khud hosting invitation create nahi karta.',
@@ -77,6 +78,8 @@ export const ownerGuideSections:GuideSection[]=[
   'Owner → Users & permissions mein email/ID search karein. Dono values compare karke Website role select karein.',
   'Account confirmation check karke Save role karein. Suspended person ko authorized karna ho to Active status ki separate confirmation aur Save access bhi karein.',
   'Person dobara Profile/Studio khole aur expected controls verify kare. Staff hataane ke liye Member; suspension ke liye Suspended choose karke correct confirmation save karein.',
+  'Suspended + Apply this access change + Save access viewing data rakhta hai lekin pending/connected app keys revoke karta hai. Active restore karne ke baad apps dobara connect karni hoti hain.',
+  'Viewing data bhi remove karna ho to correct account ka Delete viewing data & disable access kholein. Agla page parhne ke baad displayed email type karein aur confirmation check karke removal save karein. Deleted data Active restore se wapas nahi aata.',
  ],verify:'Naya role next load par sahi ho aur unauthorized page/API refused ho. Hosting access separately review ho.',notes:['Only Owner staff appoint kar sakta hai. Admin role hosting/domain/merchant ownership transfer nahi karta.','Role/status changed ho to open stale forms refresh karein; pending writes bhi current permission check karti hain.','Invalid restored role/status par viewing aur staff access restricted hain. Owner Account ID/email verify kare, phir Needs review card se valid role aur Active/Suspended status explicitly select/save kare. Dono fields repair honay tak access assume na kare.'],links:[{label:'Users & permissions',href:'/admin/users'},{label:'Permission activity',href:'/admin/activity'}]},
  {id:'support',title:'11. Viewer support aur staff replies',summary:'Issue ka context aur confirmation saath rakhein.',steps:[
   'Viewer Help/Support se category, subject aur message fill karke Send kare. Playback report relevant title/episode ka context retain kar sakta hai.',

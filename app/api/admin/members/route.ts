@@ -23,14 +23,16 @@ export async function POST(request:Request){try{
  const expectedRole=form.get('expected_role'),expectedStatus=form.get('expected_status');
  if(typeof expectedRole!=='string'||typeof expectedStatus!=='string'||expectedRole.length>200||expectedStatus.length>200)throw new HttpError('Refresh Users & permissions, then confirm the current account access.');
  if(target.role!==expectedRole||target.status!==expectedStatus)throw new HttpError('This account’s permissions changed. Refresh and review them before saving.',409);
- if(target[action as 'role'|'status']===value)return formSuccess(request,`/admin/users?q=${encodeURIComponent(target.email)}&notice=unchanged`);
+ if(target[action as 'role'|'status']===value&&!(action==='status'&&value==='suspended'))return formSuccess(request,`/admin/users?q=${encodeURIComponent(target.email)}&notice=unchanged`);
  const db=database(),eventId=crypto.randomUUID(),access=writePermission(actor,'owner');
  // The conditional audit entry and its matching update share one transaction.
  // A changed email/role/status produces neither a mutation nor a success audit.
- const results=await db.batch([
+ const statements=[
   db.prepare(`INSERT INTO audit_events (id,actor_id,actor_email,action,target_id,details,created_at) SELECT ?,?,?,?,?,?,? WHERE EXISTS (SELECT 1 FROM members WHERE user_id=? AND email=? AND role=? AND status=?) AND NOT EXISTS (SELECT 1 FROM settings WHERE key='owner_user_id' AND value=?) AND ${access.clause}`).bind(eventId,actor.userId,actor.email,`member.${action}`,id,JSON.stringify({email:target.email,from:target[action as 'role'|'status'],to:value}),now(),id,expectedEmail,expectedRole,expectedStatus,id,...access.values),
   db.prepare(action==='role'?'UPDATE members SET role=? WHERE user_id=? AND email=? AND role=? AND status=? AND EXISTS (SELECT 1 FROM audit_events WHERE id=?)':'UPDATE members SET status=? WHERE user_id=? AND email=? AND role=? AND status=? AND EXISTS (SELECT 1 FROM audit_events WHERE id=?)').bind(value,id,expectedEmail,expectedRole,expectedStatus,eventId)
- ]);
+ ];
+ if(action==='status'&&value==='suspended')statements.push(db.prepare("UPDATE client_sessions SET revoked_at=?,token_hash='',code_hash='' WHERE user_id=? AND revoked_at=0 AND EXISTS (SELECT 1 FROM audit_events WHERE id=?)").bind(now(),id,eventId));
+ const results=await db.batch(statements);
  if(results[1].meta.changes!==1){await requireWriteAccess(actor,'owner');throw new HttpError('This account’s permissions changed. Refresh and review them before saving.',409);}
  return formSuccess(request,`/admin/users?q=${encodeURIComponent(target.email)}&notice=saved`);
 }catch(error){return formError(request,error)}}
