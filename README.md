@@ -1,3 +1,7 @@
+# Latest delivery checkpoint — v0.48.0
+
+Current Android 0.48.0-preview APK is compiled/inspected; Windows portable is compiled unsigned with nine matching embedded runtime files. All 36 local suites pass 12,337 recorded checks on the regenerated immutable web build; original 12,336 evidence is preserved. Source/configured build 49 and existing app identities remain. See docs/verification/native-artifacts-v0.48.0.json and docs/releases/v0.48.0.md for exact hashes, prior evidence and remaining live-native/iOS/physical-device/hosted acceptance gates. Account-transfer files preserve code/history/current captured data; they do not transfer live hosting ownership. Payments remain deferred/inactive.
+
 # Current version — v0.48.0, 12 October 2026
 
 Account lifecycle is implemented across the website and app Settings links. Owner Users & permissions provides a typed-email review before viewing-data deletion, staff removal, suspension and app-key revocation. Members can close their own access through a verified browser confirmation; Owner self-removal is blocked. Stable member IDs, billing/security records, catalog and other users remain preserved. A confirmed repeat is idempotent. Access-only suspension also revokes legacy app keys. See [account lifecycle](docs/ACCOUNT-LIFECYCLE.md) and [release notes](docs/releases/v0.48.0.md).

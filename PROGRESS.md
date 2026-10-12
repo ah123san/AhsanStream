@@ -1,3 +1,11 @@
+# Delivery continuation — v0.48.0, 12 October 2026
+
+The regenerated web build passes all 36 suites/12,337 recorded checks on unchanged runtime source. Previous 12,336 evidence remains intact; the editor concurrency fixture's winning branch runs one additional assertion. These are per-run counters, never cumulative files or completion percentages. The new fingerprint/result is in local-checks-v0.48.0-continuation.json.
+
+A current Android 0.48.0-preview/versionCode 49 APK is compiled and verified by the packaging script: development signer, exact preview identity/SDK levels, embedded JavaScript and four actual native architectures. The current unsigned Windows portable retains all nine byte-identical embedded runtime files; its regenerated container has its own actual SHA256. Original compilation evidence is retained separately. Both platform source counters and app IDs are preserved; this delivery/evidence continuation does not bump the compatible feature version.
+
+Android/iOS source and Hermes exports are generated. iOS IPA, actual phone/tablet/Windows/browser acceptance and supported live native ingress remain open. Hosting is custom Owner plus one invited external viewer; no environment/audience/payment/account/database mutation was performed. A dated account-transfer handover includes exact Git history, read-only table capture/offline reconstruction, current available packages and restore/template helpers; the previous 0.47.0 archive remains immutable.
+
 # Current version — v0.48.0, 12 October 2026
 
 Account lifecycle is implemented across the website and app Settings links. Owner Users & permissions provides a typed-email review before viewing-data deletion, staff removal, suspension and app-key revocation. Members can close their own access through a verified browser confirmation; Owner self-removal is blocked. Stable member IDs, billing/security records, catalog and other users remain preserved. A confirmed repeat is idempotent. Access-only suspension also revokes legacy app keys. See [account lifecycle](docs/ACCOUNT-LIFECYCLE.md) and [release notes](docs/releases/v0.48.0.md).

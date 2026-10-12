@@ -1,3 +1,9 @@
+# Current access and native-delivery boundary — 12 October 2026
+
+Hosting audience is custom: the original Owner and one explicitly invited external viewer. The source continuation preserves that audience, verified accounts, database records and inactive payments. Viewer invitations do not give editor or website-admin authority. Native viewer bearer requests still need a supported reachable ingress before they reach app authorization; the runtime native flag remains unset.
+
+The original platform/payment note below is dated historical evidence, including its then owner-private audience. Payment setup remains deferred; changing audience does not by itself change supported financial/identity/storage capabilities. See APP-CONNECTION-ACCEPTANCE.md for the finite nonpayment acceptance gates.
+
 ## Current scope amendment — 8 October 2026
 
 Real Android, iPhone/iPad and Windows applications are required by the Owner. Earlier optional-native wording below is historical and superseded. The shared viewer API/SDK is implemented; app delivery and real hosted/device acceptance remain. See [Platform delivery](PLATFORM-DELIVERY.md). Payments remain deferred.

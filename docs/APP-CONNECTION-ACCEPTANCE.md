@@ -1,4 +1,4 @@
-# App connection acceptance — v0.47.0
+# App connection acceptance — v0.48.0
 
 ## Implemented scope
 
@@ -14,9 +14,9 @@ OS API fixtures establish code behavior. They do not establish actual Windows pr
 
 ## Live activation boundary
 
-The existing Site is owner-private. Its dispatcher requires platform website access before requests reach the Worker. A native viewer key cannot bypass that boundary; a private Site service/bypass credential must never be embedded in an app. `STREAM_NATIVE_CLIENTS_ENABLED` remains unset. Existing records, runtime environment, audience and inactive payments are preserved.
+The current Site has a custom hosting audience: the original Owner and one explicitly invited external viewer (checked12October2026). Its dispatcher requires platform website access before requests reach the Worker. A native viewer key cannot bypass that boundary; a private Site service/bypass credential must never be embedded in an app. `STREAM_NATIVE_CLIENTS_ENABLED` remains unset. Existing records, runtime environment, audience and inactive payments are preserved.
 
-A concrete public-audience/native-ingress decision is required for live native acceptance. If public audience is authorized, first preserve original roles/identity, verify the unauthenticated native API reaches its own authorization boundary, then enable native connections and test on actual devices. If private audience must remain, use a supported separately reachable authenticated native ingress; rehosting also needs a verified identity adapter because arbitrary visitor headers cannot be trusted. No alternate host/account has been provisioned in this stage.
+A concrete public-audience/native-ingress decision is required for live native acceptance. If public audience is authorized, first preserve original roles/identity, verify the unauthenticated native API reaches its own authorization boundary, then enable native connections and test on actual devices. If the restricted audience must remain, use a supported separately reachable authenticated native ingress; rehosting also needs a verified identity adapter because arbitrary visitor headers cannot be trusted. No alternate host/account has been provisioned in this stage.
 
 Do not describe either route as accepted until tested. Changing the flag alone is insufficient. Payment and merchant setup remain deferred.
 

@@ -1,0 +1,85 @@
+{
+  "format": "ahsan-stream-android-package",
+  "mode": "preview",
+  "status": "passed",
+  "startedAt": "2026-10-12T12:26:02.329Z",
+  "steps": [
+    {
+      "name": "Source and platform version metadata",
+      "status": "passed",
+      "durationMs": 12
+    },
+    {
+      "name": "JDK",
+      "status": "passed",
+      "durationMs": 127
+    },
+    {
+      "name": "Android SDK",
+      "status": "passed",
+      "durationMs": 0
+    },
+    {
+      "name": "TypeScript",
+      "status": "passed",
+      "durationMs": 1151
+    },
+    {
+      "name": "Native Android generation",
+      "status": "passed",
+      "durationMs": 770
+    },
+    {
+      "name": "Gradle assemblePreview",
+      "status": "passed",
+      "durationMs": 925538
+    },
+    {
+      "name": "APK identity, embedded bundle and signature",
+      "status": "passed",
+      "durationMs": 560
+    }
+  ],
+  "artifact": {
+    "file": "Ahsan-Stream-0.48.0-preview.apk",
+    "bytes": 73580073,
+    "sha256": "e73fa9326b23869b1f80086b385b699618f0930ea69abd53b803d3a6406b2874",
+    "applicationId": "com.ahsanstream.viewer.preview",
+    "versionCode": 49,
+    "versionName": "0.48.0-preview",
+    "minimumAndroidApi": 24,
+    "targetAndroidApi": 36,
+    "architectures": [
+      "arm64-v8a",
+      "armeabi-v7a",
+      "x86",
+      "x86_64"
+    ],
+    "permissions": [
+      "android.permission.ACCESS_NETWORK_STATE",
+      "android.permission.INTERNET",
+      "android.permission.USE_BIOMETRIC",
+      "android.permission.USE_FINGERPRINT",
+      "android.permission.VIBRATE",
+      "android.permission.WAKE_LOCK",
+      "com.ahsanstream.viewer.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "embeddedJavaScript": true,
+    "signerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+    "developmentSigned": true,
+    "distribution": "internal testing only"
+  },
+  "deviceTests": "not performed",
+  "nativeIngress": "closed on current private Site; live app acceptance pending",
+  "semanticVersion": "0.48.0",
+  "requirements": {
+    "jdk": 17,
+    "compileSdk": 36,
+    "buildTools": "36.0.0",
+    "ndk": "27.1.12297006",
+    "cmake": "3.22.1",
+    "minimumAndroidApi": 24
+  },
+  "sourceSha256": "b1cb50685212f13c769629672044259c5162029dc9ad260f7ab9e2681fa3d736",
+  "completedAt": "2026-10-12T12:41:30.627Z"
+}
