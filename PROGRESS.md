@@ -1,3 +1,7 @@
+# Verified v1.48.0 results
+
+All **37 suites / 12,459 recorded local checks** pass against one unchanged build/runtime source, including 110 new protocol checks, 140 existing viewer API checks and 72 actual adapter fixtures. Root/mobile/desktop TypeScript, current Android/iOS Hermes exports, and Windows portable compilation pass. Windows: 427,023,781 bytes, all nine embedded build files match; unsigned and not launched on Windows. Exact reports: docs/verification/local-checks-v1.48.0.json and platform-status-v1.48.0.json. Current Android package preparation and the remaining real-device/iOS/native-ingress/hosted/CI gates are separate. Payments remain inactive. Historical evidence follows.
+
 # Current source checkpoint — v1.48.0, 12 October 2026
 
 Stable Viewer API v1, guarded legacy aliases, compatibility negotiation, reply validation and account-change cancellation are implemented. Source/native counters are 50; the operational channel remains prelaunch. Version policy and exact scope: docs/releases/v1.48.0.md and docs/VERSIONING.md. GitHub CI/source safety and an Owner-run private publishing bridge are prepared; repository creation/push/remote CI are blocked by the current connector capability. See docs/GITHUB-AND-DEPLOYMENT.md. Current immutable verification/native delivery evidence is recorded separately in docs/verification. Actual live native ingress, physical Android/Windows acceptance, iOS IPA and hosted operations remain pending. Payments remain inactive. All following dated entries are historical.

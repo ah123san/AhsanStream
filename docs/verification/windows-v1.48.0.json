@@ -1,0 +1,27 @@
+{
+  "version": "1.48.0",
+  "platform": "windows",
+  "configuredBuildVersion": "1.48.0.50",
+  "file": "Ahsan-Stream-1.48.0-x64-portable.exe",
+  "bytes": 427023781,
+  "sha256": "0aed44b61d5dae781388e933845a614f6d22215b4658fec143a60633b0e88e99",
+  "embeddedBuildFiles": [
+    "build/main.cjs",
+    "build/preload.cjs",
+    "build/renderer/assets/bunny-DgIyo8mX.jpg",
+    "build/renderer/assets/hls-BkIcVPnn.js",
+    "build/renderer/assets/index-BGR3bcHa.js",
+    "build/renderer/assets/index-DF-_6wPb.css",
+    "build/renderer/assets/sintel-DcW6945A.jpg",
+    "build/renderer/assets/steel-B10h8xGM.jpg",
+    "build/renderer/index.html"
+  ],
+  "embeddedBuildFilesMatch": true,
+  "signed": false,
+  "actualWindowsLaunch": "not performed",
+  "nativeIngress": "closed",
+  "limits": [
+    "Default Electron icon and original signAndEditExecutable:false retained.",
+    "Configured numeric metadata is not a verified PE FileVersion rewrite."
+  ]
+}
