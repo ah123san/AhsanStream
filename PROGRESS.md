@@ -1,3 +1,7 @@
+# Final native delivery — v1.48.0
+
+Current Android **1.48.0-preview / versionCode 50** is actually compiled and independently compared with the Gradle APK: 73,589,953 bytes, verified development signature, embedded JavaScript and four ABIs. The current Windows portable is compiled/inspected unsigned with all nine embedded build files matching. Current iOS Xcode source/Hermes export is generated; no IPA or physical-device acceptance is claimed. The clean portable clone also passes all 37 suites / 12,459 checks with the same runtime fingerprint; its build has its own recorded hash. GitHub remote repository/push/CI and automatic production deployment remain blocked/unconfigured as documented. Native live ingress remains closed, payments remain inactive. Detailed current evidence follows in docs/verification/platform-status-v1.48.0.json.
+
 # Verified v1.48.0 results
 
 All **37 suites / 12,459 recorded local checks** pass against one unchanged build/runtime source, including 110 new protocol checks, 140 existing viewer API checks and 72 actual adapter fixtures. Root/mobile/desktop TypeScript, current Android/iOS Hermes exports, and Windows portable compilation pass. Windows: 427,023,781 bytes, all nine embedded build files match; unsigned and not launched on Windows. Exact reports: docs/verification/local-checks-v1.48.0.json and platform-status-v1.48.0.json. Current Android package preparation and the remaining real-device/iOS/native-ingress/hosted/CI gates are separate. Payments remain inactive. Historical evidence follows.

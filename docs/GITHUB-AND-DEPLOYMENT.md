@@ -10,7 +10,7 @@ Current hosting is the existing Sites project, `appgprj_6abcde70173c81918780f19e
 
 ## One-time Owner setup
 
-1. Create **private** `ah123san/AhsanStream` without starter README/license/ignore, or use the bundled publishing bridge with an authenticated official `gh` CLI. Authenticate interactively on the Owner's computer; never paste a token into chat/source/docs/ZIP.
+1. Create **private** `ah123san/AhsanStream` without starter README/license/ignore, or use the bundled publishing bridge with an authenticated official `gh` CLI. Authenticate interactively on the Owner's computer, then use `gh auth setup-git --hostname github.com` to configure Git authentication. Never paste a token into chat/source/docs/ZIP. Official CLI references: https://cli.github.com/manual/gh_auth_setup-git and https://cli.github.com/manual/gh_repo_create .
 2. Restore the full current Git bundle using the transfer guide. Run a fresh build and full verification on the restored source. Native package acceptance is separately tracked.
 3. On the exact clean verified commit, run `node scripts/publish-github.mjs ah123san/AhsanStream`. The bridge validates Owner login, private repository identity, full verification/source fingerprint and safe current paths, preserves Sites origin, pushes history/main and an immutable version tag without force, and verifies remote HEAD equality.
 4. Inspect actual GitHub Actions jobs. Create a GitHub release with `docs/releases/v1.48.0.md`; use the **pre-release** checkbox while operational channel is prelaunch. Attach only checked artifacts; no private database capture. Record URL, GitHub SHA, CI run/status and Sites publication SHA in the next handover.

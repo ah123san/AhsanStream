@@ -35,9 +35,105 @@
     "limits": [
       "Default Electron icon and original signAndEditExecutable:false retained.",
       "Configured numeric metadata is not a verified PE FileVersion rewrite."
-    ]
+    ],
+    "peInspection": {
+      "portableLauncher": {
+        "machine": "0x14c",
+        "optionalHeader": "0x10b",
+        "certificateBytes": 0
+      },
+      "electronApplication": {
+        "machine": "0x8664",
+        "optionalHeader": "0x20b",
+        "certificateBytes": 0
+      }
+    }
   },
-  "androidPreview": "compilation being prepared; retain unchanged v0.48.0 APK until a new package report passes",
+  "androidPreview": {
+    "format": "ahsan-stream-android-package",
+    "mode": "preview",
+    "status": "passed",
+    "startedAt": "2026-10-12T18:50:22.790Z",
+    "steps": [
+      {
+        "name": "Source and platform version metadata",
+        "status": "passed",
+        "durationMs": 11
+      },
+      {
+        "name": "JDK",
+        "status": "passed",
+        "durationMs": 111
+      },
+      {
+        "name": "Android SDK",
+        "status": "passed",
+        "durationMs": 0
+      },
+      {
+        "name": "TypeScript",
+        "status": "passed",
+        "durationMs": 1112
+      },
+      {
+        "name": "Native Android generation",
+        "status": "passed",
+        "durationMs": 582
+      },
+      {
+        "name": "Gradle assemblePreview",
+        "status": "passed",
+        "durationMs": 921134
+      },
+      {
+        "name": "APK identity, embedded bundle and signature",
+        "status": "passed",
+        "durationMs": 616
+      }
+    ],
+    "artifact": {
+      "file": "Ahsan-Stream-1.48.0-preview.apk",
+      "bytes": 73589953,
+      "sha256": "2f7ccd130465708119909cba53a982bc6c7d75a7b4001981d9221a4f5acbb450",
+      "applicationId": "com.ahsanstream.viewer.preview",
+      "versionCode": 50,
+      "versionName": "1.48.0-preview",
+      "minimumAndroidApi": 24,
+      "targetAndroidApi": 36,
+      "architectures": [
+        "arm64-v8a",
+        "armeabi-v7a",
+        "x86",
+        "x86_64"
+      ],
+      "permissions": [
+        "android.permission.ACCESS_NETWORK_STATE",
+        "android.permission.INTERNET",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT",
+        "android.permission.VIBRATE",
+        "android.permission.WAKE_LOCK",
+        "com.ahsanstream.viewer.preview.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+      ],
+      "embeddedJavaScript": true,
+      "signerSha256": "fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c",
+      "developmentSigned": true,
+      "distribution": "internal testing only"
+    },
+    "deviceTests": "not performed",
+    "nativeIngress": "closed on current private Site; live app acceptance pending",
+    "semanticVersion": "1.48.0",
+    "requirements": {
+      "jdk": 17,
+      "compileSdk": 36,
+      "buildTools": "36.0.0",
+      "ndk": "27.1.12297006",
+      "cmake": "3.22.1",
+      "minimumAndroidApi": 24
+    },
+    "sourceSha256": "21f631c5dec39fc076a3caa3b894c8d1c0d8e13304c1c704ea9cb5d8bbfddae9",
+    "completedAt": "2026-10-12T19:05:46.558Z"
+  },
   "iosIpa": "not compiled; macOS/Xcode and Owner provisioning required",
   "nativeIngress": "closed",
   "deviceTests": "not performed",
@@ -46,6 +142,9 @@
     "repository": null,
     "push": "blocked: connected toolset has no repository creation operation",
     "ci": "workflow prepared; remote run not performed",
-    "automaticProductionDeployment": "not configured; current Sites connector has no documented CI credential"
-  }
+    "automaticProductionDeployment": "not configured; current Sites connector has no documented CI credential",
+    "portableLocalRehearsal": "fresh Git clone, frozen install, portable build, all 37 suites / 12459 checks passed; remote run still pending"
+  },
+  "iosNativeGeneration": "passed; current Xcode source only, no IPA",
+  "androidSourceAndCopiedArtifactMatch": true
 }

@@ -23,5 +23,17 @@
   "limits": [
     "Default Electron icon and original signAndEditExecutable:false retained.",
     "Configured numeric metadata is not a verified PE FileVersion rewrite."
-  ]
+  ],
+  "peInspection": {
+    "portableLauncher": {
+      "machine": "0x14c",
+      "optionalHeader": "0x10b",
+      "certificateBytes": 0
+    },
+    "electronApplication": {
+      "machine": "0x8664",
+      "optionalHeader": "0x20b",
+      "certificateBytes": 0
+    }
+  }
 }
