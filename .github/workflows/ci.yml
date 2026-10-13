@@ -16,6 +16,8 @@ jobs:
     timeout-minutes: 45
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version: '24.19.0'
@@ -30,6 +32,8 @@ jobs:
       - name: Production Worker build
         run: pnpm run build
       - name: All local suites
+        env:
+          AHSAN_VERIFY_CONCURRENCY: '1'
         run: pnpm run verify:release
       - name: Keep exact commit verification evidence
         if: always()
