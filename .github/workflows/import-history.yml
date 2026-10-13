@@ -1,0 +1,64 @@
+name: Restore verified v1.48.0 Git history once
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: ahsanstream-initial-history-import
+  cancel-in-progress: false
+
+jobs:
+  import:
+    if: github.repository == 'ah123san/AhsanStream' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - name: Read the exact bootstrap commit
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          fetch-depth: 0
+      - name: Verify private target, bundle and original source before importing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EXPECTED_SOURCE: ad0ff8f60a51761954fb63786c831656904ea398
+          EXPECTED_TREE: 5d67367f394100ea81d3eee682ab8e14984cc215
+          EXPECTED_BUNDLE: 8ee95722385743364c08e38262a8f08388d880a44841a8e1752cbfd61bbf5bf2
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = 'ah123san/AhsanStream'
+          test "$(gh api repos/ah123san/AhsanStream --jq '.private')" = 'true'
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          test "$(git ls-files | wc -l | tr -d ' ')" = '2'
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$GITHUB_SHA"
+          test "$(git ls-remote origin refs/heads/migration/v1.48.0-import | cut -f1)" = "$GITHUB_SHA"
+          printf '%s  %s\n' "$EXPECTED_BUNDLE" 'AhsanStream-v1.48.0-source-history.bundle' | sha256sum --check --strict
+          git bundle verify AhsanStream-v1.48.0-source-history.bundle
+          git fetch --no-tags ./AhsanStream-v1.48.0-source-history.bundle refs/heads/main:refs/remotes/verified-import/main
+          test "$(git rev-parse refs/remotes/verified-import/main)" = "$EXPECTED_SOURCE"
+          test "$(git rev-parse refs/remotes/verified-import/main^{tree})" = "$EXPECTED_TREE"
+          test "$(git rev-list --count refs/remotes/verified-import/main)" = '57'
+          test "$(git ls-tree -r --name-only refs/remotes/verified-import/main | wc -l | tr -d ' ')" = '519'
+          git fsck --full --no-reflogs
+          # The only replaced head is our two-file bootstrap, kept in the migration branch.
+          # The lease refuses any concurrent edit. No existing user source is overwritten.
+          test -z "$(git ls-remote origin refs/tags/v1.48.0)"
+          git config user.name 'AhsanStream release automation'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git tag -a v1.48.0 "$EXPECTED_SOURCE" -m 'AhsanStream v1.48.0 verified source baseline; prelaunch channel'
+          git push --atomic --force-with-lease="refs/heads/main:$GITHUB_SHA" origin refs/remotes/verified-import/main:refs/heads/main refs/tags/v1.48.0
+          test "$(git ls-remote origin refs/heads/main | cut -f1)" = "$EXPECTED_SOURCE"
+          test "$(git ls-remote origin 'refs/tags/v1.48.0^{}' | cut -f1)" = "$EXPECTED_SOURCE"
+          {
+            printf '## Verified source import\n\n'
+            printf '* Private repository: ah123san/AhsanStream\n'
+            printf '* Main commit: `%s`\n' "$EXPECTED_SOURCE"
+            printf '* Source tree: `%s`\n' "$EXPECTED_TREE"
+            printf '* Original reachable commits: 57\n* Source files: 519\n'
+            printf '* Release tag: v1.48.0 (prelaunch)\n'
+            printf '* Temporary bootstrap retained on migration/v1.48.0-import\n'
+            printf '* No application rebuild, database import or production deployment performed\n'
+          } >> "$GITHUB_STEP_SUMMARY"
