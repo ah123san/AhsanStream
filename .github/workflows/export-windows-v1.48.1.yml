@@ -23,6 +23,11 @@ jobs:
         with:
           node-version: '24.19.0'
       - run: npm install --global pnpm@11.25.0
+      - name: Install shared root PostCSS toolchain
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
       - name: Compile exact verified source
         working-directory: clients/desktop
         shell: pwsh
