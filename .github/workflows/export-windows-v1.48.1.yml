@@ -1,0 +1,81 @@
+name: Recover verified Windows v1.48.1 package
+on:
+  push:
+    branches: [backup/v1.48.1-windows-artifact]
+permissions:
+  contents: read
+concurrency:
+  group: windows-v1.48.1-artifact
+  cancel-in-progress: false
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803
+        with:
+          ref: 40110bf913b7e929481828aaaa8adc248535985b
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24.19.0'
+      - run: npm install --global pnpm@11.25.0
+      - name: Compile exact verified source
+        working-directory: clients/desktop
+        shell: pwsh
+        run: |
+          if ((git rev-parse HEAD) -ne '40110bf913b7e929481828aaaa8adc248535985b') { throw 'Unexpected source' }
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run typecheck
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run package:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Extract portable payload independently
+        working-directory: clients/desktop
+        shell: pwsh
+        run: |
+          $exe = Get-Item 'dist/package/Ahsan-Stream-1.48.1-x64-portable.exe'
+          $seven = (Get-Command 7z -ErrorAction Stop).Source
+          & $seven x $exe.FullName '-odist/inspect/outer' -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Portable extraction failed' }
+          $inner = @(Get-ChildItem 'dist/inspect/outer' -Recurse -Filter 'app-64.7z')
+          if ($inner.Count -ne 1) { throw 'Expected one x64 package' }
+          & $seven x $inner[0].FullName '-odist/inspect/inner' -y | Out-Null
+          if ($LASTEXITCODE -ne 0) { throw 'Native payload extraction failed' }
+      - name: Compare every embedded build file
+        working-directory: clients/desktop
+        shell: pwsh
+        run: |
+          @'
+          const fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto'),assert=require('node:assert/strict');
+          const hash=b=>crypto.createHash('sha256').update(b).digest('hex');
+          function find(root,name){return fs.readdirSync(root,{withFileTypes:true}).flatMap(e=>e.isDirectory()?find(path.join(root,e.name),name):e.name===name?[path.join(root,e.name)]:[]);}
+          const unpacked='dist/package/win-unpacked/resources/app.asar',found=find('dist/inspect/inner','app.asar');
+          assert.equal(found.length,1);const archive=fs.readFileSync(found[0]);assert.equal(hash(archive),hash(fs.readFileSync(unpacked)));
+          assert.equal(archive.readUInt32LE(0),4);const headerSize=archive.readUInt32LE(4),length=archive.readUInt32LE(12);
+          assert.ok(length>0&&length<16*1024*1024);const header=JSON.parse(archive.subarray(16,16+length).toString('utf8')),offset=8+headerSize;
+          const files=[];function walk(dir){for(const e of fs.readdirSync(dir,{withFileTypes:true})){const p=path.join(dir,e.name);if(e.isDirectory())walk(p);else files.push(p);}}walk('build');
+          const embedded=files.sort().map(file=>{const name=file.split(path.sep).join('/');let node=header;for(const part of name.split('/'))node=node.files[part];assert.ok(node&&!node.unpacked&&!node.link);const start=offset+Number(node.offset),end=start+node.size;assert.ok(Number.isSafeInteger(start)&&start>=offset&&end<=archive.length);const actual=archive.subarray(start,end),expected=fs.readFileSync(file);assert.ok(actual.equals(expected),name);return {path:name,bytes:actual.length,sha256:hash(actual)};});
+          assert.equal(embedded.length,9);const cfg=JSON.parse(fs.readFileSync('package.json')),exe='dist/package/Ahsan-Stream-1.48.1-x64-portable.exe',bytes=fs.readFileSync(exe);
+          assert.equal(cfg.version,'1.48.1');assert.equal(cfg.build.buildVersion,'1.48.1.51');assert.equal(bytes.subarray(0,2).toString(),'MZ');const pe=bytes.readUInt32LE(0x3c);assert.equal(bytes.subarray(pe,pe+4).toString(),'PE\0\0');
+          const magic=bytes.readUInt16LE(pe+24),directory=pe+24+(magic===0x20b?112:96);assert.equal(bytes.readUInt32LE(directory+32),0);assert.equal(bytes.readUInt32LE(directory+36),0);
+          const report={status:'passed',version:'1.48.1',configuredBuildVersion:'1.48.1.51',sourceCommit:'40110bf913b7e929481828aaaa8adc248535985b',artifact:{file:path.basename(exe),bytes:bytes.length,sha256:hash(bytes),unsigned:true},portableEmbeddedAsarMatches:true,embeddedFileCount:embedded.length,embeddedFiles:embedded,runner:process.platform,actualWindowsUserLaunchPerformed:false,nativeIngress:'closed',scope:'Actual Windows compilation; independently extracted portable payload matches unpacked ASAR and all nine compiled files. No user-device or backend acceptance.'};
+          fs.writeFileSync('dist/package/windows-package-inspection-v1.48.1.json',JSON.stringify(report,null,2)+'\n');
+          fs.writeFileSync('dist/package/SHA256SUMS.txt',hash(bytes)+'  '+path.basename(exe)+'\n');console.log(JSON.stringify({status:'passed',sourceCommit:report.sourceCommit,embeddedFiles:embedded.length,sha256:report.artifact.sha256}));
+          '@ | Set-Content -Encoding utf8 'dist/inspect-package.cjs'
+          node dist/inspect-package.cjs
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: windows-v1.48.1-source-40110bf
+          path: |
+            clients/desktop/dist/package/Ahsan-Stream-1.48.1-x64-portable.exe
+            clients/desktop/dist/package/windows-package-inspection-v1.48.1.json
+            clients/desktop/dist/package/SHA256SUMS.txt
+          compression-level: 6
+          if-no-files-found: error
+          retention-days: 30
