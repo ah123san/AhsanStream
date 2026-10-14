@@ -1,4 +1,10 @@
-# Final native delivery — v1.48.0
+# Current source stage — v1.48.1, 14 October 2026
+
+Native playback lifecycle fixes retain the newest final progress sample during a busy save, suppress caption responses after cancellation/account changes, initialize an already-ready mobile player and prevent repeated resume on buffering/Windows metadata. Effect-owned queues remain usable after setup/cleanup replay. Deterministic tests execute the actual mobile/Windows player source; full release verification includes this new suite. Source counters are 51; no database/API/identity/audience/payment changes. Exact successful build/CI/package/deployment outcomes are recorded in release/handover verification receipts; this source checkpoint alone is not physical-device or launch acceptance.
+
+GitHub private repository/history/tag and passing v1.48.0 CI are complete (main a1258e62cb877c0e6e7d67537360c5159153a61b, 60 reachable commits, 519 files). Older GitHub-pending statements below are dated history. See docs/GITHUB-AND-DEPLOYMENT.md and docs/releases/v1.48.1.md. Current native hosted ingress, signed iOS IPA, physical-device/hosted operations and automatic production CD remain open. Payments stay inactive.
+
+# Historical final native delivery — v1.48.0
 
 Current Android **1.48.0-preview / versionCode 50** is actually compiled and independently compared with the Gradle APK: 73,589,953 bytes, verified development signature, embedded JavaScript and four ABIs. The current Windows portable is compiled/inspected unsigned with all nine embedded build files matching. Current iOS Xcode source/Hermes export is generated; no IPA or physical-device acceptance is claimed. The clean portable clone also passes all 37 suites / 12,459 checks with the same runtime fingerprint; its build has its own recorded hash. GitHub remote repository/push/CI and automatic production deployment remain blocked/unconfigured as documented. Native live ingress remains closed, payments remain inactive. Detailed current evidence follows in docs/verification/platform-status-v1.48.0.json.
 

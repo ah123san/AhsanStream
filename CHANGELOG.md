@@ -1,5 +1,16 @@
 # Changelog
 
+## [1.48.1] — 2026-10-14
+
+- Retain the last native/Windows playback position behind an already running progress write. Coalesce older samples, refuse new samples after finalization and continue enforcing privacy/account guards without automatic mutation retries.
+- Abort caption transport on account switch/sign-out and reject stale or canceled results even when an adapter delivers a late response. Clear obsolete caption cues and suppress unmounted UI updates.
+- Initialize resume/autoplay for an already-ready mobile player; preserve the current position during repeated ready/metadata events. Recreate effect-scoped progress queues after setup/cleanup replay.
+- Add deterministic execution of actual mobile/Windows player components to full release verification. Advance source/platform counters to 51; retain original IDs, API v1/legacy routes, database records, audience and inactive payments. See docs/releases/v1.48.1.md.
+
+## GitHub continuity — 2026-10-14
+
+- Private ah123san/AhsanStream repository, original source/history import and v1.48.0 prerelease are complete. PR #1 fixes full-history CI checkout and serialized verification; main a1258e62cb877c0e6e7d67537360c5159153a61b passed both jobs and all 37 suites / 12,458 checks. Historical release notes remain unchanged.
+
 ## [1.48.0] — 2026-10-12
 
 - Adopt stable viewer API v1 with identical guarded legacy aliases and machine-readable public contract.
