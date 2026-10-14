@@ -1,20 +1,20 @@
 {
   "schemaVersion": 1,
-  "version": "1.48.0",
+  "version": "1.48.1",
   "channel": "prelaunch",
   "platforms": {
     "android": {
       "applicationId": "com.ahsanstream.viewer",
       "previewApplicationId": "com.ahsanstream.viewer.preview",
-      "versionCode": 50
+      "versionCode": 51
     },
     "ios": {
       "bundleIdentifier": "com.ahsanstream.viewer",
-      "buildNumber": "50"
+      "buildNumber": "51"
     },
     "windows": {
       "appId": "com.ahsanstream.desktop",
-      "buildNumber": 50
+      "buildNumber": 51
     }
   },
   "compatibility": {

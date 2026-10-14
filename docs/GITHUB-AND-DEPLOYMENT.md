@@ -2,18 +2,18 @@
 
 ## Current state
 
-Connected GitHub identity: `ah123san` (Owner confirmed by connector profile). No AhsanStream repository appeared in the accessible repository list on 12 October 2026. The connected GitHub toolset can write an existing repository but cannot create a repository or release. No unrelated public repository has been used. **Private repository creation, first push and actual GitHub Actions execution are blocked**, not completed.
+Private repository https://github.com/ah123san/AhsanStream is owned by the personal `ah123san` account (confirmed by connector profile; repository ID 1417118594). Original source ad0ff8f60a51761954fb63786c831656904ea398, all 57 original commits and 519 files were imported and independently verified. The v1.48.0 tag remains at that original commit. PR #1 added full-history checkout and serialized suites; CI-fixed main a1258e62cb877c0e6e7d67537360c5159153a61b has 60 reachable source commits and passed https://github.com/ah123san/AhsanStream/actions/runs/38431380874 (37 suites / 12,458 checks; both jobs successful). Do not repeat repository creation/import or force-reset main. New patch/feature work uses branches, successful actual CI and matching handover receipts.
 
 Current hosting is the existing Sites project, `appgprj_6abcde70173c81918780f19e2248bbf6`, https://ahsan-stream.ahsan-123.chatgpt.site . Frontend and backend are one built Vinext/Cloudflare Worker deployment with separate D1 database and R2 storage bindings. Preserve the original Owner and allowed visitor audience; hosting access is not an app admin role. A transferred ZIP does not transfer hosted project ownership or credentials.
 
 `.github/workflows/ci.yml` is ready for main/develop/tags/pull requests: frozen dependencies, version and source safety guards, production Worker build, all local fixture suites, mobile typecheck/Hermes exports and desktop typecheck/build. Evidence artifacts are keyed by the exact GitHub SHA. Actions are pinned to full commits resolved from their official repositories. No private database or key is uploaded by CI. An uploaded workflow is not a passed remote run.
 
-## One-time Owner setup
+## Future continuation
 
-1. Create **private** `ah123san/AhsanStream` without starter README/license/ignore, or use the bundled publishing bridge with an authenticated official `gh` CLI. Authenticate interactively on the Owner's computer, then use `gh auth setup-git --hostname github.com` to configure Git authentication. Never paste a token into chat/source/docs/ZIP. Official CLI references: https://cli.github.com/manual/gh_auth_setup-git and https://cli.github.com/manual/gh_repo_create .
+1. Reuse existing **private** `ah123san/AhsanStream`. Use the connected Owner account or authenticate through official `gh auth login` and `gh auth setup-git --hostname github.com` on the Owner's computer. Keep tokens out of chat/source/docs/ZIP. Check remote main before applying a handover; preserve any newer commits. Official CLI reference: https://cli.github.com/manual/gh_auth_setup-git .
 2. Restore the full current Git bundle using the transfer guide. Run a fresh build and full verification on the restored source. Native package acceptance is separately tracked.
 3. On the exact clean verified commit, run `node scripts/publish-github.mjs ah123san/AhsanStream`. The bridge validates Owner login, private repository identity, full verification/source fingerprint and safe current paths, preserves Sites origin, pushes history/main and an immutable version tag without force, and verifies remote HEAD equality.
-4. Inspect actual GitHub Actions jobs. Create a GitHub release with `docs/releases/v1.48.0.md`; use the **pre-release** checkbox while operational channel is prelaunch. Attach only checked artifacts; no private database capture. Record URL, GitHub SHA, CI run/status and Sites publication SHA in the next handover.
+4. Inspect actual GitHub Actions jobs. Use the matching `docs/releases/v<VERSION>.md` for a new immutable version release; keep **pre-release** while operational channel is prelaunch. Never move an existing tag. Attach only checked public-safe artifacts; no private database capture/full private handover. Record URL, GitHub SHA, CI run/status and Sites publication SHA in the next handover.
 5. For further work use feature branches, verified commits, main integration and immutable tags. Reject divergent remote history; inspect it before integrating. Never force-overwrite or mirror-delete Owner refs.
 
 ## Production deployment

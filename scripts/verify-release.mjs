@@ -44,6 +44,7 @@ const suites=[
  ['client-api','scripts/verify-client-api.mjs'],
  ['viewer-protocol','scripts/verify-viewer-protocol.mjs'],
  ['native-clients','scripts/verify-native-clients.mjs'],
+ ['native-playback','scripts/verify-native-playback.mjs'],
  ['app-connection','scripts/verify-app-connection.mjs'],
  ['android-packaging','scripts/verify-android-packaging.mjs'],
  ['versioning','scripts/verify-versioning.mjs']

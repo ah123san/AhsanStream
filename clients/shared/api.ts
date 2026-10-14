@@ -71,7 +71,9 @@ export class StreamClient {
         throw new Error('Invalid media URL.'); return url.href; }
     mediaHeaders(value: string): Record<string,string> { const url = new URL(this.mediaUrl(value)); return url.origin === this.origin && /^\/assets\/[a-zA-Z0-9_.-]+$/.test(url.pathname) && this.connection ? { Authorization: `Bearer ${this.connection.token}` } : {}; }
     async captions(value: string, signal?: AbortSignal): Promise<string> {
+        const epoch = this.epoch;
         const controller = new AbortController(), timer = setTimeout(() => controller.abort(), 15000);
+        this.active.add(controller);
         const abort = () => controller.abort();
         signal?.addEventListener('abort', abort, { once: true });
         if (signal?.aborted) controller.abort();
@@ -87,8 +89,13 @@ export class StreamClient {
                     text += decoder.decode(part.value, { stream: true });
                 } text += decoder.decode(); } finally { reader.releaseLock(); }
             } else { text = await response.text(); if (new TextEncoder().encode(text).length > 1024*1024) throw new ClientError('Caption file is too large.'); }
+            if (epoch !== this.epoch) throw new ClientError('This account connection changed.', 409);
+            if (controller.signal.aborted) throw new ClientError('Caption loading was cancelled.');
             return text;
-        } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort); }
+        } catch (error) {
+            if (epoch !== this.epoch) throw new ClientError('This account connection changed.', 409);
+            throw error;
+        } finally { clearTimeout(timer); this.active.delete(controller); signal?.removeEventListener('abort', abort); }
     }
     private async request<T>(path: string, { method = 'GET', json, body, contentType, anonymous = false, baseOverride }: {
         method?: string;

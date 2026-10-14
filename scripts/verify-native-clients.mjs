@@ -52,5 +52,24 @@ try{
  const sink=client.progressSink();client.setConnection({...connection,token:connection.token.replace(/a$/,'b')});await sink(sample);eq(calls.length,1,'Old player cannot use the replacement key');
  await rejects(()=>client.get('../admin'));client.setConnection(null);await rejects(()=>client.get('account'));
  const huge=new StreamClient(backend,async()=>new Response('x',{headers:{'content-length':String(1024*1024+1)}}));await rejects(()=>huge.captions('https://cdn.example/track.vtt'));
+ let unblock;const busy=new Promise(resolve=>{unblock=resolve;}),finalWrites=[];
+ const finalQueue=new ProgressQueue(async value=>{finalWrites.push(value);if(finalWrites.length===1)await busy;},()=>true);
+ finalQueue.sample(sample,true);finalQueue.sample({...sample,position:12},true);
+ const finalizing=finalQueue.finish({...sample,position:39});finalQueue.sample({...sample,position:50},true);
+ eq(finalWrites.length,1,'Finalization serializes behind an existing save.');unblock();await finalizing;
+ eq(finalWrites.map(value=>value.position),[4,39],'Latest final position survives unmount while obsolete queued samples are coalesced.');
+ await finalQueue.finish({...sample,position:55});finalQueue.sample(sample,true);eq(finalWrites.length,2,'Finalization is idempotent and a closed player cannot enqueue more writes.');
+ let privacyRelease;allowed=true;const finishingWrites=[],privacyFlight=new Promise(resolve=>{privacyRelease=resolve;});
+ const finishingPrivacy=new ProgressQueue(async value=>{finishingWrites.push(value);await privacyFlight;},()=>allowed);
+ finishingPrivacy.sample(sample,true);const finishing=finishingPrivacy.finish({...sample,position:41});allowed=false;privacyRelease();await finishing;
+ eq(finishingWrites.length,1,'Privacy changes suppress a final sample queued behind an in-flight save.');
+ let captionRelease,captionSignal;const captionGate=new Promise(resolve=>{captionRelease=resolve;});
+ const oldCaptions=new StreamClient(backend,async(_url,options)=>{captionSignal=options.signal;await captionGate;return new Response('WEBVTT\n\n00:00.000 --> 00:02.000\nOld account');},'legacy');
+ oldCaptions.setConnection(connection);const lateCaption=oldCaptions.captions(backend+'/assets/private-track');
+ const deniedCaption=assert.rejects(lateCaption,error=>error.status===409);oldCaptions.setConnection(null);
+ ok(captionSignal.aborted,'Sign-out aborts caption transport, including private media.');captionRelease();await deniedCaption;checks++;
+ const canceled=new AbortController();let releasedCaption;const ignoredAbort=new Promise(resolve=>{releasedCaption=resolve;});
+ const canceledCaptions=new StreamClient(backend,async()=>{await ignoredAbort;return new Response('late captions');});
+ const canceledRead=canceledCaptions.captions('https://cdn.example/track.vtt',canceled.signal);const refused=assert.rejects(canceledRead,/cancelled/);canceled.abort();releasedCaption();await refused;checks++;
  console.log('PASS: '+checks+' native client behavior, privacy, transport and desktop boundary checks.');
 }finally{await rm(temporary,{recursive:true,force:true});}
