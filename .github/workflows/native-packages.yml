@@ -33,7 +33,9 @@ jobs:
         shell: bash
         run: |
           test -n "$ANDROID_HOME"
-          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+          SDK_MANAGER="$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager"
+          test -x "$SDK_MANAGER"
+          "$SDK_MANAGER" --sdk_root="$ANDROID_HOME" --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
       - name: Frozen mobile dependencies and actual preview APK
         working-directory: clients/mobile
         env:
@@ -42,6 +44,19 @@ jobs:
           pnpm install --frozen-lockfile --ignore-scripts
           pnpm run android:check
           pnpm run android:preview
+      - name: Preserve failures before the packager starts
+        if: failure()
+        shell: bash
+        run: |
+          node --input-type=module <<'JS'
+          import {access, mkdir, writeFile} from 'node:fs/promises';
+          const directory = 'clients/mobile/dist/packages';
+          try { await access(directory + '/android-preview-report.json'); }
+          catch {
+            await mkdir(directory, {recursive: true});
+            await writeFile(directory + '/android-ci-setup-report.json', JSON.stringify({status: 'failed', stage: 'CI setup before APK compilation', artifact: null, deviceTests: 'not performed'}, null, 2) + '\n');
+          }
+          JS
       - name: Keep package and measured evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -83,6 +98,15 @@ jobs:
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           pnpm run package:windows
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Preserve failures before the packager starts
+        if: failure()
+        shell: pwsh
+        run: |
+          $report = 'clients/desktop/dist/package/windows-package-report.json'
+          if (!(Test-Path $report)) {
+            New-Item -ItemType Directory -Force 'clients/desktop/dist/package' | Out-Null
+            @{status='failed';stage='CI setup before portable compilation';artifact=$null;deviceTests='not performed'} | ConvertTo-Json | Set-Content -Encoding utf8 $report
+          }
       - name: Keep package and measured evidence
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
