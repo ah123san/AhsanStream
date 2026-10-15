@@ -7,10 +7,11 @@ import path from 'node:path';
 import {fileURLToPath} from 'node:url';
 import {apkEntries,inspectPackage} from './android-artifact.mjs';
 import {checkVersions} from '../../../scripts/versioning.mjs';
+import {packageSource,unchangedPackageSource,packageRun} from '../../../scripts/package-provenance.mjs';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..'),repository=path.resolve(root,'../..'),require=createRequire(path.join(root,'package.json'));
 const mode=process.argv[2];if(process.argv.length!==3||!['check','preview','release'].includes(mode))throw new Error('Use android-package.mjs check, preview or release.');
 const output=path.join(root,'dist/packages'),reportPath=path.join(output,'android-'+mode+'-report.json');
-const report={format:'ahsan-stream-android-package',mode,status:'running',startedAt:new Date().toISOString(),steps:[],artifact:null,deviceTests:'not performed',nativeIngress:'closed on current private Site; live app acceptance pending'};
+const report={format:'ahsan-stream-android-package',mode,status:'running',startedAt:new Date().toISOString(),steps:[],artifact:null,deviceTests:'not performed',nativeIngress:'closed on current restricted Site; live app acceptance pending',workflow:packageRun()};
 await mkdir(output,{recursive:true});
 async function save(){await writeFile(reportPath+'.tmp',JSON.stringify(report,null,2)+'\n');await rename(reportPath+'.tmp',reportPath);}
 await save();
@@ -42,12 +43,14 @@ try{
  });
  report.requirements={jdk,compileSdk:36,buildTools:'36.0.0',ndk:'27.1.12297006',cmake:'3.22.1',minimumAndroidApi:24};
  if(mode==='check'){report.status='passed';report.completedAt=new Date().toISOString();await save();console.log('Prerequisites passed. No APK built.');process.exit(0);}
+ const provenance=await step('Clean source provenance',()=>packageSource(repository));report.source=provenance;
  const before=await sourceDigest();report.sourceSha256=before;
  await step('TypeScript',()=>run(process.execPath,[require.resolve('typescript/bin/tsc'),'--noEmit']));
  await step('Native Android generation',()=>run(process.execPath,[require.resolve('expo/bin/cli'),'prebuild','--platform','android','--no-install']));
  const android=path.join(root,'android'),task=mode==='preview'?'assemblePreview':'assembleRelease',args=[task,'--no-daemon','--console=plain','--max-workers=2'];
  await step('Gradle '+task,()=>process.platform==='win32'?run('cmd.exe',['/d','/s','/c','""'+path.join(android,'gradlew.bat')+'" '+args.join(' ')+'"'],{cwd:android}):run('sh',[path.join(android,'gradlew'),...args],{cwd:android}));
  if(await sourceDigest()!==before)throw new Error('Source changed during packaging. Rebuild unchanged source.');
+ await step('Unchanged source after packaging',()=>unchangedPackageSource(repository,provenance));
  const source=path.join(android,'app/build/outputs/apk/'+mode+'/app-'+mode+'.apk');if(!await exists(source))throw new Error('Gradle did not produce the expected APK.');
  const inspection=await step('APK identity, embedded bundle and signature',async()=>{
   const verified=await run(tool('java'),['-jar',signer,'verify','--verbose','--print-certs',source],{capture:true});const certs=[...verified.stdout.matchAll(/Signer #\d+ certificate SHA-256 digest: ([a-f\d]+)/gi)].map(x=>x[1]);if(certs.length!==1)throw new Error('Expected one verified APK signer.');
@@ -57,5 +60,7 @@ try{
   return inspectPackage(await apkEntries(source),(await run(aapt2,['dump','badging',source],{capture:true})).stdout,certs[0],previewCertificate,mode,{versionCode:configuration.android.versionCode,versionName:configuration.version+(mode==='preview'?'-preview':'')});
  });
  const pkg=JSON.parse(await readFile(path.join(root,'package.json'),'utf8')),file='Ahsan-Stream-'+pkg.version+'-'+mode+'.apk',destination=path.join(output,file);await copyFile(source,destination);
- report.artifact={file,bytes:(await stat(destination)).size,sha256:await digest(destination),...inspection};report.status='passed';report.completedAt=new Date().toISOString();await save();console.log('Packaged '+file+'. Real device and live account acceptance remain pending.');
+ report.artifact={file,bytes:(await stat(destination)).size,sha256:await digest(destination),...inspection};report.status='passed';report.completedAt=new Date().toISOString();await save();
+ await writeFile(path.join(output,'SHA256SUMS.txt'),report.artifact.sha256+'  '+file+'\n'+await digest(reportPath)+'  '+path.basename(reportPath)+'\n');
+ console.log('Packaged '+file+'. Real device and live account acceptance remain pending.');
 }catch(error){report.status='failed';report.completedAt=new Date().toISOString();report.error=error.message;await save();console.error(error.message);process.exitCode=1;}

@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.2] — 2026-10-15
+
+- Add permanent Android preview and Windows portable CI packaging from the exact successfully verified main commit, replacing one-off package delivery.
+- Record clean Git commit/tree/source digest, reject source drift and emit actual binary/report checksums. Preserve explicit failure reports.
+- Inspect independently extracted Windows portable contents, embedded version and every compiled file; check x64 payload and unsigned preview boundary. Add executed source/ASAR/PE failure cases to full verification.
+- Advance native source counters to 52. Preserve accounts, data, IDs, current audience, API compatibility and inactive payments. Actual package/device receipts remain separate evidence; see docs/releases/v1.48.2.md and docs/NATIVE-PACKAGING.md.
+
 ## [1.48.1] — 2026-10-14
 
 - Retain the last native/Windows playback position behind an already running progress write. Coalesce older samples, refuse new samples after finalization and continue enforcing privacy/account guards without automatic mutation retries.

@@ -110,6 +110,31 @@
         "status": "stable",
         "publicContract": "docs/api/viewer-v1.openapi.json"
       }
+    },
+    {
+      "schemaVersion": 1,
+      "version": "1.48.2",
+      "channel": "prelaunch",
+      "platforms": {
+        "android": {
+          "applicationId": "com.ahsanstream.viewer",
+          "previewApplicationId": "com.ahsanstream.viewer.preview",
+          "versionCode": 52
+        },
+        "ios": {
+          "bundleIdentifier": "com.ahsanstream.viewer",
+          "buildNumber": "52"
+        },
+        "windows": {
+          "appId": "com.ahsanstream.desktop",
+          "buildNumber": 52
+        }
+      },
+      "compatibility": {
+        "viewerApiMajor": 1,
+        "status": "stable",
+        "publicContract": "docs/api/viewer-v1.openapi.json"
+      }
     }
   ]
 }

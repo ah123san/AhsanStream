@@ -1,7 +1,7 @@
 {
   "name": "ahsan-stream-desktop",
   "productName": "Ahsan Stream",
-  "version": "1.48.1",
+  "version": "1.48.2",
   "private": true,
   "main": "build/main.cjs",
   "type": "module",
@@ -9,7 +9,7 @@
     "typecheck": "tsc --noEmit",
     "build": "node ../../scripts/release-version.mjs check && vite build && node scripts/build-main.mjs",
     "start": "electron .",
-    "package:windows": "pnpm run build && electron-builder --win portable --x64 --config.compression=store"
+    "package:windows": "node scripts/windows-package.mjs"
   },
   "dependencies": {
     "react": "19.2.8",
@@ -60,7 +60,7 @@
     "portable": {
       "artifactName": "Ahsan-Stream-${version}-x64-portable.exe"
     },
-    "buildVersion": "1.48.1.51"
+    "buildVersion": "1.48.2.52"
   },
   "packageManager": "pnpm@11.25.0",
   "engines": {

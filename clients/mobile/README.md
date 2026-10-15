@@ -1,3 +1,7 @@
+# Current packaging — v1.48.2
+
+Android preview packaging now requires a clean committed source and records its exact Git commit/tree/digest and workflow URL. A source change during compilation fails the package. Successful APK/report checksums are in `dist/packages/SHA256SUMS.txt`; verify them and the report's passed status/version/source before installation. The permanent workflow compiles the exact successful main source CI SHA; see [../../docs/NATIVE-PACKAGING.md](../../docs/NATIVE-PACKAGING.md). Physical devices and supported native ingress remain separate acceptance gates. Historical entries follow.
+
 # Source version v0.48.0
 
 Account access in Settings opens the verified website closure confirmation. The browser link contains no viewer credential or account ID. Backend closure/suspension revokes app keys; reconnect after the Owner restores access. Configured platform counters are 49. Binary delivery and device acceptance are reported separately in the dated release evidence. Historical entries follow.

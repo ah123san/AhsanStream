@@ -1,0 +1,97 @@
+name: Verified native packages
+on:
+  workflow_run:
+    workflows: [Verified source]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: native-packages-${{ github.event.workflow_run.head_sha || github.sha }}
+  cancel-in-progress: false
+jobs:
+  android:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24.19.0'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - run: npm install --global pnpm@11.25.0
+      - name: Install pinned Android tools
+        shell: bash
+        run: |
+          test -n "$ANDROID_HOME"
+          sdkmanager --install 'platforms;android-36' 'build-tools;36.0.0' 'ndk;27.1.12297006' 'cmake;3.22.1'
+      - name: Frozen mobile dependencies and actual preview APK
+        working-directory: clients/mobile
+        env:
+          CI: '1'
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          pnpm run android:check
+          pnpm run android:preview
+      - name: Keep package and measured evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: android-preview-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: |
+            clients/mobile/dist/packages/*.apk
+            clients/mobile/dist/packages/*-report.json
+            clients/mobile/dist/packages/SHA256SUMS.txt
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 30
+  windows:
+    if: github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+    runs-on: windows-2025
+    timeout-minutes: 30
+    env:
+      CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '24.19.0'
+      - run: npm install --global pnpm@11.25.0
+      - name: Shared root PostCSS toolchain
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile --ignore-scripts
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Frozen dependencies and inspected Windows portable
+        working-directory: clients/desktop
+        shell: pwsh
+        run: |
+          pnpm install --frozen-lockfile
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          pnpm run package:windows
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Keep package and measured evidence
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: windows-portable-${{ github.event.workflow_run.head_sha || github.sha }}
+          path: |
+            clients/desktop/dist/package/*.exe
+            clients/desktop/dist/package/windows-package-report.json
+            clients/desktop/dist/package/SHA256SUMS.txt
+          compression-level: 6
+          if-no-files-found: error
+          retention-days: 30
