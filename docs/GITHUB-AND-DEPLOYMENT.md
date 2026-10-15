@@ -2,6 +2,8 @@
 
 ## Current state
 
+v1.48.2 adds the permanent native package workflow described in [NATIVE-PACKAGING.md](NATIVE-PACKAGING.md). It checks out the exact successful main source CI SHA and compiles/inspects Android and Windows independently. Current run/SHA/deployment/artifact evidence is recorded in the matching handover. The historical import and earlier CI details below remain preserved.
+
 Private repository https://github.com/ah123san/AhsanStream is owned by the personal `ah123san` account (confirmed by connector profile; repository ID 1417118594). Original source ad0ff8f60a51761954fb63786c831656904ea398, all 57 original commits and 519 files were imported and independently verified. The v1.48.0 tag remains at that original commit. PR #1 added full-history checkout and serialized suites; CI-fixed main a1258e62cb877c0e6e7d67537360c5159153a61b has 60 reachable source commits and passed https://github.com/ah123san/AhsanStream/actions/runs/38431380874 (37 suites / 12,458 checks; both jobs successful). Do not repeat repository creation/import or force-reset main. New patch/feature work uses branches, successful actual CI and matching handover receipts.
 
 Current hosting is the existing Sites project, `appgprj_6abcde70173c81918780f19e2248bbf6`, https://ahsan-stream.ahsan-123.chatgpt.site . Frontend and backend are one built Vinext/Cloudflare Worker deployment with separate D1 database and R2 storage bindings. Preserve the original Owner and allowed visitor audience; hosting access is not an app admin role. A transferred ZIP does not transfer hosted project ownership or credentials.

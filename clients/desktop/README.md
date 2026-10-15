@@ -1,3 +1,7 @@
+# Current packaging — v1.48.2
+
+Run `pnpm run package:windows` on Windows with the project's pinned dependencies installed at both root (PostCSS) and desktop, and 7-Zip available in PATH. Commit source changes first. The command now performs typecheck, compilation, independent portable extraction and embedded identity/code inspection, then writes `dist/package/windows-package-report.json` and `SHA256SUMS.txt`. Require passed status, matching source commit/version and actual file SHA256; an old executable or failed report is not a successful new package. Automatic main builds and remaining device/hosting gates: [../../docs/NATIVE-PACKAGING.md](../../docs/NATIVE-PACKAGING.md). Historical entries follow.
+
 # Source version v0.48.0
 
 Account access in Settings opens the verified website closure confirmation. The browser link contains no viewer credential or account ID. Backend closure/suspension revokes app keys; reconnect after the Owner restores access. Configured platform counters are 49. Binary delivery and device acceptance are reported separately in the dated release evidence. Historical entries follow.

@@ -47,6 +47,7 @@ const suites=[
  ['native-playback','scripts/verify-native-playback.mjs'],
  ['app-connection','scripts/verify-app-connection.mjs'],
  ['android-packaging','scripts/verify-android-packaging.mjs'],
+ ['package-provenance','scripts/verify-package-provenance.mjs'],
  ['versioning','scripts/verify-versioning.mjs']
 ];
 const iso=()=>new Date().toISOString(),active=new Set();
