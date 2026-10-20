@@ -16,6 +16,7 @@ export class StreamClient {
     private active = new Set<AbortController>();
     private selectedApi: 'v1'|'legacy'|null = null;
     private negotiation: Promise<'v1'|'legacy'>|null = null;
+    get connectionEpoch() { return this.epoch; }
     constructor(origin: string, private transport: typeof fetch = fetch, private api: 'auto'|'v1'|'legacy' = 'auto') {
         const url = new URL(origin);
         if (url.protocol !== 'https:' || url.username || url.password || url.pathname !== '/' || url.search || url.hash)

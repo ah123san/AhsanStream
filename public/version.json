@@ -5,13 +5,13 @@
     "publicContract": "docs/api/viewer-v1.openapi.json"
   },
   "product": "Ahsan Stream",
-  "version": "1.48.2",
-  "tag": "v1.48.2",
+  "version": "1.48.3",
+  "tag": "v1.48.3",
   "channel": "prelaunch",
-  "androidVersionName": "1.48.2",
-  "androidVersionCode": 52,
-  "iosVersion": "1.48.2",
-  "iosBuildNumber": "52",
-  "windowsVersion": "1.48.2",
-  "windowsBuildVersion": "1.48.2.52"
+  "androidVersionName": "1.48.3",
+  "androidVersionCode": 53,
+  "iosVersion": "1.48.3",
+  "iosBuildNumber": "53",
+  "windowsVersion": "1.48.3",
+  "windowsBuildVersion": "1.48.3.53"
 }
