@@ -1,6 +1,6 @@
 {
   "name": "ahsan-stream-mobile",
-  "version": "1.48.2",
+  "version": "1.48.3",
   "private": true,
   "main": "index.ts",
   "scripts": {

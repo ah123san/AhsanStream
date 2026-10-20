@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.48.3] — 2026-10-20
+
+- Add native Android/iOS and Windows recovery controls for fatal playback and fifteen-second loading stalls. Retry uses the normal authorized playback request and respects autoplay/data-saver preferences.
+- Preserve valid retry positions in memory, scoped to account, connection generation, title/episode and source; clear them with viewing privacy preferences. Reject invalid-duration seeks and prevent fatal media resets from overwriting progress with zero.
+- Cancel recovery timers and stale media callbacks on cleanup. Extend executed component fixtures with deterministic timeout, privacy, source/account isolation and retry cases. Document complete handover and interrupted-upload acceptance.
+- Advance platform counters to 53; preserve original application identities, API compatibility, database records, audience and inactive payments. See docs/releases/v1.48.3.md.
+
 ## [1.48.2] — 2026-10-15
 
 - Add permanent Android preview and Windows portable CI packaging from the exact successfully verified main commit, replacing one-off package delivery.

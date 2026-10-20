@@ -2,18 +2,18 @@
   "expo": {
     "name": "Ahsan Stream",
     "slug": "ahsan-stream",
-    "version": "1.48.2",
+    "version": "1.48.3",
     "orientation": "default",
     "userInterfaceStyle": "automatic",
     "scheme": "ahsanstream",
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.ahsanstream.viewer",
-      "buildNumber": "52"
+      "buildNumber": "53"
     },
     "android": {
       "package": "com.ahsanstream.viewer",
-      "versionCode": 52,
+      "versionCode": 53,
       "blockedPermissions": [
         "android.permission.READ_EXTERNAL_STORAGE",
         "android.permission.WRITE_EXTERNAL_STORAGE",
